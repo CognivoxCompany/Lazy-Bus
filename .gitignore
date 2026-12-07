@@ -1,0 +1,48 @@
+# ===== Images (git par upload nahi honge) =====
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.bmp
+*.svg
+*.ico
+*.heic
+Photo_info/
+
+# ===== Env / secrets =====
+.env
+.env.*
+!.env.example
+google-services.json
+GoogleService-Info.plist
+*.keystore
+*.jks
+key.properties
+
+# ===== Node (backend + frontend) =====
+node_modules/
+dist/
+build/
+coverage/
+npm-debug.log*
+yarn-error.log*
+
+# ===== Flutter / Android =====
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+app/build/
+app/android/.gradle/
+app/android/local.properties
+*.apk
+*.aab
+
+# ===== OS / Editor =====
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

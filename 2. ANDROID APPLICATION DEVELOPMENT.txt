@@ -1,0 +1,86 @@
+2. ANDROID APPLICATION DEVELOPMENT
+A. User Authentication
+Mobile number login with OTP verification.
+User registration with first name, last name, email and phone number.
+OTP verification.
+Forgot password functionality.
+B. Home & Navigation
+Bus Ticket Booking.
+My Bookings and Booking History.
+My Profile.
+Settings.
+C. Bus Search & Booking
+Search buses by From and To locations.
+Boarding and dropping point selection.
+Display available buses and schedules.
+Bus name and bus number.
+Departure and arrival timings.
+Available seats and gender-wise seat availability.
+AC / Non-AC bus information.
+Sleeper and Seater options.
+Bus ratings and rating count.
+Bus amenities and features.
+Cognivox Technology Private Limited — Project Quotation Page 1 of 5
+D. Passenger & Payment Management
+Passenger details entry.
+Booking information update.
+Payment method selection.
+Payment confirmation.
+Booking history and ticket details.
+E. Coupon Code & Discount System
+Apply coupon codes during ticket booking.
+Validate coupon codes before payment.
+Display applicable discounts.
+Automatic discount calculation.
+Show final payable amount after discount.
+Display invalid, expired or ineligible coupon messages.
+F. Profile & Settings
+Manage and update profile.
+Change password.
+About Us, Contact Us, Privacy Policy and Terms & Conditions.
+Help & Support and Feedback.
+Refer & Earn.
+Notification preferences.
+G. Search Filters
+Distance-wise and Bus-wise filtering.
+AC / Non-AC filtering.
+Price filtering (Low-to-High and High-to-Low).
+H. Notifications & Analytics
+Booking-related notifications and promotional offers.
+Firebase Crashlytics integration.
+Firebase Analytics integration.
+3. WEB-BASED ADMIN PANEL
+A. Admin Management
+Secure admin login.
+Dashboard with booking statistics.
+Cognivox Technology Private Limited — Project Quotation Page 2 of 5
+B. Bus Management
+Add, update and delete buses.
+Manage bus details and facilities.
+C. Driver & Conductor Management
+Add, update and delete driver details.
+Add, update and delete conductor details.
+D. Route & Schedule Management
+Add and update routes.
+Assign routes to buses.
+Manage boarding and dropping points.
+Add and update bus timings.
+E. User Management
+View registered users.
+Block and unblock users.
+F. Booking Management
+View total and cancelled bookings.
+View booking details and filter bookings.
+Manage bus ticket pricing.
+View coupon-wise booking information.
+G. Coupon Code Management
+Create, update and delete coupon codes.
+Set percentage-based discounts.
+Set fixed-amount discounts.
+Configure minimum booking amount.
+Set coupon start date and expiry date.
+Set maximum discount limits.
+Configure coupon usage limits.
+Enable and disable coupon codes.
+View coupon usage and redemption details.
+Cognivox Technology Private Limited — Project Qu
