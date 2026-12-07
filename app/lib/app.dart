@@ -1,0 +1,120 @@
+import 'package:flutter/material.dart';
+import 'core/constants/app_constants.dart';
+import 'core/theme/app_theme.dart';
+import 'customer/features/auth/screens/forgot_password_screen.dart';
+import 'customer/features/auth/screens/login_screen.dart';
+import 'customer/features/auth/screens/onboarding_screen.dart';
+import 'customer/features/auth/screens/otp_screen.dart';
+import 'customer/features/auth/screens/splash_screen.dart';
+import 'customer/features/booking/screens/boarding_point_screen.dart';
+import 'customer/features/booking/screens/booking_success_screen.dart';
+import 'customer/features/booking/screens/booking_summary_screen.dart';
+import 'customer/features/booking/screens/e_ticket_screen.dart';
+import 'customer/features/booking/screens/passenger_details_screen.dart';
+import 'customer/features/booking/screens/payment_screen.dart';
+import 'customer/features/booking/screens/seat_selection_screen.dart';
+import 'customer/features/bookings/screens/booking_history_screen.dart';
+import 'customer/features/notifications/screens/notifications_screen.dart';
+import 'customer/features/referral/screens/refer_earn_screen.dart';
+import 'customer/features/search/screens/available_buses_screen.dart';
+import 'customer/features/search/screens/bus_details_screen.dart';
+import 'customer/features/search/screens/search_buses_screen.dart';
+import 'customer/features/settings/screens/settings_screen.dart';
+import 'customer/features/support/screens/help_support_screen.dart';
+import 'customer/features/support/screens/static_page_screen.dart';
+import 'customer/routes/main_shell.dart';
+import 'shared/models/models.dart';
+
+class LazyBusApp extends StatelessWidget {
+  const LazyBusApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: AppConstants.appName,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.light,
+      initialRoute: '/',
+      onGenerateRoute: (settings) {
+        Widget page;
+        switch (settings.name) {
+          case '/':
+            page = const SplashScreen();
+            break;
+          case '/onboarding':
+            page = const OnboardingScreen();
+            break;
+          case '/login':
+            page = const LoginScreen();
+            break;
+          case '/forgot-password':
+            page = const ForgotPasswordScreen();
+            break;
+          case '/otp':
+            final target = settings.arguments as String? ?? '+91 98765 43210';
+            page = OtpScreen(target: target);
+            break;
+          case '/home':
+            page = const MainShell(initialIndex: 0);
+            break;
+          case '/my-bookings':
+            page = const MainShell(initialIndex: 2);
+            break;
+          case '/search':
+            page = const SearchBusesScreen();
+            break;
+          case '/buses':
+            page = const AvailableBusesScreen();
+            break;
+          case '/bus-details':
+            page = const BusDetailsScreen();
+            break;
+          case '/seats':
+            page = const SeatSelectionScreen();
+            break;
+          case '/boarding':
+            page = const BoardingPointScreen();
+            break;
+          case '/passenger-details':
+            page = const PassengerDetailsScreen();
+            break;
+          case '/summary':
+            page = const BookingSummaryScreen();
+            break;
+          case '/payment':
+            page = const PaymentScreen();
+            break;
+          case '/booking-success':
+            page = const BookingSuccessScreen();
+            break;
+          case '/ticket':
+            final b = settings.arguments as Booking?;
+            page = ETicketScreen(booking: b);
+            break;
+          case '/history':
+            page = const BookingHistoryScreen();
+            break;
+          case '/notifications':
+            page = const NotificationsScreen();
+            break;
+          case '/settings':
+            page = const SettingsScreen();
+            break;
+          case '/help':
+            page = const HelpSupportScreen();
+            break;
+          case '/refer':
+            page = const ReferEarnScreen();
+            break;
+          case '/static':
+            final title = settings.arguments as String? ?? 'About Us';
+            page = StaticPageScreen(title: title);
+            break;
+          default:
+            page = const SplashScreen();
+        }
+        return MaterialPageRoute(settings: settings, builder: (_) => page);
+      },
+    );
+  }
+}

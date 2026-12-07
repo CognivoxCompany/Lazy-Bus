@@ -1,0 +1,576 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../shared/data/dummy_data.dart';
+import '../../../../shared/models/models.dart';
+import '../../../../shared/widgets/brand_logo.dart';
+import '../../../../shared/widgets/buttons.dart';
+import '../../../../shared/widgets/cards.dart';
+import '../../../../shared/widgets/header_scaffold.dart';
+
+class HomeScreen extends StatefulWidget {
+  final ValueChanged<int> onTabSelect;
+  const HomeScreen({super.key, required this.onTabSelect});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _draft = BookingDraft.instance;
+  int _bannerPage = 0;
+
+  Future<void> _pickCity(bool isFrom) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => ListView.separated(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        itemCount: DummyData.cities.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (_, i) {
+          final c = DummyData.cities[i];
+          return ListTile(
+            leading: const Icon(Icons.location_on_outlined,
+                color: AppColors.primary),
+            title: Text(c, style: const TextStyle(fontWeight: FontWeight.w600)),
+            onTap: () => Navigator.pop(ctx, c),
+          );
+        },
+      ),
+    );
+    if (picked != null) {
+      setState(() {
+        if (isFrom) {
+          _draft.from = picked;
+        } else {
+          _draft.to = picked;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _draft.date,
+      firstDate: DateTime(2025),
+      lastDate: DateTime(2028),
+    );
+    if (picked != null) setState(() => _draft.date = picked);
+  }
+
+  String _fmtDate(DateTime d) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SingleChildScrollView(
+        child: Stack(
+          children: [
+            // Blue header
+            Container(
+              height: 205 + top,
+              width: double.infinity,
+              decoration:
+                  const BoxDecoration(gradient: AppColors.headerGradient),
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: HeaderArt()),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(12, top + 6, 12, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: () =>
+                                  Navigator.pushNamed(context, '/settings'),
+                              icon: const Icon(Icons.menu,
+                                  color: Colors.white, size: 28),
+                            ),
+                            const SizedBox(width: 4),
+                            const BrandLogo(size: 25),
+                            const Spacer(),
+                            BellIcon(
+                              onTap: () => Navigator.pushNamed(
+                                  context, '/notifications'),
+                            ),
+                            GestureDetector(
+                              onTap: () => widget.onTabSelect(4),
+                              child: CircleAvatar(
+                                radius: 19,
+                                backgroundColor: Colors.white,
+                                child: CircleAvatar(
+                                  radius: 17,
+                                  backgroundColor: AppColors.tint,
+                                  child: const Icon(Icons.person,
+                                      color: AppColors.primaryDark, size: 22),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            'Hello, ${DummyData.userFirstName} 👋',
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 25,
+                                fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 6),
+                          child: Text(
+                            'Book bus tickets and travel across India',
+                            style: TextStyle(color: Colors.white70, fontSize: 13),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Body overlapping header
+            Padding(
+              padding: EdgeInsets.fromLTRB(14, 152 + top, 14, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Search Card
+                  AppCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.directions_bus_rounded,
+                                color: AppColors.primary, size: 24),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('Book Bus Tickets',
+                                    style: TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w800)),
+                                Container(
+                                  margin: const EdgeInsets.only(top: 3),
+                                  width: 48,
+                                  height: 2.5,
+                                  color: AppColors.orange,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _cityBox(
+                                      'From', _draft.from, () => _pickCity(true)),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _cityBox(
+                                      'To', _draft.to, () => _pickCity(false)),
+                                ),
+                              ],
+                            ),
+                            InkWell(
+                              onTap: () => setState(() {
+                                final t = _draft.from;
+                                _draft.from = _draft.to;
+                                _draft.to = t;
+                              }),
+                              child: Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.border),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.08),
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(Icons.swap_horiz,
+                                    color: AppColors.primary, size: 20),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: InkWell(
+                                onTap: _pickDate,
+                                borderRadius: BorderRadius.circular(12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 9),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.background,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.calendar_month_outlined,
+                                          size: 20, color: AppColors.textDark),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            const Text('Journey Date',
+                                                style: TextStyle(
+                                                    fontSize: 11,
+                                                    color: AppColors.textGrey)),
+                                            Text(_fmtDate(_draft.date),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                    fontSize: 12.5,
+                                                    fontWeight:
+                                                        FontWeight.w800)),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              flex: 5,
+                              child: GradientButton(
+                                label: 'Search Buses',
+                                icon: Icons.search,
+                                height: 48,
+                                fontSize: 14.5,
+                                onTap: () =>
+                                    Navigator.pushNamed(context, '/buses'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Quick Actions
+                  Row(
+                    children: [
+                      _quickTile(Icons.confirmation_number_outlined,
+                          'My Bookings', AppColors.primary, () => widget.onTabSelect(2)),
+                      _quickTile(Icons.local_offer_outlined, 'Offers',
+                          AppColors.orange, () => widget.onTabSelect(3)),
+                      _quickTile(Icons.headset_mic_outlined, 'Help & Support',
+                          AppColors.primary, () => Navigator.pushNamed(context, '/help')),
+                      _quickTile(Icons.groups_outlined, 'Refer & Earn',
+                          const Color(0xFFE91E63), () => Navigator.pushNamed(context, '/refer')),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Offer Banner Slider
+                  SizedBox(
+                    height: 132,
+                    child: PageView.builder(
+                      itemCount: DummyData.coupons.length,
+                      onPageChanged: (i) => setState(() => _bannerPage = i),
+                      itemBuilder: (_, i) {
+                        final c = DummyData.coupons[i];
+                        return Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: AppColors.headerGradient,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    RichText(
+                                      text: TextSpan(
+                                        style: const TextStyle(
+                                            fontSize: 22,
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.white),
+                                        children: [
+                                          const TextSpan(text: 'Flat '),
+                                          TextSpan(
+                                            text: c.title.replaceFirst('Flat ', ''),
+                                            style: const TextStyle(
+                                                color: AppColors.orange),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Text(c.description,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                            color: Colors.white70,
+                                            fontSize: 12.5)),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        const Text('Use Code: ',
+                                            style: TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12)),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 10, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.orange,
+                                            borderRadius:
+                                                BorderRadius.circular(6),
+                                          ),
+                                          child: Text(c.code,
+                                              style: const TextStyle(
+                                                  color: AppColors.primaryDark,
+                                                  fontWeight: FontWeight.w900,
+                                                  fontSize: 12)),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Icon(Icons.directions_bus_filled_rounded,
+                                  size: 72, color: Colors.white70),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(
+                      DummyData.coupons.length,
+                      (i) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _bannerPage == i
+                              ? AppColors.orange
+                              : AppColors.border,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Popular Routes
+                  SectionTitle(
+                    'Popular Routes',
+                    icon: Icons.local_fire_department_rounded,
+                    action: 'View All',
+                    onAction: () => Navigator.pushNamed(context, '/buses'),
+                  ),
+                  SizedBox(
+                    height: 142,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: DummyData.popularRoutes.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 10),
+                      itemBuilder: (_, i) {
+                        final r = DummyData.popularRoutes[i];
+                        return SizedBox(
+                          width: 148,
+                          child: AppCard(
+                            margin: EdgeInsets.zero,
+                            padding: EdgeInsets.zero,
+                            onTap: () {
+                              _draft.from = r.from;
+                              _draft.to = r.to;
+                              Navigator.pushNamed(context, '/buses');
+                            },
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    color: r.color.withValues(alpha: 0.16),
+                                    borderRadius: const BorderRadius.vertical(
+                                        top: Radius.circular(15)),
+                                  ),
+                                  child: Center(
+                                    child: Icon(r.icon,
+                                        color: r.color, size: 38),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text('${r.from} → ${r.to}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 13.5)),
+                                      const SizedBox(height: 2),
+                                      Text('₹${r.price} onwards',
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primary)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Trending Offers
+                  SectionTitle(
+                    'Trending Offers',
+                    icon: Icons.card_giftcard_rounded,
+                    action: 'View All',
+                    onAction: () => widget.onTabSelect(3),
+                  ),
+                  AppCard(
+                    color: const Color(0xFFFFF0F3),
+                    borderColor: const Color(0xFFFAD2DC),
+                    onTap: () => widget.onTabSelect(3),
+                    padding: const EdgeInsets.all(12),
+                    child: const Row(
+                      children: [
+                        Icon(Icons.confirmation_number,
+                            color: Color(0xFFE91E63), size: 34),
+                        SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('New User Offer',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15)),
+                              Text('Get up to ₹200 OFF on your first booking',
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.textGrey)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: Color(0xFFE91E63)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _cityBox(String label, String value, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.location_on_outlined,
+                color: AppColors.textDark, size: 20),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: const TextStyle(
+                          fontSize: 11, color: AppColors.textGrey)),
+                  Text(value,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 13.5, fontWeight: FontWeight.w800)),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quickTile(
+      IconData icon, String label, Color color, VoidCallback onTap) {
+    return Expanded(
+      child: AppCard(
+        onTap: onTap,
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        radius: 14,
+        child: Column(
+          children: [
+            Icon(icon, color: color, size: 28),
+            const SizedBox(height: 6),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  style: const TextStyle(
+                      fontSize: 11.5, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
