@@ -13,6 +13,7 @@ const { getSettingsDoc } = require('./settings.service');
 const { priceTrip, priceSchedule, rulesForDate } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse, discountFor } = require('./coupon.service');
 const { bookingAlerts, couponLimitCheck } = require('./notification.service');
+const { activeHolds, assertNotHeld } = require('./seatLock.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const code = (len) => Array.from(crypto.randomBytes(len), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -44,10 +45,12 @@ async function seatMap(scheduleId, travelDate) {
   if (!schedule) throw ApiError.notFound('Schedule not found.');
   const taken = await Seat.find({ schedule: schedule._id, travelDate }).select('seatNo -_id').lean();
   const booked = taken.map((t) => t.seatNo);
+  const held = (await activeHolds(schedule._id, travelDate)).map((h) => h.seatNo).filter((s) => !booked.includes(s));
   return {
     seatNumbers: schedule.bus.seatNumbers,
     booked,
-    available: schedule.bus.seatNumbers.length - booked.length,
+    held, // picked by a customer who is paying right now
+    available: schedule.bus.seatNumbers.length - booked.length - held.length,
     baseFare: schedule.baseFare,
   };
 }
@@ -142,6 +145,8 @@ async function searchTrips(q) {
     { $group: { _id: '$schedule', n: { $sum: 1 } } },
   ]);
   const takenBy = new Map(taken.map((t) => [String(t._id), t.n]));
+  const heldBy = new Map();
+  (await activeHolds(trips.map((t) => t._id), date)).forEach((h) => heldBy.set(String(h.schedule), (heldBy.get(String(h.schedule)) || 0) + 1));
   const rules = await rulesForDate(date);
   const items = trips
     .map((s) => {
@@ -161,7 +166,7 @@ async function searchTrips(q) {
         operator: { _id: s.operator._id, name: s.operator.name },
         boardingPoints: s.route.stops.filter((x) => x.type !== 'dropping').map((x) => x.name),
         droppingPoints: s.route.stops.filter((x) => x.type !== 'boarding').map((x) => x.name),
-        seats: { total, booked, available: total - booked },
+        seats: { total, booked, held: heldBy.get(String(s._id)) || 0, available: Math.max(0, total - booked - (heldBy.get(String(s._id)) || 0)) },
       };
     })
     .sort((a, b) => a.departureTime.localeCompare(b.departureTime));
@@ -184,6 +189,7 @@ async function createBooking(input, admin) {
 
   const boardingPoint = pickStop(route, input.boardingPoint, 'boarding', route.fromCity);
   const droppingPoint = pickStop(route, input.droppingPoint, 'dropping', route.toCity);
+  await assertNotHeld(schedule._id, input.travelDate, seats);
 
   const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings);
   let coupon = null;
@@ -393,6 +399,7 @@ async function rescheduleBooking(id, input, admin) {
   if (invalid.length) throw ApiError.badRequest(`Seat(s) ${invalid.join(', ')} do not exist on this bus.`);
   const sameTrip = String(schedule._id) === String(booking.schedule) && input.travelDate === booking.travelDate;
   if (sameTrip && seats.join() === booking.seats.join()) throw ApiError.badRequest('Nothing to change: same trip and same seats.');
+  await assertNotHeld(schedule._id, input.travelDate, seats);
 
   // New trip is priced the same way as a new booking (rules + surge on current occupancy).
   const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings);
@@ -488,4 +495,4 @@ async function listPayments(q) {
   return { ...pageResult(items, total, page), summary };
 }
 
-module.exports = { quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };
+module.exports = { loadTrip, pickStop, computeFare, tripSnapshot, quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };

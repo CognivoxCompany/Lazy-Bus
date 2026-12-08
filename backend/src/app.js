@@ -19,6 +19,8 @@ app.use(
       // Non-browser clients (mobile app, Postman, server-to-server) send no Origin header.
       if (!origin) return cb(null, true);
       if (env.corsOrigins.includes(origin)) return cb(null, true);
+      // Local development: any localhost port (a second Vite server picks 5174, 5175, ...).
+      if (!env.isProduction && /^http:\/\/(localhost|127\.0\.0\.1):\d{2,5}$/.test(origin)) return cb(null, true);
       return cb(new Error('CORS: origin not allowed'));
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],

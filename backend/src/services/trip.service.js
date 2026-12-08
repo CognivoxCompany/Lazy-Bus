@@ -1,0 +1,237 @@
+const Booking = require('../models/Booking');
+const Seat = require('../models/Seat');
+const ApiError = require('../utils/ApiError');
+const { AMENITIES } = require('../utils/constants');
+const { addDays } = require('../utils/time');
+const { getSettingsDoc } = require('./settings.service');
+const { searchTrips, loadTrip } = require('./booking.service');
+const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
+const { layoutFor } = require('../utils/seatLayout');
+
+/* Customer app / website: bus search, trip details and the seat map. No login needed. */
+
+const SORTS = ['price_asc', 'price_desc', 'departure', 'departure_late', 'rating', 'seats'];
+// Departure windows used by the filter sheet (IST hours).
+const SLOTS = { early: [0, 6], morning: [6, 12], afternoon: [12, 18], night: [18, 24] };
+// Names the app uses for some amenities.
+const AMENITY_ALIAS = { charging: 'Charging Port', 'live tracking': 'GPS', water: 'Water Bottle', tv: 'TV / Entertainment', wifi: 'Wi-Fi' };
+
+const isAc = (type) => !/Non-AC/i.test(type);
+const isSleeper = (type) => /(^|\s)Sleeper$/i.test(type) && !/Semi/i.test(type);
+const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const clockAt = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+
+function list(v) {
+  if (v === undefined || v === '') return [];
+  return (Array.isArray(v) ? v : String(v).split(',')).map((x) => String(x).trim()).filter(Boolean);
+}
+function num(v, label) {
+  if (v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0) throw ApiError.badRequest(`${label} must be a number.`);
+  return n;
+}
+function oneOfList(v, allowed, label) {
+  const vals = list(v).map((x) => x.toLowerCase());
+  const bad = vals.filter((x) => !allowed.includes(x));
+  if (bad.length) throw ApiError.badRequest(`${label} must be one of: ${allowed.join(', ')}.`);
+  return vals;
+}
+
+/** Turns query parameters into checked filters. */
+function parseFilters(q) {
+  const amenities = list(q.amenities).map((a) => {
+    const name = AMENITY_ALIAS[a.toLowerCase()] || AMENITIES.find((x) => x.toLowerCase() === a.toLowerCase());
+    if (!name) throw ApiError.badRequest(`Unknown amenity "${a}".`);
+    return name;
+  });
+  const f = {
+    ac: oneOfList(q.ac, ['ac', 'non_ac'], 'ac'),
+    seat: oneOfList(q.seat, ['sleeper', 'seater'], 'seat'),
+    departure: oneOfList(q.departure, Object.keys(SLOTS), 'departure'),
+    amenities,
+    minPrice: num(q.minPrice, 'minPrice'),
+    maxPrice: num(q.maxPrice, 'maxPrice'),
+    minRating: num(q.minRating, 'minRating'),
+    operator: q.operator ? String(q.operator).trim().slice(0, 100).toLowerCase() : '',
+    sort: q.sort ? String(q.sort) : 'departure',
+  };
+  if (!SORTS.includes(f.sort)) throw ApiError.badRequest(`sort must be one of: ${SORTS.join(', ')}.`);
+  if (f.minPrice !== null && f.maxPrice !== null && f.minPrice > f.maxPrice) throw ApiError.badRequest('minPrice cannot be more than maxPrice.');
+  return f;
+}
+
+/** One search result card, in the shape the app's bus list needs. */
+function card(t) {
+  const total = t.seats.total;
+  const left = t.seats.available;
+  return {
+    scheduleId: t.scheduleId,
+    travelDate: t.travelDate,
+    operator: t.operator,
+    bus: { _id: t.bus._id, name: t.bus.name, type: t.bus.type, amenities: t.bus.amenities },
+    route: t.route,
+    departureTime: t.departureTime,
+    arrivalTime: t.arrivalTime,
+    arrivalDayOffset: t.arrivalDayOffset,
+    arrivalDate: addDays(t.travelDate, t.arrivalDayOffset),
+    durationMinutes: t.route.durationMinutes,
+    boardingPoint: t.boardingPoints[0] || t.route.fromCity,
+    droppingPoint: t.droppingPoints[t.droppingPoints.length - 1] || t.route.toCity,
+    price: t.seatFare, // per seat, before GST / fee / coupon
+    baseFare: t.baseFare,
+    fareRule: t.fareRule,
+    seatsLeft: left,
+    totalSeats: total,
+    isAc: isAc(t.bus.type),
+    isSleeper: isSleeper(t.bus.type),
+    fillingFast: left > 0 && left <= Math.max(5, Math.ceil(total * 0.2)),
+    popular: total > 0 && t.seats.booked / total >= 0.5,
+    rating: null, // ratings come with reviews
+    ratingCount: 0,
+  };
+}
+
+function matches(c, f) {
+  if (f.ac.length && !f.ac.includes(c.isAc ? 'ac' : 'non_ac')) return false;
+  if (f.seat.length && !f.seat.includes(c.isSleeper ? 'sleeper' : 'seater')) return false;
+  if (f.minPrice !== null && c.price < f.minPrice) return false;
+  if (f.maxPrice !== null && c.price > f.maxPrice) return false;
+  if (f.minRating !== null && !(c.rating >= f.minRating)) return false;
+  if (f.amenities.length && !f.amenities.every((a) => c.bus.amenities.includes(a))) return false;
+  if (f.operator && !c.operator.name.toLowerCase().includes(f.operator)) return false;
+  if (f.departure.length) {
+    const h = Number(c.departureTime.slice(0, 2));
+    if (!f.departure.some((s) => h >= SLOTS[s][0] && h < SLOTS[s][1])) return false;
+  }
+  return true;
+}
+
+const SORTERS = {
+  price_asc: (a, b) => a.price - b.price,
+  price_desc: (a, b) => b.price - a.price,
+  departure: (a, b) => a.departureTime.localeCompare(b.departureTime),
+  departure_late: (a, b) => b.departureTime.localeCompare(a.departureTime),
+  rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1),
+  seats: (a, b) => b.seatsLeft - a.seatsLeft,
+};
+
+/** GET /public/trips?from=&to=&date=&ac=&seat=&departure=&amenities=&minPrice=&maxPrice=&minRating=&sort= */
+async function search(q) {
+  if (!q.from || !q.to) throw ApiError.badRequest('Choose both "from" and "to" cities.');
+  if (String(q.from).trim().toLowerCase() === String(q.to).trim().toLowerCase()) throw ApiError.badRequest('From and To cannot be the same city.');
+  const f = parseFilters(q);
+  const { items, pricing } = await searchTrips({ from: q.from, to: q.to, date: q.date });
+  const all = items.map(card);
+  const shown = all.filter((c) => matches(c, f)).sort((a, b) => SORTERS[f.sort](a, b) || a.departureTime.localeCompare(b.departureTime));
+  const prices = all.map((c) => c.price);
+  return {
+    items: shown,
+    total: all.length,
+    // What the filter sheet can offer for this search.
+    facets: {
+      priceMin: prices.length ? Math.min(...prices) : 0,
+      priceMax: prices.length ? Math.max(...prices) : 0,
+      amenities: AMENITIES.filter((a) => all.some((c) => c.bus.amenities.includes(a))),
+      operators: [...new Set(all.map((c) => c.operator.name))].sort(),
+      ac: all.filter((c) => c.isAc).length,
+      nonAc: all.filter((c) => !c.isAc).length,
+      sleeper: all.filter((c) => c.isSleeper).length,
+      seater: all.filter((c) => !c.isSleeper).length,
+    },
+    pricing,
+  };
+}
+
+/** Boarding / dropping points with their clock time, from the route's stops (or the two end cities). */
+function points(route, departureTime, travelDate) {
+  const dep = minutesOf(departureTime);
+  const at = (offset) => {
+    const m = dep + offset;
+    return { time: clockAt(m), dayOffset: Math.floor(m / 1440), date: addDays(travelDate, Math.floor(m / 1440)) };
+  };
+  const stops = route.stops?.length ? route.stops : [
+    { name: route.fromCity, city: route.fromCity, type: 'boarding', offsetMinutes: 0 },
+    { name: route.toCity, city: route.toCity, type: 'dropping', offsetMinutes: route.durationMinutes },
+  ];
+  const shape = (s) => ({ name: s.name, city: s.city || '', ...at(s.offsetMinutes || 0) });
+  return {
+    boarding: stops.filter((s) => s.type !== 'dropping').map(shape),
+    dropping: stops.filter((s) => s.type !== 'boarding').map(shape),
+  };
+}
+
+/** Finds one trip in today's search results (same pricing and seat counts as the list). */
+async function findTrip(scheduleId, date) {
+  const trip = await loadTrip(scheduleId, date); // checks the trip is bookable
+  const { items, pricing } = await searchTrips({ route: String(trip.route._id), date });
+  const t = items.find((x) => String(x.scheduleId) === String(scheduleId));
+  if (!t) throw ApiError.badRequest('This trip is not available for booking.');
+  return { trip, t, pricing };
+}
+
+/** GET /public/trips/:scheduleId?date= – everything the Bus Details screen shows. */
+async function details(scheduleId, date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
+  const { trip, t, pricing } = await findTrip(scheduleId, date);
+  const settings = await getSettingsDoc();
+  const { bus } = trip;
+  return {
+    ...card(t),
+    bus: {
+      _id: bus._id, name: bus.name, type: bus.type, amenities: bus.amenities, model: bus.model, year: bus.year || null,
+      description: bus.description, gpsTracking: bus.gpsTracking, images: bus.imageUrl ? [bus.imageUrl] : [],
+    },
+    points: points(trip.route, trip.schedule.departureTime, date),
+    policies: {
+      cancellationCutoffHours: settings.cancellationCutoffHours,
+      maxSeatsPerBooking: settings.maxSeatsPerBooking,
+      seatHoldMinutes: HOLD_MINUTES,
+    },
+    ratings: { average: null, count: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }, reviews: [] },
+    pricing,
+  };
+}
+
+/**
+ * GET /public/trips/:scheduleId/seats?date= – the seat map with decks.
+ * status: available | booked | held (someone is paying) | mine (held by the signed-in customer).
+ * ladies: the booked seat is taken by a woman (shown as a Ladies seat).
+ */
+async function seats(scheduleId, date, userId = null) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
+  const { trip, t, pricing } = await findTrip(scheduleId, date);
+  const [taken, holds, bookings] = await Promise.all([
+    Seat.find({ schedule: trip.schedule._id, travelDate: date }).select('seatNo').lean(),
+    activeHolds(trip.schedule._id, date),
+    Booking.find({ schedule: trip.schedule._id, travelDate: date, status: 'confirmed' }).select('passengers.seatNo passengers.gender').lean(),
+  ]);
+  const booked = new Set(taken.map((x) => x.seatNo));
+  const female = new Set(bookings.flatMap((b) => b.passengers.filter((p) => p.gender === 'female').map((p) => p.seatNo)));
+  const holdOf = new Map(holds.map((h) => [h.seatNo, h]));
+  const status = (no) => {
+    if (booked.has(no)) return 'booked';
+    const h = holdOf.get(no);
+    if (h) return userId && String(h.user) === String(userId) ? 'mine' : 'held';
+    return 'available';
+  };
+  const layout = layoutFor(trip.bus);
+  layout.decks.forEach((d) => d.seats.forEach((s) => {
+    s.status = status(s.seatNo);
+    s.ladies = s.status === 'booked' && female.has(s.seatNo);
+    s.price = t.seatFare;
+  }));
+  const mine = holds.filter((h) => userId && String(h.user) === String(userId));
+  return {
+    scheduleId: trip.schedule._id,
+    travelDate: date,
+    ...layout,
+    price: t.seatFare,
+    seatsLeft: t.seats.available,
+    maxSeatsPerBooking: pricing.maxSeatsPerBooking,
+    myHold: mine.length ? { seats: mine.map((h) => h.seatNo).sort(), expiresAt: mine[0].expiresAt } : null,
+    pricing,
+  };
+}
+
+module.exports = { search, details, seats, parseFilters };

@@ -414,7 +414,7 @@ function NewBooking() {
               <div className="card-header"><div className="card-title">2. Select seats (max {pricing?.maxSeatsPerBooking})</div></div>
               <div className="card-body">
                 {seatMap ? (
-                  <SeatPicker seatNumbers={seatMap.seatNumbers} booked={seatMap.booked} selected={seats} max={pricing?.maxSeatsPerBooking} onToggle={toggleSeat} />
+                  <SeatPicker seatNumbers={seatMap.seatNumbers} booked={[...seatMap.booked, ...(seatMap.held || [])]} selected={seats} max={pricing?.maxSeatsPerBooking} onToggle={toggleSeat} />
                 ) : <div style={{ textAlign: 'center' }}><Loader2 size={18} className="spin" /></div>}
               </div>
             </div>

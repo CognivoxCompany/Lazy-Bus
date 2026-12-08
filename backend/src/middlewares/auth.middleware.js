@@ -35,4 +35,16 @@ const protect = asyncHandler(async (req, res, next) => {
   next();
 });
 
-module.exports = { protect };
+/**
+ * optionalAuth – for public pages that show a little more to a signed-in user (e.g. "your" held seats).
+ * A missing or bad token is not an error here: the request just continues without req.user.
+ */
+const optionalAuth = (req, res, next) => {
+  if (!req.headers.authorization) return next();
+  return protect(req, res, (err) => {
+    if (err) { req.user = undefined; req.auth = undefined; }
+    next();
+  });
+};
+
+module.exports = { protect, optionalAuth };

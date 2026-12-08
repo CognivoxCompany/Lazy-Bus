@@ -278,7 +278,7 @@ function ReschedulePanel({ booking, onDone, onBack }) {
         </div>
       )}
       {trip && (seatMap ? (
-        <SeatPicker seatNumbers={seatMap.seatNumbers} booked={seatMap.booked} own={own} selected={seats} max={n}
+        <SeatPicker seatNumbers={seatMap.seatNumbers} booked={[...seatMap.booked, ...(seatMap.held || [])]} own={own} selected={seats} max={n}
           onToggle={(s) => setSeats((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]))} />
       ) : <div style={{ textAlign: 'center' }}><Loader2 size={18} className="spin" /></div>)}
       {quote && (
