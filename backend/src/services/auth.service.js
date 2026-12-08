@@ -161,4 +161,4 @@ async function logout(sessionId) {
   await Session.updateOne({ _id: sessionId, revokedAt: null }, { $set: { revokedAt: new Date() } });
 }
 
-module.exports = { loginWithFirebase, sendEmailOtp, loginWithEmailOtp, logout, issueSession, firebaseAuth };
+module.exports = { loginWithFirebase, sendEmailOtp, loginWithEmailOtp, logout, issueSession, firebaseAuth, normalizePhone };

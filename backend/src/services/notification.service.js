@@ -61,7 +61,8 @@ const shape = (n, adminId) => {
 async function list(q, adminId) {
   const page = pagination(q);
   const kind = enumFilter(q.kind, ['alert', 'broadcast'], 'Kind');
-  const filter = { ...(kind && { kind }), ...searchFilter(q.search, ['title', 'message']) };
+  // Per-customer messages (kind 'customer') belong to the customer app, not the admin list.
+  const filter = { kind: kind || { $in: ['alert', 'broadcast'] }, ...searchFilter(q.search, ['title', 'message']) };
   if (q.unread === 'true' || q.unread === '1') filter.readBy = { $ne: adminId };
   const [items, total, unread] = await Promise.all([
     Notification.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit)
@@ -83,6 +84,99 @@ async function remove(id) {
   if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Notification not found.');
   const n = await Notification.findByIdAndDelete(id);
   if (!n) throw ApiError.notFound('Notification not found.');
+}
+
+/* ------------------------- Customer app messages ------------------------- */
+
+const CUSTOMER_TTL_DAYS = 180;
+const FEED_DAYS = 60;
+const TABS = {
+  booking: ['booking_confirmed', 'booking_cancelled', 'booking_rescheduled'],
+  offer: ['offer'],
+  update: ['announcement', 'service_update'],
+};
+const tabOf = (type) => Object.keys(TABS).find((t) => TABS[t].includes(type)) || 'update';
+
+/** A message for one customer. Never throws: the booking action that caused it must not fail. */
+async function notifyCustomer(user, { type, title, message, booking = null }) {
+  const userId = user?._id || user;
+  if (!userId) return;
+  try {
+    await Notification.create({
+      kind: 'customer', user: userId, type, title, message, booking,
+      expiresAt: new Date(Date.now() + CUSTOMER_TTL_DAYS * 86400 * 1000),
+    });
+  } catch (e) {
+    console.error('[notification] customer message failed:', e.message);
+  }
+}
+
+const trip = (b) => `${b.trip?.fromCity} → ${b.trip?.toCity} on ${b.travelDate} at ${b.trip?.departureTime}`;
+const customerAlerts = {
+  confirmed: (b) => notifyCustomer(b.user, {
+    type: 'booking_confirmed', booking: b._id, title: 'Booking confirmed ✅',
+    message: `Your ticket ${trip(b)} is confirmed. PNR ${b.pnr}, seat(s) ${b.seats.join(', ')}.`,
+  }),
+  cancelled: (b, refund) => notifyCustomer(b.user, {
+    type: 'booking_cancelled', booking: b._id, title: `Booking ${b.bookingNo} cancelled`,
+    message: `Your ticket ${trip(b)} is cancelled.${refund > 0 ? ` Refund of ${inr(refund)} will reach your original payment method in 5–7 working days.` : ' No refund applies to this cancellation.'}`,
+  }),
+  rescheduled: (b) => notifyCustomer(b.user, {
+    type: 'booking_rescheduled', booking: b._id, title: `Booking ${b.bookingNo} rescheduled`,
+    message: `Your trip is now ${trip(b)}, seat(s) ${b.seats.join(', ')}.`,
+  }),
+};
+
+/** What one customer sees: their own messages, broadcasts to everyone, and broadcasts for routes they booked. */
+async function feedFilter(user) {
+  const routes = await Booking.distinct('route', { user: user._id });
+  return {
+    createdAt: { $gte: new Date(Date.now() - FEED_DAYS * 86400 * 1000) },
+    $or: [
+      { kind: 'customer', user: user._id },
+      { kind: 'broadcast', 'audience.type': { $ne: 'route' } },
+      { kind: 'broadcast', 'audience.type': 'route', 'audience.route': { $in: routes } },
+    ],
+  };
+}
+
+/** GET /customer/notifications?tab=all|booking|offer|update&unread=true&page=&limit= */
+async function customerList(user, q) {
+  const page = pagination(q);
+  const tab = enumFilter(q.tab, ['all', ...Object.keys(TABS)], 'tab') || 'all';
+  const base = await feedFilter(user);
+  const filter = { ...base, ...(tab !== 'all' && { type: { $in: TABS[tab] } }) };
+  if (q.unread === 'true' || q.unread === '1') filter.readBy = { $ne: user._id };
+  const [items, total, groups] = await Promise.all([
+    Notification.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit)
+      .select('kind type title message booking readBy createdAt').lean(),
+    Notification.countDocuments(filter),
+    Notification.aggregate([
+      { $match: base },
+      { $group: { _id: '$type', n: { $sum: 1 }, unread: { $sum: { $cond: [{ $in: [user._id, '$readBy'] }, 0, 1] } } } },
+    ]),
+  ]);
+  const counts = { all: 0, booking: 0, offer: 0, update: 0 };
+  let unread = 0;
+  groups.forEach((g) => { counts.all += g.n; counts[tabOf(g._id)] += g.n; unread += g.unread; });
+  const shaped = items.map(({ readBy, kind, booking, ...n }) => ({
+    ...n, tab: tabOf(n.type), bookingId: booking || null, read: readBy.some((id) => String(id) === String(user._id)),
+  }));
+  return { ...pageResult(shaped, total, page), counts, unread, tab };
+}
+
+/** POST /customer/notifications/read { ids } or { all: true } */
+async function customerMarkRead(user, { ids, all }) {
+  const base = await feedFilter(user);
+  const valid = (ids || []).filter((id) => mongoose.isValidObjectId(id));
+  if (!all && !valid.length) throw ApiError.badRequest('Pick at least one notification.');
+  const filter = all ? { ...base, readBy: { $ne: user._id } } : { ...base, _id: { $in: valid } };
+  const r = await Notification.updateMany(filter, { $addToSet: { readBy: user._id } });
+  return { updated: r.modifiedCount };
+}
+
+async function customerUnreadCount(user) {
+  return Notification.countDocuments({ ...(await feedFilter(user)), readBy: { $ne: user._id } });
 }
 
 /** Customers a broadcast reaches: all active customers, or people with an upcoming trip on one route. */
@@ -139,4 +233,7 @@ async function globalSearch(q) {
   return { query: term, results };
 }
 
-module.exports = { alert, bookingAlerts, couponLimitCheck, list, markRead, remove, broadcast, audienceCount, globalSearch };
+module.exports = {
+  alert, bookingAlerts, couponLimitCheck, list, markRead, remove, broadcast, audienceCount, globalSearch,
+  notifyCustomer, customerAlerts, customerList, customerMarkRead, customerUnreadCount,
+};

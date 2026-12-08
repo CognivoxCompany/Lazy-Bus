@@ -12,7 +12,7 @@ const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../utils/co
 const { getSettingsDoc } = require('./settings.service');
 const { priceTrip, priceSchedule, rulesForDate } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse, discountFor } = require('./coupon.service');
-const { bookingAlerts, couponLimitCheck } = require('./notification.service');
+const { bookingAlerts, customerAlerts, couponLimitCheck } = require('./notification.service');
 const { activeHolds, assertNotHeld } = require('./seatLock.service');
 const payments = require('./payment.service');
 
@@ -394,6 +394,7 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
   });
   const result = await getBooking(booking._id);
   await bookingAlerts.cancelled(result, refund, admin._id);
+  await customerAlerts.cancelled(result, refund);
   return { booking: result, policyRefund };
 }
 
@@ -471,6 +472,7 @@ async function rescheduleBooking(id, input, admin) {
   }
   const result = await getBooking(booking._id);
   await bookingAlerts.rescheduled(result, diff, admin._id);
+  await customerAlerts.rescheduled(result);
   return { booking: result, fareDifference: diff };
 }
 

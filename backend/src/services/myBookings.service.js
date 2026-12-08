@@ -49,34 +49,37 @@ async function list(user, q) {
   const sortKey = q.sort ? String(q.sort) : (view === 'upcoming' ? 'travel' : 'newest');
   if (!SORTS[sortKey]) throw ApiError.badRequest(`sort must be one of: ${Object.keys(SORTS).join(', ')}.`);
   const page = pagination(q);
-  const mine = { user: user._id };
   const filter = {
-    ...mine, ...viewFilter(view, now),
+    user: user._id, ...viewFilter(view, now),
     ...searchFilter(q.search, ['bookingNo', 'pnr', 'trip.fromCity', 'trip.toCity', 'trip.operatorName']),
   };
   const [items, total, countsRow, settings] = await Promise.all([
     Booking.find(filter).sort(SORTS[sortKey]).skip(page.skip).limit(page.limit).lean(),
     Booking.countDocuments(filter),
-    Booking.aggregate([
-      { $match: mine },
-      { $group: {
-        _id: null,
-        all: { $sum: 1 },
-        upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: ['$departureAt', now] }] }, 1, 0] } },
-        completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: ['$departureAt', now] }] }, 1, 0] } },
-        cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
-        spent: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, '$fare.total', 0] } },
-      } },
-    ]),
+    stats(user._id, now),
     getSettingsDoc(),
   ]);
-  const c = countsRow[0] || { all: 0, upcoming: 0, completed: 0, cancelled: 0, spent: 0 };
+  const { totalSpent, ...counts } = countsRow;
   return {
     ...pageResult(items.map((b) => card(b, now, settings.cancellationCutoffHours)), total, page),
-    counts: { all: c.all, upcoming: c.upcoming, completed: c.completed, cancelled: c.cancelled },
-    totalSpent: Math.round((c.spent || 0) * 100) / 100,
-    view, sort: sortKey,
+    counts, totalSpent, view, sort: sortKey,
   };
+}
+
+/** Booking counts for one customer (My Bookings tabs, Profile stats). */
+async function stats(userId, now = new Date()) {
+  const [c = { all: 0, upcoming: 0, completed: 0, cancelled: 0, spent: 0 }] = await Booking.aggregate([
+    { $match: { user: userId } },
+    { $group: {
+      _id: null,
+      all: { $sum: 1 },
+      upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: ['$departureAt', now] }] }, 1, 0] } },
+      completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: ['$departureAt', now] }] }, 1, 0] } },
+      cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+      spent: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, '$fare.total', 0] } },
+    } },
+  ]);
+  return { all: c.all, upcoming: c.upcoming, completed: c.completed, cancelled: c.cancelled, totalSpent: Math.round((c.spent || 0) * 100) / 100 };
 }
 
 /**
@@ -97,4 +100,4 @@ async function cancel(user, id, { reason } = {}) {
   return { booking: await customerBooking(user, id), refundAmount: r.policyRefund };
 }
 
-module.exports = { list, cancel };
+module.exports = { list, cancel, stats };

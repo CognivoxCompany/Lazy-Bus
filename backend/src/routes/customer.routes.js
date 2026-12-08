@@ -4,19 +4,44 @@ const { authorize } = require('../middlewares/role.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 const authCtrl = require('../controllers/customer/auth.controller');
 const profileCtrl = require('../controllers/admin/profile.controller');
-const pv = require('../validators/profile.validator');
 const busCtrl = require('../controllers/customer/bus.controller');
 const tv = require('../validators/trip.validator');
 const bookingCtrl = require('../controllers/customer/booking.controller');
+const accountCtrl = require('../controllers/customer/account.controller');
+const av = require('../validators/account.validator');
 
 const router = express.Router();
 
 router.use(protect, authorize('customer'));
 router.get('/dashboard-access', authCtrl.dashboardAccess);
 
-// Own profile (same rules as the admin profile: name only here; photo/email/phone come later)
+// Profile: header + stat tiles, Personal Information (name, mobile for bookings, gender, date of birth)
 router.get('/profile', profileCtrl.getProfile);
-router.patch('/profile', validate(pv.updateProfileSchema), profileCtrl.updateProfile);
+router.get('/profile/summary', accountCtrl.summary);
+router.patch('/profile', validate(av.profileSchema), accountCtrl.updateProfile);
+
+// Settings: app preferences and notification switches
+router.get('/preferences', accountCtrl.getPreferences);
+router.patch('/preferences', validate(av.preferencesSchema), accountCtrl.updatePreferences);
+
+// Settings → Login Activity
+router.get('/sessions', accountCtrl.listSessions);
+router.post('/sessions/revoke-others', accountCtrl.revokeOtherSessions);
+router.delete('/sessions/:id', accountCtrl.revokeSession);
+
+// Saved passengers (frequent travellers) and saved addresses
+router.get('/passengers', accountCtrl.passengers.list);
+router.post('/passengers', validate(av.passengerCreateSchema), accountCtrl.passengers.create);
+router.patch('/passengers/:id', validate(av.passengerUpdateSchema), accountCtrl.passengers.update);
+router.delete('/passengers/:id', accountCtrl.passengers.remove);
+router.get('/addresses', accountCtrl.addresses.list);
+router.post('/addresses', validate(av.addressCreateSchema), accountCtrl.addresses.create);
+router.patch('/addresses/:id', validate(av.addressUpdateSchema), accountCtrl.addresses.update);
+router.delete('/addresses/:id', accountCtrl.addresses.remove);
+
+// Notifications: own booking messages + admin broadcasts
+router.get('/notifications', accountCtrl.listNotifications);
+router.post('/notifications/read', validate(av.markReadSchema), accountCtrl.markNotificationsRead);
 
 
 // Seat hold while booking (released automatically after a few minutes)

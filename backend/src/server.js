@@ -7,6 +7,7 @@ const Otp = require('./models/Otp');
 const Session = require('./models/Session');
 const SeatHold = require('./models/SeatHold');
 const Checkout = require('./models/Checkout');
+const Notification = require('./models/Notification');
 
 async function start() {
   // Listen first: hosts like Hostinger require listen() within a few seconds.
@@ -15,7 +16,7 @@ async function start() {
 
   await connectDB(mongoose);
   console.log('[db] MongoDB connected');
-  await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes(), SeatHold.syncIndexes(), Checkout.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes(), SeatHold.syncIndexes(), Checkout.syncIndexes(), Notification.syncIndexes()]);
   console.log('[db] Auth indexes synced');
 
   // Unpaid online checkouts give their seats back after the payment window.

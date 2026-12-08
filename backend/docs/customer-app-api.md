@@ -42,7 +42,10 @@ Status: ✅ ready · 🕓 coming in a later part
 | Booking Success / E-Ticket | `GET /customer/bookings/:id` → trip, boarding/dropping with time, passengers, fare, `ticket{ qrData, instructions }`, `actions{ canCancel, refundIfCancelledNow }`. Confirmation email goes to the contact email | ✅ |
 
 ## bookings (`features/bookings`)
-My Bookings tabs + counts, history search, cancel with refund | 🕓 Part C
+| Screen | API | |
+|---|---|---|
+| My Bookings tabs / Booking History | `GET /customer/bookings?view=all\|upcoming\|completed\|cancelled&search=&sort=newest\|oldest\|travel\|travel_desc&page=&limit=` → `{ items, counts, totalSpent }`; each card has `canCancel` | ✅ |
+| Cancel ticket | `POST /customer/bookings/:id/cancel` `{ reason? }` → `{ booking, refundAmount }`. Only before the cut-off; online payments are refunded to the original method | ✅ |
 
 ## offers (`features/offers`)
 | `GET /public/offers` → live coupons `{ code, title, description, offerText, discountType, discountValue, maxDiscount, minBookingAmount, validTo, newUsersOnly, routes }` | ✅ |
@@ -51,10 +54,19 @@ My Bookings tabs + counts, history search, cancel with refund | 🕓 Part C
 ## profile / settings (`features/profile`, `features/settings`)
 | Screen | API | |
 |---|---|---|
-| Profile header / Personal Information | `GET /customer/profile`, `PATCH /customer/profile` `{ firstName, lastName }` | ✅ |
-| Stats, Saved Passengers, Saved Addresses, notification preferences, Login Activity | | 🕓 Part D |
+| Profile header + stat tiles | `GET /customer/profile/summary` → `{ user, preferences, bookings{ all, upcoming, completed, cancelled, totalSpent }, savedPassengers, savedAddresses, unreadNotifications, memberSince }` | ✅ |
+| Personal Information | `GET /customer/profile`, `PATCH /customer/profile` `{ firstName?, lastName?, contactPhone?, gender?: male\|female\|other, dateOfBirth?: YYYY-MM-DD }` (send `""` to clear). `contactPhone` is not verified; it pre-fills bookings | ✅ |
+| Saved Passengers | `GET /customer/passengers`, `POST` `{ name, age, gender, isSelf? }`, `PATCH /customer/passengers/:id`, `DELETE …/:id`. Max 20; one `isSelf` ("Me"), listed first | ✅ |
+| Saved Addresses | `GET /customer/addresses`, `POST` `{ label?: home\|work\|other, name?, line1, landmark?, city, state?, pincode?, isDefault? }`, `PATCH …/:id`, `DELETE …/:id`. Max 10; the first is the default, deleting the default promotes the next | ✅ |
+| App Preferences + Notifications switches | `GET /customer/preferences`, `PATCH /customer/preferences` `{ language?: en\|hi, theme?: light\|dark\|system, fontSize?: small\|medium\|large, notifications?: { push?, email?, sms? } }` | ✅ |
+| Login Activity | `GET /customer/sessions` → last 20 logins `{ device, provider, ip, loggedInAt, status: active\|logged_out\|expired, current }`; `DELETE /customer/sessions/:id` (another device), `POST /customer/sessions/revoke-others` | ✅ |
+| Payment Methods, Change Password, Biometric | Not needed: Razorpay keeps payment methods; login is OTP/Google; biometric is on the phone only | — |
 
-## notifications (`features/notifications`) — 🕓 Part D
+## notifications (`features/notifications`)
+| Screen | API | |
+|---|---|---|
+| Tabs All / Bookings / Offers / Updates | `GET /customer/notifications?tab=all\|booking\|offer\|update&unread=true&page=&limit=` → `{ items[{ _id, tab, type, title, message, bookingId, createdAt, read }], counts{ all, booking, offer, update }, unread }`. Last 60 days: own booking messages (confirmed / cancelled / rescheduled), admin broadcasts to everyone, and route broadcasts for routes the customer booked. Group into Today / Yesterday / Earlier on the phone from `createdAt` | ✅ |
+| Mark all as read | `POST /customer/notifications/read` `{ all: true }` or `{ ids: [...] }` | ✅ |
 ## support (`features/support`)
 | FAQs / About / Terms / Privacy | `GET /content/public` (faqs), `GET /content/pages/:slug` (about, terms, privacy, cancellation-policy, contact) | ✅ |
 |---|---|---|

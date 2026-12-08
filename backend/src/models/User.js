@@ -40,6 +40,20 @@ const userSchema = new mongoose.Schema(
     // Cloudinary public_id of an image we uploaded (empty for external URLs, e.g. Google avatar).
     profileImagePublicId: { type: String, trim: true, default: '', select: false },
     address: { type: addressSchema, default: undefined },
+    // Customer app "Personal Information" extras.
+    gender: { type: String, enum: ['male', 'female', 'other', ''], default: '' },
+    dateOfBirth: { type: String, default: '' }, // YYYY-MM-DD
+    // Customer app Settings → App Preferences / Notifications.
+    preferences: {
+      language: { type: String, enum: ['en', 'hi'], default: 'en' },
+      theme: { type: String, enum: ['light', 'dark', 'system'], default: 'light' },
+      fontSize: { type: String, enum: ['small', 'medium', 'large'], default: 'medium' },
+      notifications: {
+        push: { type: Boolean, default: true },
+        email: { type: Boolean, default: true },
+        sms: { type: Boolean, default: true },
+      },
+    },
     lastLogin: { type: Date },
   },
   { timestamps: true, versionKey: false }
@@ -67,6 +81,8 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
     status: this.status,
     profileImage: this.profileImage || null,
     address: this.address || null,
+    gender: this.gender || null,
+    dateOfBirth: this.dateOfBirth || null,
     lastLogin: this.lastLogin || null,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,

@@ -14,7 +14,7 @@ const { priceSchedule } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse } = require('./coupon.service');
 const { loadTrip, pickStop, computeFare, tripSnapshot, getBooking } = require('./booking.service');
 const { myHold } = require('./seatLock.service');
-const { bookingAlerts, couponLimitCheck, alert } = require('./notification.service');
+const { bookingAlerts, customerAlerts, couponLimitCheck, alert } = require('./notification.service');
 const payments = require('./payment.service');
 
 /* Online booking for the customer app / website: quote → checkout (seats reserved) → Razorpay → booking. */
@@ -258,6 +258,7 @@ async function verifyPayment(user, id, body) {
   await confirm(c, paid.id, paid.method, user);
   const booking = await customerBooking(user, c._id);
   await bookingAlerts.created(booking, null);
+  await customerAlerts.confirmed({ ...booking, user: user._id });
   if (c.fare?.coupon) await couponLimitCheck(c.fare.coupon).catch(() => {});
   sendTicketEmail(booking).catch((e) => console.error('[ticket-email]', e.message));
   return { booking, alreadyConfirmed: false };
