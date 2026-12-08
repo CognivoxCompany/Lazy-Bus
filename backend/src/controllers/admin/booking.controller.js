@@ -21,6 +21,19 @@ exports.cancel = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Booking cancelled', data: result });
 });
 
+exports.reschedule = asyncHandler(async (req, res) => {
+  const result = await bookingService.rescheduleBooking(req.params.id, req.body, req.user);
+  sendSuccess(res, { message: 'Booking rescheduled', data: result });
+});
+
+exports.searchTrips = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Trips fetched', data: await bookingService.searchTrips(req.query) });
+});
+
+exports.listPayments = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Payments fetched', data: await bookingService.listPayments(req.query) });
+});
+
 exports.seatMap = asyncHandler(async (req, res) => {
   const { date } = req.query;
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date query must be YYYY-MM-DD.');

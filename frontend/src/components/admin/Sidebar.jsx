@@ -43,9 +43,9 @@ const NAV_GROUPS = [
     children: [
       { label: 'All Bookings', path: '/admin/bookings', icon: Plus },
       { label: 'Add New Booking', path: '/admin/bookings/new', icon: Plus },
-      { label: 'Cancellation Requests', path: '/admin/bookings/cancellations', icon: RotateCcw },
-      { label: 'Refund Requests', path: '/admin/bookings/refunds', icon: Wallet },
-      { label: 'Reschedule Requests', path: '/admin/bookings/reschedules', icon: RefreshCw },
+      { label: 'Cancellations', path: '/admin/bookings/cancellations', icon: RotateCcw },
+      { label: 'Refunds', path: '/admin/bookings/refunds', icon: Wallet },
+      { label: 'Reschedules', path: '/admin/bookings/reschedules', icon: RefreshCw },
     ],
   },
   {

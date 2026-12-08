@@ -64,5 +64,8 @@ router.get('/bookings', bookingCtrl.list);
 router.post('/bookings', validate(bv.createBookingSchema), bookingCtrl.create);
 router.get('/bookings/:id', bookingCtrl.get);
 router.post('/bookings/:id/cancel', validate(bv.cancelBookingSchema), bookingCtrl.cancel);
+router.post('/bookings/:id/reschedule', validate(bv.rescheduleBookingSchema), bookingCtrl.reschedule);
+router.get('/trips', bookingCtrl.searchTrips);
+router.get('/payments', bookingCtrl.listPayments);
 
 module.exports = router;

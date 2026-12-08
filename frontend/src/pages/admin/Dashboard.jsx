@@ -313,7 +313,7 @@ export default function Dashboard() {
                       <StatusBadge status={bookingLabel(b)} />
                     </td>
                     <td>
-                      <button className="tbl-icon-btn" title="View Booking" onClick={() => navigate('/admin/bookings')}>
+                      <button className="tbl-icon-btn" title="View Booking" onClick={() => navigate(`/admin/bookings?id=${b._id}`)}>
                         <Eye size={15} />
                       </button>
                     </td>

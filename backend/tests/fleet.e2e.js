@@ -314,6 +314,92 @@ async function main() {
     expectStatus(r, 400); return r.body.message;
   });
 
+  // ---------- Trip search / reschedule / ledger ----------
+  const lastId = () => ids.bookings[ids.bookings.length - 1];
+  await test('Trip search by cities + date (seats, pricing, stops)', async () => {
+    const r = await call('GET', `/admin/trips?from=delhi&to=JAIPUR&date=${travelDate}`, { token: T });
+    expectStatus(r, 200);
+    const t = r.body.data.items.find((x) => x.scheduleId === schedule._id);
+    const booked = await Seat.countDocuments({ schedule: schedule._id, travelDate });
+    expect(t && t.seats.total === 40 && t.seats.booked === booked && t.seats.available === 40 - booked, `trip ${JSON.stringify(t?.seats)}`);
+    expect(t.boardingPoints.includes('Behror') && t.droppingPoints.includes('Sindhi Camp') && !t.boardingPoints.includes('Sindhi Camp'), 'stops wrong');
+    expect(typeof r.body.data.pricing.gstRate === 'number', 'pricing missing');
+    const bad = await call('GET', '/admin/trips?date=2020-01-01', { token: T });
+    const bad2 = await call('GET', '/admin/trips?date=tomorrow', { token: T });
+    expect(bad.status === 400 && bad2.status === 400, 'bad dates accepted');
+    return `${r.body.data.items.length} trip(s), ${t.seats.available} seats free`;
+  });
+  let schedule2;
+  await test('Booking detail has cancel/reschedule quote', async () => {
+    const s2 = await call('POST', '/admin/schedules', { token: T, body: { route: route._id, bus: bus._id, departureTime: '22:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: 999 } });
+    expectStatus(s2, 201); schedule2 = s2.body.data.item; ids.schedules.push(schedule2._id);
+    const r = await call('GET', `/admin/bookings/${lastId()}`, { token: T });
+    expectStatus(r, 200);
+    const a = r.body.data.booking.actions;
+    const b = r.body.data.booking;
+    expect(a.canCancel && a.canReschedule && a.maxRefund === b.fare.total, `actions ${JSON.stringify(a)}`);
+    expect(a.policyRefund === Math.round((b.fare.total - b.fare.convenienceFee) * 100) / 100, `policy ${a.policyRefund}`);
+    return `policy refund ₹${a.policyRefund} of ₹${a.maxRefund}`;
+  });
+  await test('Reschedule to costlier trip on same route: seats moved, difference collected', async () => {
+    const before = (await call('GET', `/admin/bookings/${lastId()}`, { token: T })).body.data.booking;
+    const r = await call('POST', `/admin/bookings/${lastId()}/reschedule`, { token: T, body: { scheduleId: schedule2._id, travelDate, seats: ['5'], reason: 'Later bus', paymentMethod: 'upi' } });
+    expectStatus(r, 200);
+    const b = r.body.data.booking;
+    const gst = Math.round(999 * settings.gstRate) / 100;
+    const total = Math.round((999 + before.fare.convenienceFee + gst) * 100) / 100;
+    expect(b.fare.total === total && r.body.data.fareDifference === Math.round((total - before.fare.total) * 100) / 100, `fare ${b.fare.total} diff ${r.body.data.fareDifference}`);
+    expect(b.schedule === schedule2._id && b.trip.departureTime === '22:00' && b.seats[0] === '5' && b.passengers[0].seatNo === '5', 'booking not moved');
+    expect(b.reschedules.length === 1 && b.reschedules[0].from.seats[0] === '1', 'history missing');
+    expect(b.payments.some((p) => p.kind === 'payment' && p.method === 'upi' && p.amount === r.body.data.fareDifference), 'difference not collected');
+    expect(b.amounts.net === total, `net ${b.amounts.net}`);
+    const oldSeat = await Seat.countDocuments({ schedule: schedule._id, travelDate, seatNo: '1' });
+    const newSeat = await Seat.countDocuments({ schedule: schedule2._id, travelDate, seatNo: '5', booking: b._id });
+    expect(oldSeat === 0 && newSeat === 1, `seats old=${oldSeat} new=${newSeat}`);
+    return `+₹${r.body.data.fareDifference} collected, seat 1@20:00 -> 5@22:00`;
+  });
+  await test('Reschedule rules: other route / wrong seat count / taken seat / no change', async () => {
+    const otherRoute = await call('POST', '/admin/routes', { token: T, body: { code: `JAI-DEL-${RUN.slice(-4)}`, fromCity: 'Jaipur', toCity: 'Delhi', distanceKm: 280, durationMinutes: 330 } });
+    expectStatus(otherRoute, 201); ids.routes.push(otherRoute.body.data.item._id);
+    const s3 = await call('POST', '/admin/schedules', { token: T, body: { route: otherRoute.body.data.item._id, bus: bus._id, departureTime: '08:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: 500 } });
+    expectStatus(s3, 201); ids.schedules.push(s3.body.data.item._id);
+    const go = (body) => call('POST', `/admin/bookings/${lastId()}/reschedule`, { token: T, body: { travelDate, ...body } });
+    const a = await go({ scheduleId: s3.body.data.item._id, seats: ['3'] });
+    const b = await go({ scheduleId: schedule._id, seats: ['3', '4'] });
+    const c = await go({ scheduleId: schedule._id, seats: ['7'] });
+    const d = await go({ scheduleId: schedule2._id, seats: ['5'] });
+    expect(a.status === 400 && b.status === 400 && c.status === 409 && d.status === 400, `got ${[a, b, c, d].map((x) => x.status)}`);
+    await call('DELETE', `/admin/schedules/${s3.body.data.item._id}`, { token: T });
+    return [a, b, c, d].map((x) => x.body.message).join(' | ');
+  });
+  await test('Reschedule back to cheaper trip refunds the difference', async () => {
+    const r = await call('POST', `/admin/bookings/${lastId()}/reschedule`, { token: T, body: { scheduleId: schedule._id, travelDate, seats: ['1'] } });
+    expectStatus(r, 200);
+    const b = r.body.data.booking;
+    expect(r.body.data.fareDifference < 0 && b.payments.some((p) => p.kind === 'refund' && p.amount === -r.body.data.fareDifference), 'refund row missing');
+    expect(b.reschedules.length === 2 && b.amounts.net === b.fare.total, `net ${b.amounts.net} vs ${b.fare.total}`);
+    return `₹${-r.body.data.fareDifference} refunded, net ₹${b.amounts.net}`;
+  });
+  await test('Booking views + summary + payments ledger', async () => {
+    const v = (view) => call('GET', `/admin/bookings?view=${view}&search=${encodeURIComponent(contact.phone)}&limit=100`, { token: T });
+    const [up, can, res] = await Promise.all([v('upcoming'), v('cancelled'), v('rescheduled')]);
+    [up, can, res].forEach((x) => expectStatus(x, 200));
+    expect(res.body.data.items.some((x) => x._id === lastId()), 'rescheduled view missing booking');
+    expect(can.body.data.items.some((x) => x._id === booking._id) && !can.body.data.items.some((x) => x.status !== 'cancelled'), 'cancelled view wrong');
+    expect(!up.body.data.items.some((x) => x.status !== 'confirmed'), 'upcoming has cancelled');
+    const s = up.body.data.summary;
+    expect(['total', 'upcoming', 'completed', 'cancelled', 'rescheduled', 'collected', 'refunded', 'net'].every((k) => typeof s[k] === 'number'), `summary ${JSON.stringify(s)}`);
+    const contradictory = await call('GET', '/admin/bookings?view=cancelled&status=confirmed', { token: T });
+    expect(contradictory.body.data.items.length === 0, 'contradictory filter returned rows');
+    const bad = await call('GET', '/admin/bookings?view=weird', { token: T });
+    expectStatus(bad, 400);
+    const p = await call('GET', `/admin/payments?kind=refund&search=${booking.pnr}`, { token: T });
+    expectStatus(p, 200);
+    expect(p.body.data.items.length === 1 && p.body.data.items[0].booking.pnr === booking.pnr && p.body.data.items[0].kind === 'refund', `payments ${p.body.data.items.length}`);
+    expect(p.body.data.summary.refunds.count >= 2, 'refund summary');
+    return `summary upcoming=${s.upcoming} cancelled=${s.cancelled} rescheduled=${s.rescheduled}, refunds ₹${p.body.data.summary.refunds.amount}`;
+  });
+
   // ---------- Operator stats / summaries / bus meta / bus image ----------
   await test('Operator list includes fleet, routes and 30-day revenue', async () => {
     const r = await call('GET', `/admin/operators?search=${encodeURIComponent(op.name)}`, { token: T });
@@ -386,7 +472,7 @@ async function main() {
     const delta = Math.round((d.kpis.revenue.value - dashBefore.kpis.revenue.value) * 100) / 100;
     expect(Math.abs(delta - Math.round(paid[0].net * 100) / 100) < 0.01, `revenue +${delta} != ${paid[0].net}`);
     expect(d.kpis.buses.value - dashBefore.kpis.buses.value === 1, 'bus count');
-    expect(d.kpis.routes.active - dashBefore.kpis.routes.active === 1, 'route count');
+    expect(d.kpis.routes.active - dashBefore.kpis.routes.active === ids.routes.length, 'route count');
     expect(d.trend.length === 7 && d.trend[6].date === todayIST(), 'trend shape');
     expect(d.status.refunded - dashBefore.status.refunded === 1, 'refunded status count');
     expect(d.recentBookings.some((b) => ids.bookings.includes(b._id)), 'recent bookings missing');

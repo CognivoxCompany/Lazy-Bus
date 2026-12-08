@@ -24,6 +24,14 @@ module.exports = {
     paymentMethod: r.oneOf('Payment method', C.PAYMENT_METHODS),
     paymentReference: r.optional(r.text('Payment reference', 100, { min: 0 })),
   }),
+  rescheduleBookingSchema: r.schema({
+    scheduleId: r.objectId('Schedule'),
+    travelDate: r.isoDate('Travel date'),
+    seats: r.list('Seats', (v) => (typeof v === 'string' && /^[A-Za-z0-9-]{1,10}$/.test(v.trim()) ? null : 'Seat number is invalid.'), { min: 1, max: 10 }),
+    reason: r.optional(r.text('Reason', 300, { min: 0 })),
+    paymentMethod: r.optional(r.oneOf('Payment method', C.PAYMENT_METHODS)),
+    paymentReference: r.optional(r.text('Payment reference', 100, { min: 0 })),
+  }),
   cancelBookingSchema: r.schema({
     reason: r.text('Cancellation reason', 300, { min: 3 }),
     refundAmount: r.optional(r.number('Refund amount', 0, 1_000_000)),

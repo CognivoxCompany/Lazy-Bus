@@ -34,4 +34,7 @@ export const bookingsApi = {
   get: (id) => apiRequest(`/admin/bookings/${id}`),
   create: (body) => apiRequest('/admin/bookings', { method: 'POST', body }),
   cancel: (id, body) => apiRequest(`/admin/bookings/${id}/cancel`, { method: 'POST', body }),
+  reschedule: (id, body) => apiRequest(`/admin/bookings/${id}/reschedule`, { method: 'POST', body }),
 };
+export const tripsApi = { search: (params) => apiRequest(`/admin/trips${qs(params)}`) };
+export const paymentsApi = { list: (params) => apiRequest(`/admin/payments${qs(params)}`) };

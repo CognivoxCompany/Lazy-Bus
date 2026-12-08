@@ -67,6 +67,21 @@ const bookingSchema = new mongoose.Schema(
       reason: { type: String, trim: true, maxlength: 300 },
       refundAmount: Number,
     },
+
+    // Every change of trip/date/seats, oldest first.
+    reschedules: [
+      new mongoose.Schema(
+        {
+          at: { type: Date, default: Date.now },
+          by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+          reason: { type: String, trim: true, maxlength: 300 },
+          from: { schedule: mongoose.Schema.Types.ObjectId, travelDate: String, departureTime: String, busRegNo: String, seats: [String] },
+          to: { schedule: mongoose.Schema.Types.ObjectId, travelDate: String, departureTime: String, busRegNo: String, seats: [String] },
+          fareDifference: Number, // + collected from customer, - refunded
+        },
+        { _id: false }
+      ),
+    ],
   },
   { timestamps: true, versionKey: false }
 );

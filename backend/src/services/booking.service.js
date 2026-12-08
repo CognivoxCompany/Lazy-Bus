@@ -4,10 +4,11 @@ const Booking = require('../models/Booking');
 const Schedule = require('../models/Schedule');
 const Seat = require('../models/Seat');
 const Payment = require('../models/Payment');
+const Route = require('../models/Route');
 const ApiError = require('../utils/ApiError');
-const { pagination, searchFilter, enumFilter, pageResult } = require('../utils/query');
+const { pagination, searchFilter, enumFilter, pageResult, escapeRegex } = require('../utils/query');
 const { todayIST, istToDate, weekdayOf } = require('../utils/time');
-const { BOOKING_STATUS, PAYMENT_STATUS } = require('../utils/constants');
+const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../utils/constants');
 const { getSettingsDoc } = require('./settings.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -60,6 +61,74 @@ function pickStop(route, name, kind, fallback) {
   return hit.name;
 }
 
+function computeFare(baseFare, seatCount, settings, convenienceFee = settings.convenienceFee) {
+  const seatTotal = money(baseFare * seatCount);
+  const fee = money(convenienceFee);
+  const gst = money((seatTotal * settings.gstRate) / 100);
+  return { seatFare: baseFare, seatTotal, discount: 0, couponCode: '', convenienceFee: fee, gstRate: settings.gstRate, gst, total: money(seatTotal + fee + gst) };
+}
+
+const tripSnapshot = (schedule, route, bus, operator) => ({
+  fromCity: route.fromCity, toCity: route.toCity, operatorName: operator.name, busName: bus.name,
+  busRegNo: bus.regNo, busType: bus.type, departureTime: schedule.departureTime, durationMinutes: route.durationMinutes,
+});
+
+/**
+ * Trips (schedule + date) bookable on a date, optionally between two cities.
+ * Only active schedule/route/bus/operator, running that weekday, within validity, not yet departed.
+ */
+async function searchTrips(q) {
+  const date = q.date;
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
+  if (date < todayIST()) throw ApiError.badRequest('Travel date cannot be in the past.');
+  const routeFilter = { status: 'active' };
+  if (q.route) {
+    if (!mongoose.isValidObjectId(q.route)) throw ApiError.badRequest('Route is invalid.');
+    routeFilter._id = q.route;
+  }
+  const city = (v) => new RegExp(`^${escapeRegex(String(v).trim().slice(0, 80))}$`, 'i');
+  if (q.from) routeFilter.fromCity = city(q.from);
+  if (q.to) routeFilter.toCity = city(q.to);
+  const routeIds = await Route.find(routeFilter).distinct('_id');
+
+  const settings = await getSettingsDoc();
+  const schedules = await Schedule.find({ route: { $in: routeIds }, status: 'active', days: weekdayOf(date) })
+    .populate('route').populate('bus').populate('operator').lean();
+  const now = new Date();
+  const trips = schedules.filter((s) =>
+    s.bus?.status === 'active' && s.operator?.status === 'active' &&
+    (!s.validFrom || date >= s.validFrom) && (!s.validTo || date <= s.validTo) &&
+    istToDate(date, s.departureTime) > now);
+
+  const taken = await Seat.aggregate([
+    { $match: { schedule: { $in: trips.map((t) => t._id) }, travelDate: date } },
+    { $group: { _id: '$schedule', n: { $sum: 1 } } },
+  ]);
+  const takenBy = new Map(taken.map((t) => [String(t._id), t.n]));
+  const items = trips
+    .map((s) => {
+      const mins = Number(s.departureTime.slice(0, 2)) * 60 + Number(s.departureTime.slice(3)) + s.route.durationMinutes;
+      const total = s.bus.seatNumbers.length;
+      const booked = takenBy.get(String(s._id)) || 0;
+      return {
+        scheduleId: s._id, travelDate: date, departureTime: s.departureTime,
+        arrivalTime: `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`,
+        arrivalDayOffset: Math.floor(mins / 1440), baseFare: s.baseFare,
+        route: { _id: s.route._id, code: s.route.code, fromCity: s.route.fromCity, toCity: s.route.toCity, durationMinutes: s.route.durationMinutes },
+        bus: { _id: s.bus._id, name: s.bus.name, regNo: s.bus.regNo, type: s.bus.type, amenities: s.bus.amenities },
+        operator: { _id: s.operator._id, name: s.operator.name },
+        boardingPoints: s.route.stops.filter((x) => x.type !== 'dropping').map((x) => x.name),
+        droppingPoints: s.route.stops.filter((x) => x.type !== 'boarding').map((x) => x.name),
+        seats: { total, booked, available: total - booked },
+      };
+    })
+    .sort((a, b) => a.departureTime.localeCompare(b.departureTime));
+  return {
+    items,
+    pricing: { convenienceFee: settings.convenienceFee, gstRate: settings.gstRate, maxSeatsPerBooking: settings.maxSeatsPerBooking },
+  };
+}
+
 /** Counter / admin booking: payment is collected at the counter, so the booking is confirmed + paid. */
 async function createBooking(input, admin) {
   const settings = await getSettingsDoc();
@@ -74,13 +143,7 @@ async function createBooking(input, admin) {
   const boardingPoint = pickStop(route, input.boardingPoint, 'boarding', route.fromCity);
   const droppingPoint = pickStop(route, input.droppingPoint, 'dropping', route.toCity);
 
-  const seatTotal = money(schedule.baseFare * seats.length);
-  const convenienceFee = money(settings.convenienceFee);
-  const gst = money((seatTotal * settings.gstRate) / 100);
-  const fare = {
-    seatFare: schedule.baseFare, seatTotal, discount: 0, couponCode: '',
-    convenienceFee, gstRate: settings.gstRate, gst, total: money(seatTotal + convenienceFee + gst),
-  };
+  const fare = computeFare(schedule.baseFare, seats.length, settings);
 
   let created;
   for (let attempt = 0; attempt < 3 && !created; attempt++) {
@@ -91,10 +154,7 @@ async function createBooking(input, admin) {
           pnr: code(6),
           contact: { name: input.contact.name.trim(), phone: input.contact.phone.trim(), email: (input.contact.email || '').trim() },
           schedule: schedule._id, route: route._id, bus: bus._id, operator: operator._id,
-          trip: {
-            fromCity: route.fromCity, toCity: route.toCity, operatorName: operator.name, busName: bus.name,
-            busRegNo: bus.regNo, busType: bus.type, departureTime: schedule.departureTime, durationMinutes: route.durationMinutes,
-          },
+          trip: tripSnapshot(schedule, route, bus, operator),
           travelDate: input.travelDate, departureAt, boardingPoint, droppingPoint,
           passengers: input.passengers.map((p) => ({ name: p.name.trim(), age: p.age, gender: p.gender, seatNo: p.seatNo.trim() })),
           seats, fare, status: 'confirmed', paymentStatus: 'paid',
@@ -120,32 +180,98 @@ async function createBooking(input, admin) {
   return getBooking(created._id);
 }
 
+const VIEWS = ['upcoming', 'completed', 'cancelled', 'rescheduled'];
+
+function viewFilter(view, now = new Date()) {
+  if (view === 'upcoming') return { status: 'confirmed', departureAt: { $gt: now } };
+  if (view === 'completed') return { status: 'confirmed', departureAt: { $lte: now } };
+  if (view === 'cancelled') return { status: 'cancelled' };
+  if (view === 'rescheduled') return { 'reschedules.0': { $exists: true } };
+  return {};
+}
+
+async function bookingSummary() {
+  const now = new Date();
+  const [counts, money30] = await Promise.all([
+    Booking.aggregate([{
+      $group: {
+        _id: null,
+        total: { $sum: 1 },
+        upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: ['$departureAt', now] }] }, 1, 0] } },
+        completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: ['$departureAt', now] }] }, 1, 0] } },
+        cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
+        rescheduled: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$reschedules', []] } }, 0] }, 1, 0] } },
+        seatsSold: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, { $size: '$seats' }, 0] } },
+      },
+    }]),
+    Payment.aggregate([
+      { $match: { status: 'success' } },
+      { $group: { _id: '$kind', amount: { $sum: '$amount' }, n: { $sum: 1 } } },
+    ]),
+  ]);
+  const c = counts[0] || { total: 0, upcoming: 0, completed: 0, cancelled: 0, rescheduled: 0, seatsSold: 0 };
+  delete c._id;
+  const sum = (k) => money30.find((m) => m._id === k) || { amount: 0, n: 0 };
+  return { ...c, collected: money(sum('payment').amount), refunded: money(sum('refund').amount), refunds: sum('refund').n, net: money(sum('payment').amount - sum('refund').amount) };
+}
+
 async function listBookings(q) {
   const page = pagination(q);
-  const filter = searchFilter(q.search, ['bookingNo', 'pnr', 'contact.name', 'contact.phone', 'contact.email', 'trip.fromCity', 'trip.toCity']);
+  const filter = searchFilter(q.search, ['bookingNo', 'pnr', 'contact.name', 'contact.phone', 'contact.email', 'trip.fromCity', 'trip.toCity', 'trip.busRegNo', 'trip.operatorName']);
   const status = enumFilter(q.status, BOOKING_STATUS, 'Status');
   const paymentStatus = enumFilter(q.paymentStatus, PAYMENT_STATUS, 'Payment status');
+  const view = enumFilter(q.view, VIEWS, 'View');
+  const paymentMethod = enumFilter(q.paymentMethod, PAYMENT_METHODS, 'Payment method');
   if (status) filter.status = status;
   if (paymentStatus) filter.paymentStatus = paymentStatus;
+  if (paymentMethod) filter.paymentMethod = paymentMethod;
   const dateRe = /^\d{4}-\d{2}-\d{2}$/;
   if (q.travelFrom || q.travelTo) {
     if ((q.travelFrom && !dateRe.test(q.travelFrom)) || (q.travelTo && !dateRe.test(q.travelTo))) throw ApiError.badRequest('Dates must be YYYY-MM-DD.');
     filter.travelDate = { ...(q.travelFrom && { $gte: q.travelFrom }), ...(q.travelTo && { $lte: q.travelTo }) };
   }
-  if (q.operator) filter.operator = q.operator;
-  if (q.route) filter.route = q.route;
-  const [items, total] = await Promise.all([
-    Booking.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit).lean(),
+  for (const k of ['operator', 'route', 'schedule']) {
+    if (q[k]) {
+      if (!mongoose.isValidObjectId(q[k])) throw ApiError.badRequest(`${k} filter is invalid.`);
+      filter[k] = q[k];
+    }
+  }
+  if (view) {
+    const vf = viewFilter(view);
+    if (filter.status && vf.status && filter.status !== vf.status) filter._id = null; // contradictory filters -> no rows
+    Object.assign(filter, vf);
+  }
+  const sort = view === 'upcoming' ? { departureAt: 1 } : view === 'cancelled' ? { 'cancellation.at': -1 } : view === 'rescheduled' ? { updatedAt: -1 } : { createdAt: -1 };
+  const [items, total, summary] = await Promise.all([
+    Booking.find(filter).sort(sort).skip(page.skip).limit(page.limit).populate('cancellation.by', 'firstName lastName').lean(),
     Booking.countDocuments(filter),
+    bookingSummary(),
   ]);
-  return pageResult(items, total, page);
+  return { ...pageResult(items, total, page), summary };
 }
 
 async function getBooking(id) {
   if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
   const booking = await Booking.findById(id).populate('createdBy', 'firstName lastName').populate('cancellation.by', 'firstName lastName').lean();
   if (!booking) throw ApiError.notFound('Booking not found.');
-  booking.payments = await Payment.find({ booking: booking._id }).sort({ createdAt: 1 }).lean();
+  const [payments, settings] = await Promise.all([
+    Payment.find({ booking: booking._id }).sort({ createdAt: 1 }).populate('createdBy', 'firstName lastName').lean(),
+    getSettingsDoc(),
+  ]);
+  booking.payments = payments;
+  const paid = money(payments.filter((p) => p.kind === 'payment' && p.status === 'success').reduce((a, p) => a + p.amount, 0));
+  const refunded = money(payments.filter((p) => p.kind === 'refund' && p.status === 'success').reduce((a, p) => a + p.amount, 0));
+  booking.amounts = { paid, refunded, net: money(paid - refunded) };
+  const departed = new Date(booking.departureAt) <= new Date();
+  const cutoffAt = new Date(new Date(booking.departureAt).getTime() - settings.cancellationCutoffHours * 3600 * 1000);
+  booking.actions = {
+    canCancel: booking.status === 'confirmed' && !departed,
+    canReschedule: booking.status === 'confirmed' && !departed,
+    cancelCutoffAt: cutoffAt,
+    // Policy refund if cancelled now: everything paid except the convenience fee, before the cut-off.
+    policyRefund: booking.status === 'confirmed' && !departed && new Date() <= cutoffAt ? money(Math.max(0, paid - refunded - booking.fare.convenienceFee)) : 0,
+    maxRefund: money(paid - refunded),
+  };
   return booking;
 }
 
@@ -158,11 +284,13 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
   if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be cancelled.');
   if (booking.travelDate < todayIST() || booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
 
+  const ledger = await Payment.find({ booking: booking._id, status: 'success' }).lean();
+  const netPaid = money(ledger.reduce((a, p) => a + (p.kind === 'payment' ? p.amount : -p.amount), 0));
   const cutoff = new Date(booking.departureAt.getTime() - settings.cancellationCutoffHours * 3600 * 1000);
-  const policyRefund = new Date() <= cutoff ? money(booking.fare.total - booking.fare.convenienceFee) : 0;
+  const policyRefund = new Date() <= cutoff ? money(Math.max(0, netPaid - booking.fare.convenienceFee)) : 0;
   let refund = policyRefund;
   if (refundAmount !== undefined) {
-    if (refundAmount > booking.fare.total) throw ApiError.badRequest(`Refund cannot be more than the amount paid (₹${booking.fare.total}).`);
+    if (refundAmount > netPaid) throw ApiError.badRequest(`Refund cannot be more than the amount paid (₹${netPaid}).`);
     refund = money(refundAmount);
   }
 
@@ -172,7 +300,7 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
       {
         $set: {
           status: 'cancelled',
-          paymentStatus: refund <= 0 ? 'paid' : refund >= booking.fare.total ? 'refunded' : 'partially_refunded',
+          paymentStatus: refund <= 0 ? 'paid' : refund >= netPaid ? 'refunded' : 'partially_refunded',
           cancellation: { at: new Date(), by: admin._id, reason: reason.trim(), refundAmount: refund },
         },
       },
@@ -188,4 +316,103 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
   return { booking: result, policyRefund };
 }
 
-module.exports = { createBooking, listBookings, getBooking, cancelBooking, seatMap };
+/**
+ * Move a confirmed booking to another trip on the SAME route (other date, time or bus) and/or other seats.
+ * The fare is re-priced at the new trip's fare; the convenience fee already paid is kept.
+ * A higher fare is collected (payment row), a lower one refunded (refund row) – all in one transaction.
+ */
+async function rescheduleBooking(id, input, admin) {
+  if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
+  const settings = await getSettingsDoc();
+  const booking = await Booking.findById(id);
+  if (!booking) throw ApiError.notFound('Booking not found.');
+  if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be rescheduled.');
+  if (booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be rescheduled.');
+
+  const { schedule, route, bus, operator, departureAt } = await loadTrip(input.scheduleId, input.travelDate);
+  if (String(route._id) !== String(booking.route)) throw ApiError.badRequest('A booking can only be moved to a trip on the same route. Cancel and re-book for a different route.');
+
+  const seats = input.seats.map((x) => x.trim());
+  if (seats.length !== booking.passengers.length) throw ApiError.badRequest(`Pick exactly ${booking.passengers.length} seat(s), one per passenger.`);
+  if (new Set(seats).size !== seats.length) throw ApiError.badRequest('Each passenger needs a different seat.');
+  const invalid = seats.filter((x) => !bus.seatNumbers.includes(x));
+  if (invalid.length) throw ApiError.badRequest(`Seat(s) ${invalid.join(', ')} do not exist on this bus.`);
+  const sameTrip = String(schedule._id) === String(booking.schedule) && input.travelDate === booking.travelDate;
+  if (sameTrip && seats.join() === booking.seats.join()) throw ApiError.badRequest('Nothing to change: same trip and same seats.');
+
+  const fare = computeFare(schedule.baseFare, seats.length, settings, booking.fare.convenienceFee);
+  const diff = money(fare.total - booking.fare.total);
+  const method = input.paymentMethod || booking.paymentMethod;
+  const entry = {
+    at: new Date(), by: admin._id, reason: (input.reason || '').trim(),
+    from: { schedule: booking.schedule, travelDate: booking.travelDate, departureTime: booking.trip.departureTime, busRegNo: booking.trip.busRegNo, seats: booking.seats },
+    to: { schedule: schedule._id, travelDate: input.travelDate, departureTime: schedule.departureTime, busRegNo: bus.regNo, seats },
+    fareDifference: diff,
+  };
+
+  try {
+    await mongoose.connection.transaction(async (session) => {
+      const updated = await Booking.findOneAndUpdate(
+        { _id: booking._id, status: 'confirmed', updatedAt: booking.updatedAt },
+        {
+          $set: {
+            schedule: schedule._id, bus: bus._id, operator: operator._id, trip: tripSnapshot(schedule, route, bus, operator),
+            travelDate: input.travelDate, departureAt, seats,
+            passengers: booking.passengers.map((p, i) => ({ ...p.toObject(), seatNo: seats[i] })),
+            fare: { ...fare, discount: booking.fare.discount, couponCode: booking.fare.couponCode },
+          },
+          $push: { reschedules: entry },
+        },
+        { session, new: true }
+      );
+      if (!updated) throw ApiError.conflict('This booking was changed by someone else. Reload and try again.');
+      await Seat.deleteMany({ booking: booking._id }, { session });
+      await Seat.insertMany(seats.map((seatNo) => ({ schedule: schedule._id, travelDate: input.travelDate, seatNo, booking: booking._id })), { session });
+      if (diff !== 0) {
+        await Payment.create([{
+          booking: booking._id, kind: diff > 0 ? 'payment' : 'refund', amount: Math.abs(diff), method,
+          reference: (input.paymentReference || '').trim(), createdBy: admin._id,
+        }], { session });
+      }
+    });
+  } catch (e) {
+    if (e.code === 11000 && /schedule_1_travelDate_1_seatNo_1/.test(e.message)) {
+      throw ApiError.conflict('One or more of the selected seats were just booked. Please pick other seats.');
+    }
+    throw e;
+  }
+  return { booking: await getBooking(booking._id), fareDifference: diff };
+}
+
+/** Money ledger rows (payments / refunds) with their booking, newest first. */
+async function listPayments(q) {
+  const page = pagination(q);
+  const filter = {};
+  const kind = enumFilter(q.kind, ['payment', 'refund'], 'Kind');
+  const method = enumFilter(q.method, PAYMENT_METHODS, 'Method');
+  if (kind) filter.kind = kind;
+  if (method) filter.method = method;
+  if (typeof q.search === 'string' && q.search.trim()) {
+    const ids = await Booking.find(searchFilter(q.search, ['bookingNo', 'pnr', 'contact.name', 'contact.phone'])).limit(500).distinct('_id');
+    filter.$or = [{ booking: { $in: ids } }, ...searchFilter(q.search, ['reference']).$or];
+  }
+  const since = new Date(Date.now() - 30 * 86400 * 1000);
+  const [items, total, totals] = await Promise.all([
+    Payment.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit)
+      .populate('booking', 'bookingNo pnr contact trip travelDate status paymentStatus cancellation.reason fare.total')
+      .populate('createdBy', 'firstName lastName').lean(),
+    Payment.countDocuments(filter),
+    Payment.aggregate([
+      { $match: { status: 'success', ...(kind && { kind }), ...(method && { method }) } },
+      { $group: { _id: '$kind', amount: { $sum: '$amount' }, n: { $sum: 1 }, last30: { $sum: { $cond: [{ $gte: ['$createdAt', since] }, '$amount', 0] } } } },
+    ]),
+  ]);
+  const t = (k) => totals.find((x) => x._id === k) || { amount: 0, n: 0, last30: 0 };
+  const summary = {
+    payments: { count: t('payment').n, amount: money(t('payment').amount), last30d: money(t('payment').last30) },
+    refunds: { count: t('refund').n, amount: money(t('refund').amount), last30d: money(t('refund').last30) },
+  };
+  return { ...pageResult(items, total, page), summary };
+}
+
+module.exports = { createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };
