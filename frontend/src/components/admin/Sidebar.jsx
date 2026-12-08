@@ -25,6 +25,8 @@ import {
   Layers,
   Navigation,
   ShieldCheck,
+  LifeBuoy,
+  Star,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
@@ -121,6 +123,16 @@ const NAV_GROUPS = [
     label: 'Reports & Analytics',
     icon: BarChart3,
     path: '/admin/analytics',
+  },
+  {
+    key: 'support',
+    label: 'Support & Reviews',
+    icon: LifeBuoy,
+    matchPrefix: '/admin/support',
+    children: [
+      { label: 'Support Requests', path: '/admin/support', icon: LifeBuoy },
+      { label: 'Ratings & Reviews', path: '/admin/support/ratings', icon: Star },
+    ],
   },
   {
     key: 'notifications',

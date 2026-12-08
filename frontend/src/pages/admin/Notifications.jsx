@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Send, Search, CheckCheck, Trash2, Loader2, Megaphone, Users, Ticket, XCircle, RefreshCw, Tag, Info } from 'lucide-react';
+import { Bell, Send, Search, CheckCheck, Trash2, Loader2, Megaphone, Users, Ticket, XCircle, RefreshCw, Tag, Info, LifeBuoy } from 'lucide-react';
 import { Pager, ErrorBox, EmptyRow } from '../../components/admin/Pager';
 import { useAdminData } from '../../context/AdminDataContext';
 import { useServerList } from '../../hooks/useServerList';
@@ -13,6 +13,7 @@ const ALERT_ICON = {
   booking_cancelled: [XCircle, '#dc2626', '#fee2e2'],
   booking_rescheduled: [RefreshCw, '#7c3aed', '#ede9fe'],
   coupon_limit: [Tag, '#d97706', '#ffedd5'],
+  support_request: [LifeBuoy, '#0891b2', '#cffafe'],
   system: [Info, '#475569', '#f1f5f9'],
 };
 const BROADCAST_TYPES = [['announcement', 'Announcement'], ['offer', 'Offer'], ['service_update', 'Service update']];

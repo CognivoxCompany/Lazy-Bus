@@ -78,3 +78,15 @@ export const pricingApi = {
   getDynamic: () => apiRequest('/admin/pricing/dynamic'),
   setDynamic: (body) => apiRequest('/admin/pricing/dynamic', { method: 'PUT', body }),
 };
+
+// Customer support inbox (requests + feedback) and trip review moderation.
+export const supportApi = {
+  list: (params) => apiRequest(`/admin/support${qs(params)}`),
+  get: (id) => apiRequest(`/admin/support/${id}`),
+  reply: (id, body) => apiRequest(`/admin/support/${id}/reply`, { method: 'POST', body }),
+  setStatus: (id, status) => apiRequest(`/admin/support/${id}`, { method: 'PATCH', body: { status } }),
+};
+export const ratingsApi = {
+  list: (params) => apiRequest(`/admin/ratings${qs(params)}`),
+  setStatus: (id, status) => apiRequest(`/admin/ratings/${id}`, { method: 'PATCH', body: { status } }),
+};

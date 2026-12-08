@@ -19,6 +19,8 @@ import ProfilePage from '../pages/admin/Profile';
 import ContentManagementPage from '../pages/admin/Content';
 import PaymentsPage from '../pages/admin/Payments';
 import NotificationsPage from '../pages/admin/Notifications';
+import SupportPage from '../pages/admin/Support';
+import RatingsPage from '../pages/admin/Ratings';
 import { useAuth } from '../context/AuthContext';
 
 function RequireAdmin({ children }) {
@@ -70,6 +72,8 @@ export default function AdminRoutes() {
                 <Route path="payments" element={<PaymentsPage />} />
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="support" element={<SupportPage />} />
+                <Route path="support/ratings" element={<RatingsPage />} />
                 <Route path="content" element={<ContentManagementPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="profile" element={<ProfilePage />} />
