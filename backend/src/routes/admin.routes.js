@@ -26,6 +26,8 @@ const couponService = require('../services/coupon.service');
 const couponCtrl = require('../controllers/admin/coupon.controller');
 const cv = require('../validators/coupon.validator');
 const uv = require('../validators/users.validator');
+const notifCtrl = require('../controllers/admin/notification.controller');
+const nv = require('../validators/notification.validator');
 
 const router = express.Router();
 
@@ -48,6 +50,14 @@ router.patch('/settings', validate(updateSettingsSchema), settingsCtrl.updateSet
 // Dashboard
 router.get('/dashboard', dashboardCtrl.getDashboard);
 router.get('/reports', dashboardCtrl.getReport);
+
+// Notifications + topbar search
+router.get('/search', notifCtrl.search);
+router.get('/notifications', notifCtrl.list);
+router.post('/notifications/read', validate(nv.markReadSchema), notifCtrl.markRead);
+router.get('/notifications/audience', notifCtrl.audience);
+router.post('/notifications/broadcast', validate(nv.broadcastSchema), notifCtrl.broadcast);
+router.delete('/notifications/:id', notifCtrl.remove);
 
 // Fleet: operators, buses, routes, schedules (same REST shape for each)
 const mount = (path, service, label, v) => {

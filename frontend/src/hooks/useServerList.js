@@ -5,8 +5,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * goes back to page 1. Returns { items, pagination, summary, loading, error, reload, ... }.
  */
 export function useServerList(fetcher, { filters = {}, limit = 20 } = {}) {
-  const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  // A ?search= in the address (e.g. from the topbar search) pre-fills the box.
+  const initial = typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('search') || '') : '';
+  const [search, setSearch] = useState(initial);
+  const [debounced, setDebounced] = useState(initial.trim());
   const [page, setPage] = useState(1);
   const [state, setState] = useState({ items: [], pagination: null, summary: null });
   const [loading, setLoading] = useState(true);

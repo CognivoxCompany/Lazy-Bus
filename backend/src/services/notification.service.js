@@ -1,0 +1,142 @@
+const mongoose = require('mongoose');
+const Notification = require('../models/Notification');
+const Booking = require('../models/Booking');
+const User = require('../models/User');
+const Route = require('../models/Route');
+const Bus = require('../models/Bus');
+const Operator = require('../models/Operator');
+const Coupon = require('../models/Coupon');
+const ApiError = require('../utils/ApiError');
+const { pagination, pageResult, searchFilter, enumFilter, escapeRegex } = require('../utils/query');
+const { todayIST } = require('../utils/time');
+
+const ALERT_TTL_DAYS = 90;
+const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+
+/** Record a system alert. Never throws: a failed alert must not break the action that caused it. */
+async function alert({ type = 'system', title, message, link = '', booking = null, by = null }) {
+  try {
+    await Notification.create({
+      kind: 'alert', type, title, message, link, booking, createdBy: by,
+      readBy: by ? [by] : [], // the admin who did it does not need to be told
+      expiresAt: new Date(Date.now() + ALERT_TTL_DAYS * 86400 * 1000),
+    });
+  } catch (e) {
+    console.error('[notification] alert failed:', e.message);
+  }
+}
+
+const route = (b) => `${b.trip?.fromCity} → ${b.trip?.toCity}`;
+const bookingAlerts = {
+  created: (b, by) => alert({
+    type: 'booking_new', by, booking: b._id, link: `/admin/bookings?id=${b._id}`,
+    title: `New booking ${b.bookingNo}`,
+    message: `${b.contact?.name} • ${route(b)} on ${b.travelDate} • ${b.seats.length} seat(s) • ${inr(b.fare?.total)}${b.fare?.couponCode ? ` (coupon ${b.fare.couponCode})` : ''}`,
+  }),
+  cancelled: (b, refund, by) => alert({
+    type: 'booking_cancelled', by, booking: b._id, link: `/admin/bookings?id=${b._id}`,
+    title: `Booking ${b.bookingNo} cancelled`,
+    message: `${b.contact?.name} • ${route(b)} on ${b.travelDate} • refund ${inr(refund)}${b.cancellation?.reason ? ` • "${b.cancellation.reason}"` : ''}`,
+  }),
+  rescheduled: (b, diff, by) => alert({
+    type: 'booking_rescheduled', by, booking: b._id, link: `/admin/bookings?id=${b._id}`,
+    title: `Booking ${b.bookingNo} rescheduled`,
+    message: `${b.contact?.name} • now ${b.travelDate} at ${b.trip?.departureTime}, seats ${b.seats.join(', ')}${diff ? ` • fare difference ${diff > 0 ? '+' : '−'}${inr(Math.abs(diff))}` : ''}`,
+  }),
+};
+
+/** Called after a coupon use is taken; alerts once when the last use is gone. */
+async function couponLimitCheck(couponId, by) {
+  const c = await Coupon.findById(couponId).select('code usageLimit usedCount').lean();
+  if (c && c.usageLimit > 0 && c.usedCount === c.usageLimit) {
+    await alert({ type: 'coupon_limit', by: null, link: '/admin/coupons', title: `Coupon ${c.code} used up`, message: `All ${c.usageLimit} uses of ${c.code} are taken. Raise the limit or switch it off.` });
+  }
+}
+
+const shape = (n, adminId) => {
+  const { readBy, ...rest } = n;
+  return { ...rest, read: readBy.some((id) => String(id) === String(adminId)) };
+};
+
+async function list(q, adminId) {
+  const page = pagination(q);
+  const kind = enumFilter(q.kind, ['alert', 'broadcast'], 'Kind');
+  const filter = { ...(kind && { kind }), ...searchFilter(q.search, ['title', 'message']) };
+  if (q.unread === 'true' || q.unread === '1') filter.readBy = { $ne: adminId };
+  const [items, total, unread] = await Promise.all([
+    Notification.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit)
+      .populate('createdBy', 'firstName lastName').populate('audience.route', 'code fromCity toCity').lean(),
+    Notification.countDocuments(filter),
+    Notification.countDocuments({ kind: 'alert', readBy: { $ne: adminId } }),
+  ]);
+  return { ...pageResult(items.map((n) => shape(n, adminId)), total, page), summary: { unread } };
+}
+
+async function markRead({ ids, all }, adminId) {
+  const filter = all ? { kind: 'alert', readBy: { $ne: adminId } } : { _id: { $in: (ids || []).filter((id) => mongoose.isValidObjectId(id)) } };
+  if (!all && !filter._id.$in.length) throw ApiError.badRequest('Pick at least one notification.');
+  const r = await Notification.updateMany(filter, { $addToSet: { readBy: adminId } });
+  return { updated: r.modifiedCount };
+}
+
+async function remove(id) {
+  if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Notification not found.');
+  const n = await Notification.findByIdAndDelete(id);
+  if (!n) throw ApiError.notFound('Notification not found.');
+}
+
+/** Customers a broadcast reaches: all active customers, or people with an upcoming trip on one route. */
+async function audienceCount({ audience = 'all', route: routeId }) {
+  if (audience === 'route') {
+    if (!routeId || !mongoose.isValidObjectId(routeId)) throw ApiError.badRequest('Pick a route.');
+    if (!(await Route.exists({ _id: routeId }))) throw ApiError.badRequest('Selected route does not exist.');
+    const phones = await Booking.distinct('contact.phone', { route: routeId, status: 'confirmed', travelDate: { $gte: todayIST() } });
+    return phones.length;
+  }
+  return User.countDocuments({ role: 'customer', status: 'active' });
+}
+
+/** Save an announcement for customers. Push / SMS delivery comes with the customer app; it reads these. */
+async function broadcast(input, adminId) {
+  const audience = input.audience || 'all';
+  const recipients = await audienceCount({ audience, route: input.route });
+  const n = await Notification.create({
+    kind: 'broadcast', type: input.type || 'announcement', title: input.title.trim(), message: input.message.trim(),
+    audience: { type: audience, ...(audience === 'route' && { route: input.route }) },
+    recipients, createdBy: adminId, readBy: [adminId],
+  });
+  const full = await Notification.findById(n._id).populate('createdBy', 'firstName lastName').populate('audience.route', 'code fromCity toCity').lean();
+  return shape(full, adminId);
+}
+
+/** Topbar search: a few hits from each kind of record. */
+async function globalSearch(q) {
+  const term = typeof q === 'string' ? q.trim().slice(0, 60) : '';
+  if (term.length < 2) return { query: term, results: [] };
+  const re = new RegExp(escapeRegex(term), 'i');
+  const digits = term.replace(/\D/g, '');
+  const regTerm = term.replace(/[\s-]+/g, ''); // bus numbers are stored without spaces
+  const phoneOr = digits.length >= 4 ? [{ 'contact.phone': new RegExp(escapeRegex(digits)) }] : [];
+  const [bookings, users, buses, routes, operators, coupons] = await Promise.all([
+    Booking.find({ $or: [{ bookingNo: re }, { pnr: re }, { 'contact.name': re }, ...phoneOr] })
+      .sort({ createdAt: -1 }).limit(5).select('bookingNo pnr contact.name trip.fromCity trip.toCity travelDate status').lean(),
+    User.find({ $or: [{ firstName: re }, { lastName: re }, { email: re }, ...(digits.length >= 4 ? [{ phone: new RegExp(escapeRegex(digits)) }] : [])] })
+      .limit(5).select('firstName lastName email phone role').lean(),
+    Bus.find({ $or: [{ name: re }, { regNo: re }, ...(regTerm.length >= 2 ? [{ regNo: new RegExp(escapeRegex(regTerm), 'i') }] : [])] }).limit(5).select('name regNo type status').lean(),
+    Route.find({ $or: [{ code: re }, { fromCity: re }, { toCity: re }] }).limit(5).select('code fromCity toCity status').lean(),
+    Operator.find({ name: re }).limit(5).select('name status').lean(),
+    Coupon.find({ $or: [{ code: re }, { name: re }] }).limit(5).select('code name status').lean(),
+  ]);
+  const name = (u) => [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email || u.phone;
+  const results = [
+    ...bookings.map((b) => ({ type: 'Booking', id: b._id, label: `${b.bookingNo} • ${b.contact?.name}`, sub: `PNR ${b.pnr} • ${b.trip?.fromCity} → ${b.trip?.toCity} • ${b.travelDate}${b.status === 'cancelled' ? ' • cancelled' : ''}`, path: `/admin/bookings?id=${b._id}` })),
+    ...users.map((u) => ({ type: u.role === 'admin' ? 'Admin' : 'Customer', id: u._id, label: name(u), sub: [u.email, u.phone].filter(Boolean).join(' • '), path: `/admin/users?search=${encodeURIComponent(u.email || u.phone || name(u))}` })),
+    ...buses.map((b) => ({ type: 'Bus', id: b._id, label: `${b.name} (${b.regNo})`, sub: `${b.type} • ${b.status}`, path: `/admin/buses?search=${encodeURIComponent(b.regNo)}` })),
+    ...routes.map((r) => ({ type: 'Route', id: r._id, label: `${r.fromCity} → ${r.toCity}`, sub: `${r.code} • ${r.status}`, path: `/admin/routes?search=${encodeURIComponent(r.code)}` })),
+    ...operators.map((o) => ({ type: 'Operator', id: o._id, label: o.name, sub: o.status, path: `/admin/operators?search=${encodeURIComponent(o.name)}` })),
+    ...coupons.map((c) => ({ type: 'Coupon', id: c._id, label: c.code, sub: `${c.name} • ${c.status}`, path: `/admin/coupons?search=${encodeURIComponent(c.code)}` })),
+  ];
+  return { query: term, results };
+}
+
+module.exports = { alert, bookingAlerts, couponLimitCheck, list, markRead, remove, broadcast, audienceCount, globalSearch };

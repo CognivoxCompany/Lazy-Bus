@@ -14,7 +14,8 @@
     "test:users": "node tests/users.e2e.js",
     "test:pricing": "node tests/pricing.e2e.js",
     "test:coupons": "node tests/coupons.e2e.js",
-    "test:reports": "node tests/reports.e2e.js"
+    "test:reports": "node tests/reports.e2e.js",
+    "test:notifications": "node tests/notifications.e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

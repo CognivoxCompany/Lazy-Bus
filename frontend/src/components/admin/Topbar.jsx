@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Menu,
@@ -10,45 +10,171 @@ import {
   LogOut,
   Settings,
   User,
+  Loader2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { useAdminData } from '../../context/AdminDataContext';
+import { notificationsApi, searchApi } from '../../api/fleet.api';
 import { getInitials } from '../../utils/formatters';
 
-export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
-  const { adminUser, logout } = useAuth();
-  const { notifications, setNotifications, bookings, routes, buses, notify } = useAdminData();
+const NOTIF_EVENT = 'lazybus:notifications-changed';
+export const notificationsChanged = () => window.dispatchEvent(new Event(NOTIF_EVENT));
+
+export function timeAgo(d) {
+  const s = Math.max(0, Math.round((Date.now() - new Date(d).getTime()) / 1000));
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} hr ago`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} day${s < 2 * 86400 ? '' : 's'} ago`;
+  return new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+}
+
+const dropdownStyle = { position: 'absolute', top: 46, zIndex: 70, boxShadow: '0 16px 36px rgba(15,23,42,0.14)' };
+
+/** Topbar search across bookings, customers, buses, routes, operators and coupons. */
+function GlobalSearch({ query, setQuery }) {
   const navigate = useNavigate();
-  const [showNotif, setShowNotif] = useState(false);
-  const [showProfile, setShowProfile] = useState(false);
-  const [isFs, setIsFs] = useState(false);
+  const [results, setResults] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(0);
+  const boxRef = useRef(null);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  const quickHits = React.useMemo(() => {
-    const q = globalQuery.trim().toLowerCase();
-    if (!q) return [];
-    const hits = [];
-    bookings.filter((b) => b.id.toLowerCase().includes(q) || b.customer.toLowerCase().includes(q)).slice(0, 3)
-      .forEach((b) => hits.push({ label: `${b.id} • ${b.customer} (${b.from} → ${b.to})`, tag: 'Booking', path: '/admin/bookings' }));
-    routes.filter((r) => `${r.from} ${r.to} ${r.code}`.toLowerCase().includes(q)).slice(0, 3)
-      .forEach((r) => hits.push({ label: `${r.from} → ${r.to} (${r.code})`, tag: 'Route', path: '/admin/routes' }));
-    buses.filter((b) => `${b.name} ${b.regNo}`.toLowerCase().includes(q)).slice(0, 3)
-      .forEach((b) => hits.push({ label: `${b.name} (${b.regNo})`, tag: 'Bus', path: '/admin/buses' }));
-    return hits;
-  }, [globalQuery, bookings, routes, buses]);
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setResults([]); setLoading(false); return undefined; }
+    let alive = true;
+    setLoading(true);
+    const t = setTimeout(() => {
+      searchApi(q)
+        .then((r) => { if (alive) { setResults(r.data.results); setActive(0); } })
+        .catch(() => alive && setResults([]))
+        .finally(() => alive && setLoading(false));
+    }, 250);
+    return () => { alive = false; clearTimeout(t); };
+  }, [query]);
 
   useEffect(() => {
     const onKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        const el = document.getElementById('admin-global-search');
-        el?.focus();
+        document.getElementById('admin-global-search')?.focus();
       }
     };
+    const onClick = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onClick);
+    return () => { window.removeEventListener('keydown', onKey); document.removeEventListener('mousedown', onClick); };
   }, []);
+
+  const go = (h) => { setQuery(''); setOpen(false); navigate(h.path); };
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { setOpen(false); e.currentTarget.blur(); }
+    if (!results.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => (a + 1) % results.length); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => (a - 1 + results.length) % results.length); }
+    if (e.key === 'Enter') go(results[active]);
+  };
+  const show = open && query.trim().length >= 2;
+
+  return (
+    <div className="global-search-box" style={{ position: 'relative' }} ref={boxRef}>
+      <Search size={16} color="#64748b" />
+      <input
+        id="admin-global-search" type="text" autoComplete="off"
+        placeholder="Search booking no, PNR, phone, customer, bus no, route, coupon..."
+        value={query} onFocus={() => setOpen(true)} onKeyDown={onKeyDown}
+        onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+      />
+      {loading ? <Loader2 size={14} className="spin" color="#64748b" /> : <span className="kbd-badge">Ctrl + K</span>}
+      {show && (
+        <div className="card" style={{ ...dropdownStyle, left: 0, right: 0, padding: 6, maxHeight: 420, overflowY: 'auto' }}>
+          {!loading && !results.length && <div style={{ padding: '10px 12px', fontSize: 13, color: '#64748b' }}>Kuch nahi mila.</div>}
+          {results.map((h, i) => (
+            <button key={`${h.type}-${h.id}`} onMouseEnter={() => setActive(i)} onClick={() => go(h)}
+              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 8, border: 'none', background: i === active ? '#f1f5f9' : 'transparent', cursor: 'pointer', textAlign: 'left' }}>
+              <span style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 600, fontSize: 13, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.label}</div>
+                {h.sub && <div style={{ fontSize: 11.5, color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{h.sub}</div>}
+              </span>
+              <span className="status-badge badge-info" style={{ flexShrink: 0 }}>{h.type}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Bell: latest system alerts for this admin, refreshed every minute and after any change. */
+function NotificationBell({ open, setOpen }) {
+  const navigate = useNavigate();
+  const [items, setItems] = useState([]);
+  const [unread, setUnread] = useState(0);
+
+  const load = useCallback(() => {
+    notificationsApi.list({ kind: 'alert', limit: 8 })
+      .then((r) => { setItems(r.data.items); setUnread(r.data.summary.unread); })
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 60000);
+    window.addEventListener(NOTIF_EVENT, load);
+    return () => { clearInterval(t); window.removeEventListener(NOTIF_EVENT, load); };
+  }, [load]);
+  useEffect(() => { if (open) load(); }, [open, load]);
+
+  const openItem = async (n) => {
+    setOpen(false);
+    if (!n.read) { await notificationsApi.markRead({ ids: [n._id] }).catch(() => {}); notificationsChanged(); }
+    navigate(n.link || '/admin/notifications');
+  };
+  const markAll = async () => { await notificationsApi.markRead({ all: true }).catch(() => {}); notificationsChanged(); };
+
+  return (
+    <div style={{ position: 'relative' }}>
+      <button className="icon-btn" onClick={() => setOpen(!open)} title="Notifications" style={{ position: 'relative' }}>
+        <Bell size={18} />
+        {unread > 0 && (
+          <span style={{ position: 'absolute', top: 2, right: 2, minWidth: 16, height: 16, padding: '0 4px', borderRadius: 8, background: '#ef4444', color: '#fff', fontSize: 10, fontWeight: 700, lineHeight: '16px', textAlign: 'center' }}>
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </button>
+      {open && (
+        <div className="card" style={{ ...dropdownStyle, right: 0, width: 360, zIndex: 60 }}>
+          <div className="card-header" style={{ padding: '12px 16px' }}>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>Notifications {unread ? `(${unread} new)` : ''}</span>
+            {unread > 0 && <button onClick={markAll} style={{ border: 'none', background: 'transparent', color: '#1458e8', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>Mark all read</button>}
+          </div>
+          <div style={{ maxHeight: 320, overflowY: 'auto' }}>
+            {!items.length && <div style={{ padding: '18px 16px', fontSize: 13, color: '#64748b' }}>Abhi koi notification nahi.</div>}
+            {items.map((n) => (
+              <div key={n._id} onClick={() => openItem(n)} style={{ padding: '11px 16px', borderBottom: '1px solid #f1f5f9', background: n.read ? '#fff' : '#f0f6ff', cursor: 'pointer' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', justifyContent: 'space-between' }}>
+                  <span style={{ fontSize: 13, fontWeight: n.read ? 600 : 700, color: '#0f172a' }}>{n.title}</span>
+                  <span style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' }}>{timeAgo(n.createdAt)}</span>
+                </div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{n.message}</div>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => { setOpen(false); navigate('/admin/notifications'); }}
+            style={{ width: '100%', padding: 10, border: 'none', borderTop: '1px solid #e2e8f0', background: '#f8fafc', color: '#1458e8', fontWeight: 600, fontSize: 12.5, cursor: 'pointer', borderRadius: '0 0 14px 14px' }}>
+            View all notifications
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
+  const { adminUser, logout } = useAuth();
+  const navigate = useNavigate();
+  const [showNotif, setShowNotif] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+  const [isFs, setIsFs] = useState(false);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -60,146 +186,17 @@ export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
     }
   };
 
-  const markAllRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-    notify('All notifications marked as read');
-  };
-
   return (
     <header className="admin-topbar">
       <div className="topbar-left">
         <button className="icon-btn" onClick={onToggleSidebar} title="Toggle Sidebar">
           <Menu size={18} />
         </button>
-
-        <div className="global-search-box" style={{ position: 'relative' }}>
-          <Search size={16} color="#64748b" />
-          <input
-            id="admin-global-search"
-            type="text"
-            placeholder="Search for bookings, buses, users, routes..."
-            value={globalQuery}
-            onChange={(e) => onGlobalQueryChange(e.target.value)}
-          />
-          <span className="kbd-badge">Ctrl + K</span>
-
-          {quickHits.length > 0 && (
-            <div
-              className="card"
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                top: 46,
-                zIndex: 70,
-                padding: 6,
-                boxShadow: '0 16px 36px rgba(15,23,42,0.14)',
-              }}
-            >
-              {quickHits.map((h, i) => (
-                <button
-                  key={i}
-                  onClick={() => {
-                    onGlobalQueryChange('');
-                    navigate(h.path);
-                  }}
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    border: 'none',
-                    background: 'transparent',
-                    cursor: 'pointer',
-                    fontSize: 13,
-                    textAlign: 'left',
-                  }}
-                >
-                  <span style={{ fontWeight: 600, color: '#0f172a' }}>{h.label}</span>
-                  <span className="status-badge badge-info">{h.tag}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <GlobalSearch query={globalQuery} setQuery={onGlobalQueryChange} />
       </div>
 
       <div className="topbar-right">
-        <div style={{ position: 'relative' }}>
-          <button
-            className="icon-btn"
-            onClick={() => {
-              setShowNotif((v) => !v);
-              setShowProfile(false);
-            }}
-            title="Notifications"
-          >
-            <Bell size={18} />
-            {unreadCount > 0 && <span className="notif-dot" />}
-          </button>
-
-          {showNotif && (
-            <div
-              className="card"
-              style={{
-                position: 'absolute',
-                right: 0,
-                top: 46,
-                width: 340,
-                zIndex: 60,
-                boxShadow: '0 16px 40px rgba(15,23,42,0.14)',
-              }}
-            >
-              <div className="card-header" style={{ padding: '12px 16px' }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>
-                  Notifications ({unreadCount})
-                </span>
-                <button
-                  onClick={markAllRead}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#1458e8',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Mark all read
-                </button>
-              </div>
-              <div style={{ maxHeight: 280, overflowY: 'auto' }}>
-                {notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    style={{
-                      padding: '11px 16px',
-                      borderBottom: '1px solid #f1f5f9',
-                      background: n.read ? '#fff' : '#f8fbff',
-                      cursor: 'pointer',
-                    }}
-                    onClick={() => {
-                      setShowNotif(false);
-                      navigate('/admin/notifications');
-                    }}
-                  >
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a' }}>
-                      {n.title}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                      {n.message}
-                    </div>
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 4 }}>
-                      {n.time}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <NotificationBell open={showNotif} setOpen={(v) => { setShowNotif(v); if (v) setShowProfile(false); }} />
 
         <button className="icon-btn" onClick={toggleFullscreen} title="Toggle Fullscreen">
           {isFs ? <Minimize2 size={17} /> : <Maximize2 size={17} />}

@@ -47,6 +47,14 @@ export const usersApi = {
 export const driversApi = crud('drivers');
 export const conductorsApi = crud('conductors');
 export const fareRulesApi = crud('fare-rules');
+export const notificationsApi = {
+  list: (params) => apiRequest(`/admin/notifications${qs(params)}`),
+  markRead: (body) => apiRequest('/admin/notifications/read', { method: 'POST', body }),
+  remove: (id) => apiRequest(`/admin/notifications/${id}`, { method: 'DELETE' }),
+  audience: (params) => apiRequest(`/admin/notifications/audience${qs(params)}`),
+  broadcast: (body) => apiRequest('/admin/notifications/broadcast', { method: 'POST', body }),
+};
+export const searchApi = (q) => apiRequest(`/admin/search${qs({ q })}`);
 export const reportsApi = { get: (params) => apiRequest(`/admin/reports${qs(params)}`) };
 export const couponsApi = { ...crud('coupons'), report: (params) => apiRequest(`/admin/coupons/report${qs(params)}`) };
 export const pricingApi = {

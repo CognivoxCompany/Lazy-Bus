@@ -12,6 +12,7 @@ const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../utils/co
 const { getSettingsDoc } = require('./settings.service');
 const { priceTrip, priceSchedule, rulesForDate } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse, discountFor } = require('./coupon.service');
+const { bookingAlerts, couponLimitCheck } = require('./notification.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const code = (len) => Array.from(crypto.randomBytes(len), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -225,7 +226,10 @@ async function createBooking(input, admin) {
       throw e;
     }
   }
-  return getBooking(created._id);
+  const result = await getBooking(created._id);
+  await bookingAlerts.created(result, admin._id);
+  if (coupon) await couponLimitCheck(coupon.coupon._id).catch(() => {});
+  return result;
 }
 
 const VIEWS = ['upcoming', 'completed', 'cancelled', 'rescheduled'];
@@ -362,6 +366,7 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
     }
   });
   const result = await getBooking(booking._id);
+  await bookingAlerts.cancelled(result, refund, admin._id);
   return { booking: result, policyRefund };
 }
 
@@ -436,7 +441,9 @@ async function rescheduleBooking(id, input, admin) {
     }
     throw e;
   }
-  return { booking: await getBooking(booking._id), fareDifference: diff };
+  const result = await getBooking(booking._id);
+  await bookingAlerts.rescheduled(result, diff, admin._id);
+  return { booking: result, fareDifference: diff };
 }
 
 /** Money ledger rows (payments / refunds) with their booking, newest first. */
