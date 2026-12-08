@@ -244,6 +244,8 @@ class Booking {
   final StopPoint? dropping;
   final String qrData;
   final double total;
+  final bool canCancel;
+  final double refundAmount; // refunded (cancelled) or refund if cancelled now
 
   const Booking({
     required this.pnr,
@@ -268,7 +270,42 @@ class Booking {
     this.dropping,
     this.qrData = '',
     this.total = 0,
+    this.canCancel = false,
+    this.refundAmount = 0,
   });
+
+  /// One card from `GET /customer/bookings` (no passenger list or QR).
+  factory Booking.fromCard(Map<String, dynamic> j) {
+    final type = (j['busType'] ?? '') as String;
+    final travelDate = (j['travelDate'] ?? '') as String;
+    final total = ((j['amount'] ?? 0) as num).toDouble();
+    final seats = ((j['seats'] as List?) ?? const []).map((s) => '$s').toList();
+    return Booking(
+      id: '${j['_id'] ?? ''}',
+      pnr: (j['pnr'] ?? j['bookingNo'] ?? '') as String,
+      operator: (j['operatorName'] ?? '') as String,
+      type: type,
+      fromCity: (j['fromCity'] ?? '') as String,
+      toCity: (j['toCity'] ?? '') as String,
+      depDate: prettyDate(travelDate),
+      depTime: time12((j['departureTime'] ?? '') as String),
+      arrDate: prettyDate((j['arrivalDate'] ?? travelDate) as String),
+      arrTime: time12((j['arrivalTime'] ?? '') as String),
+      duration: durationText(((j['durationMinutes'] ?? 0) as num).toInt()),
+      seats: seats.join(', '),
+      passengers: ((j['passengers'] ?? 0) as num).toInt(),
+      amount: total.round(),
+      total: total,
+      status: switch (j['view']) {
+        'cancelled' => BookingStatus.cancelled,
+        'completed' => BookingStatus.completed,
+        _ => BookingStatus.upcoming,
+      },
+      color: busTypeColor(type),
+      canCancel: j['canCancel'] == true,
+      refundAmount: ((j['refundAmount'] ?? 0) as num).toDouble(),
+    );
+  }
 
   /// From `GET /customer/bookings/:id` (also returned by verify-payment).
   factory Booking.fromApi(Map<String, dynamic> j) {
@@ -285,11 +322,16 @@ class Booking {
 
     final travelDate = (j['travelDate'] ?? '') as String;
     final total = ((fare['total'] ?? 0) as num).toDouble();
-    final status = switch (j['status']) {
-      'cancelled' => BookingStatus.cancelled,
-      'completed' => BookingStatus.completed,
-      _ => BookingStatus.upcoming,
-    };
+    final actions = (j['actions'] as Map?)?.cast<String, dynamic>() ?? {};
+    final cancellation = (j['cancellation'] as Map?)?.cast<String, dynamic>();
+    final departed =
+        DateTime.tryParse('${j['departureAt'] ?? ''}')?.isBefore(DateTime.now()) ??
+        false;
+    final status = j['status'] == 'cancelled'
+        ? BookingStatus.cancelled
+        : departed
+        ? BookingStatus.completed
+        : BookingStatus.upcoming;
     return Booking(
       id: '${j['_id'] ?? ''}',
       pnr: (j['pnr'] ?? j['bookingNo'] ?? '') as String,
@@ -322,6 +364,15 @@ class Booking {
       boarding: stop('boarding'),
       dropping: stop('dropping'),
       qrData: (ticket['qrData'] ?? '') as String,
+      canCancel: actions['canCancel'] == true &&
+          (DateTime.tryParse('${actions['cancelCutoffAt'] ?? ''}')
+                  ?.isAfter(DateTime.now()) ??
+              false),
+      refundAmount: ((cancellation?['refundAmount'] ??
+                  actions['refundIfCancelledNow'] ??
+                  0)
+              as num)
+          .toDouble(),
     );
   }
 }

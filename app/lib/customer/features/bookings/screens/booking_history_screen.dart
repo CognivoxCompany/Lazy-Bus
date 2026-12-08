@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../widgets/booking_actions.dart';
 
 class BookingHistoryScreen extends StatefulWidget {
   const BookingHistoryScreen({super.key});
@@ -15,25 +19,76 @@ class BookingHistoryScreen extends StatefulWidget {
 
 class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
   final _searchCtrl = TextEditingController();
-  String _query = '';
+  Timer? _debounce;
+  bool _newest = true;
+  final List<Booking> _items = [];
+  Map<String, int> _counts = const {};
+  int _page = 0;
+  bool _hasMore = false;
+  bool _loading = true;
+  bool _loadingMore = false;
+  String? _error;
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchCtrl.dispose();
     super.dispose();
   }
 
+  void _onSearch(String _) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), _load);
+  }
+
+  Future<void> _load({bool more = false}) async {
+    if (more && (_loadingMore || !_hasMore)) return;
+    final req = ++_request;
+    setState(() {
+      if (more) {
+        _loadingMore = true;
+      } else {
+        _loading = true;
+        _error = null;
+      }
+    });
+    try {
+      final r = await BookingApi.instance.bookings(
+        search: _searchCtrl.text,
+        sort: _newest ? 'newest' : 'oldest',
+        page: more ? _page + 1 : 1,
+      );
+      if (!mounted || req != _request) return;
+      setState(() {
+        if (!more) _items.clear();
+        _items.addAll(r.items);
+        if (_searchCtrl.text.trim().isEmpty) _counts = r.counts;
+        _page = r.page;
+        _hasMore = r.hasMore;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } catch (e) {
+      if (!mounted || req != _request) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        _error = '$e';
+      });
+    }
+  }
+
+  String _count(String k) => _counts.isEmpty ? '–' : '${_counts[k] ?? 0}';
+
   @override
   Widget build(BuildContext context) {
-    final filtered = DummyData.bookings.where((b) {
-      if (_query.isEmpty) return true;
-      final q = _query.toLowerCase();
-      return b.pnr.toLowerCase().contains(q) ||
-          b.operator.toLowerCase().contains(q) ||
-          b.fromCity.toLowerCase().contains(q) ||
-          b.toCity.toLowerCase().contains(q);
-    }).toList();
-
     return HeaderScaffold(
       title: 'Booking History',
       subtitle: 'Your complete travel and booking records',
@@ -44,7 +99,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
             Expanded(
               child: TextField(
                 controller: _searchCtrl,
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: _onSearch,
                 decoration: InputDecoration(
                   hintText: 'Search by Booking ID, Route or Operator',
                   prefixIcon: const Icon(Icons.search),
@@ -78,32 +133,32 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        const Row(
+        Row(
           children: [
             StatBox(
               icon: Icons.directions_bus_rounded,
-              value: '24',
+              value: _count('all'),
               label: 'Total Bookings',
               color: AppColors.primary,
               bg: AppColors.tint,
             ),
             StatBox(
               icon: Icons.check_circle,
-              value: '16',
+              value: _count('completed'),
               label: 'Completed',
               color: AppColors.green,
               bg: AppColors.greenLight,
             ),
             StatBox(
               icon: Icons.calendar_today,
-              value: '5',
+              value: _count('upcoming'),
               label: 'Upcoming',
               color: AppColors.primary,
-              bg: Color(0xFFEDF2FD),
+              bg: const Color(0xFFEDF2FD),
             ),
             StatBox(
               icon: Icons.cancel_outlined,
-              value: '3',
+              value: _count('cancelled'),
               label: 'Cancelled',
               color: AppColors.red,
               bg: AppColors.redLight,
@@ -111,24 +166,65 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        const Row(
+        Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Expanded(
-              child: Text('All Booking History',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            const Expanded(
+              child: Text(
+                'All Booking History',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              ),
             ),
-            SizedBox(width: 8),
-            Text('↑↓ Newest First v',
-                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 8),
+            InkWell(
+              onTap: () {
+                setState(() => _newest = !_newest);
+                _load();
+              },
+              child: Text(
+                _newest ? '↑↓ Newest First v' : '↑↓ Oldest First v',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 10),
-        ...filtered.map((b) => AppCard(
-              onTap: () =>
-                  Navigator.pushNamed(context, '/ticket', arguments: b),
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null || _items.isEmpty)
+          AppCard(
+            child: Column(
+              children: [
+                const Icon(Icons.history, size: 40, color: AppColors.textGrey),
+                const SizedBox(height: 8),
+                Text(
+                  _error ??
+                      (_searchCtrl.text.trim().isEmpty
+                          ? 'No bookings yet.'
+                          : 'No bookings match your search.'),
+                  textAlign: TextAlign.center,
+                ),
+                if (_error != null)
+                  TextButton.icon(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
+                  ),
+              ],
+            ),
+          ),
+        if (!_loading)
+          ..._items.map(
+            (b) => AppCard(
+              onTap: () => openTicket(context, b),
               child: Column(
                 children: [
                   OperatorHeader(
@@ -148,22 +244,44 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Seats: ${b.seats}   ',
-                            style: const TextStyle(fontSize: 12.5)),
-                        Text('Passengers: ${b.passengers}   ',
-                            style: const TextStyle(fontSize: 12.5)),
-                        Text('PNR: ${b.pnr}   ',
-                            style: const TextStyle(fontSize: 12.5)),
-                        Text(rupee(b.amount),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: AppColors.green)),
+                        Text(
+                          'Seats: ${b.seats}   ',
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        Text(
+                          'Passengers: ${b.passengers}   ',
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        Text(
+                          'PNR: ${b.pnr}   ',
+                          style: const TextStyle(fontSize: 12.5),
+                        ),
+                        Text(
+                          money(b.total),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.green,
+                          ),
+                        ),
                       ],
                     ),
                   ),
                 ],
               ),
-            )),
+            ),
+          ),
+        if (_hasMore && !_loading)
+          Center(
+            child: _loadingMore
+                ? const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: CircularProgressIndicator(),
+                  )
+                : TextButton(
+                    onPressed: () => _load(more: true),
+                    child: const Text('Load more'),
+                  ),
+          ),
         AppCard(
           color: AppColors.tint,
           child: const Row(

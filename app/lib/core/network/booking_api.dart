@@ -144,6 +144,18 @@ class OfferInfo {
   const OfferInfo(this.code, this.title, this.text);
 }
 
+/// One page of My Bookings with the tab counts.
+class BookingPage {
+  final List<Booking> items;
+  final Map<String, int> counts; // all, upcoming, completed, cancelled
+  final double totalSpent;
+  final int page;
+  final int pages;
+  const BookingPage(this.items, this.counts, this.totalSpent, this.page, this.pages);
+
+  bool get hasMore => page < pages;
+}
+
 /// A checkout: seats reserved while the customer pays (about 15 minutes).
 class CheckoutInfo {
   final String id;
@@ -294,5 +306,41 @@ class BookingApi {
   Future<Booking> booking(String id) async {
     final data = await _api.get('/customer/bookings/$id');
     return Booking.fromApi((data['booking'] as Map).cast<String, dynamic>());
+  }
+
+  /// view: all | upcoming | completed | cancelled
+  Future<BookingPage> bookings({
+    String view = 'all',
+    String search = '',
+    String sort = '',
+    int page = 1,
+  }) async {
+    final q = Uri(queryParameters: {
+      'view': view,
+      'page': '$page',
+      'limit': '20',
+      if (search.trim().isNotEmpty) 'search': search.trim(),
+      if (sort.isNotEmpty) 'sort': sort,
+    }).query;
+    final data = await _api.get('/customer/bookings?$q');
+    final counts = (data['counts'] as Map?)?.cast<String, dynamic>() ?? {};
+    final pg = (data['pagination'] as Map?)?.cast<String, dynamic>() ?? {};
+    return BookingPage(
+      ((data['items'] as List?) ?? const [])
+          .map((b) => Booking.fromCard((b as Map).cast<String, dynamic>()))
+          .toList(),
+      counts.map((k, v) => MapEntry(k, (v as num).toInt())),
+      ((data['totalSpent'] ?? 0) as num).toDouble(),
+      ((pg['page'] ?? 1) as num).toInt(),
+      ((pg['pages'] ?? 1) as num).toInt(),
+    );
+  }
+
+  /// Cancels the ticket; returns the refund amount.
+  Future<double> cancel(String id, {String reason = ''}) async {
+    final data = await _api.post('/customer/bookings/$id/cancel', {
+      if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+    });
+    return ((data['refundAmount'] ?? 0) as num).toDouble();
   }
 }
