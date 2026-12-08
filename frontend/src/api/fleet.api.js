@@ -47,6 +47,7 @@ export const usersApi = {
 export const driversApi = crud('drivers');
 export const conductorsApi = crud('conductors');
 export const fareRulesApi = crud('fare-rules');
+export const reportsApi = { get: (params) => apiRequest(`/admin/reports${qs(params)}`) };
 export const couponsApi = { ...crud('coupons'), report: (params) => apiRequest(`/admin/coupons/report${qs(params)}`) };
 export const pricingApi = {
   preview: (params) => apiRequest(`/admin/pricing/preview${qs(params)}`),

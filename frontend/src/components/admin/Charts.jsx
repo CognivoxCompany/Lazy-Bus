@@ -78,7 +78,7 @@ export function AreaTrendChart({ labels, seriesA, seriesB, labelA = 'Bookings', 
           const x = padX + (i / Math.max(labels.length - 1, 1)) * innerW;
           return (
             <text
-              key={lbl}
+              key={i}
               x={x}
               y={height + 16}
               textAnchor="middle"

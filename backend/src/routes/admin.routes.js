@@ -47,6 +47,7 @@ router.patch('/settings', validate(updateSettingsSchema), settingsCtrl.updateSet
 
 // Dashboard
 router.get('/dashboard', dashboardCtrl.getDashboard);
+router.get('/reports', dashboardCtrl.getReport);
 
 // Fleet: operators, buses, routes, schedules (same REST shape for each)
 const mount = (path, service, label, v) => {
