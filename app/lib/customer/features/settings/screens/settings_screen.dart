@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
@@ -37,14 +37,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: Icon(Icons.person, color: AppColors.primaryDark, size: 30),
               ),
               const SizedBox(width: 12),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
                         Flexible(
-                          child: Text(DummyData.userName,
+                          child: Text(Session.instance.displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -55,9 +55,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             color: AppColors.primary, size: 16),
                       ],
                     ),
-                    Text(DummyData.userPhone,
+                    Text((Session.instance.phone.isEmpty ? 'Mobile number not added' : Session.instance.phone),
                         style: TextStyle(fontSize: 12)),
-                    Text(DummyData.userEmail,
+                    Text(Session.instance.email,
                         style: TextStyle(
                             fontSize: 11.5, color: AppColors.textGrey)),
                   ],
@@ -305,8 +305,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             titleColor: AppColors.red,
             title: 'Logout',
             subtitle: 'Sign out from your account',
-            onTap: () => Navigator.pushNamedAndRemoveUntil(
-                context, '/login', (_) => false),
+            onTap: () async {
+              await Session.instance.logout();
+              if (context.mounted) {
+                Navigator.pushNamedAndRemoveUntil(
+                    context, '/login', (_) => false);
+              }
+            },
           ),
         ),
       ],

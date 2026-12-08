@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -123,10 +124,10 @@ class _HomeScreenState extends State<HomeScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 6),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
-                            'Hello, ${DummyData.userFirstName} 👋',
+                            'Hello, ${Session.instance.firstName} 👋',
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 25,

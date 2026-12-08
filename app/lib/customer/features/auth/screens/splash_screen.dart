@@ -1,5 +1,5 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_logo.dart';
@@ -12,22 +12,27 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen> {
-  Timer? _timer;
-
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2200), () {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/onboarding');
-      }
-    });
+    _start();
   }
 
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
+  /// Shows the splash at least ~2s while a saved login is checked, then opens Home or Onboarding.
+  Future<void> _start() async {
+    final results = await Future.wait([
+      Session.instance.restore().catchError((_) => false),
+      Future.delayed(const Duration(milliseconds: 2200), () => true),
+    ]);
+    if (!mounted || _left) return;
+    _go(results[0] ? '/home' : '/onboarding');
+  }
+
+  bool _left = false;
+  void _go(String route) {
+    if (_left) return;
+    _left = true;
+    Navigator.pushReplacementNamed(context, route);
   }
 
   @override
@@ -35,8 +40,7 @@ class _SplashScreenState extends State<SplashScreen> {
     return Scaffold(
       body: GestureDetector(
         onTap: () {
-          _timer?.cancel();
-          Navigator.pushReplacementNamed(context, '/onboarding');
+          if (Session.instance.isLoggedIn) _go('/home');
         },
         child: Container(
           decoration: const BoxDecoration(

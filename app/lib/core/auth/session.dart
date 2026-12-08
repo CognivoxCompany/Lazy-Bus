@@ -1,0 +1,75 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../network/api_client.dart';
+
+/// The signed-in customer. The token is kept on the phone; the user is always re-read from the backend.
+class Session extends ChangeNotifier {
+  Session._();
+  static final Session instance = Session._();
+
+  static const _tokenKey = 'lazybus_token';
+  final _api = ApiClient.instance;
+  Map<String, dynamic>? user;
+
+  bool get isLoggedIn => user != null;
+  String get firstName => (user?['firstName'] as String?)?.trim().isNotEmpty == true ? user!['firstName'] : 'Traveller';
+  String get displayName {
+    final n = [user?['firstName'], user?['lastName']].where((x) => x is String && x.trim().isNotEmpty).join(' ');
+    return n.isNotEmpty ? n : (user?['email'] ?? 'Traveller');
+  }
+  String get email => (user?['email'] as String?) ?? '';
+  String get phone => (user?['phone'] as String?) ?? (user?['contactPhone'] as String?) ?? '';
+
+  /// Called on the splash screen. Returns true when a saved login is still valid.
+  Future<bool> restore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_tokenKey);
+    if (saved == null) return false;
+    _api.token = saved;
+    try {
+      final data = await _api.get('/auth/me');
+      user = Map<String, dynamic>.from(data['user'] as Map);
+      notifyListeners();
+      return true;
+    } on ApiException catch (e) {
+      if (e.status == 401 || e.status == 403) await _clear();
+      return false;
+    }
+  }
+
+  Future<int> sendEmailOtp(String email) async {
+    final data = await _api.post('/auth/email-otp/send', {'email': email}, false);
+    return (data['resendAfterSeconds'] as num?)?.toInt() ?? 60;
+  }
+
+  /// Verifies the code; `register` carries the Register tab fields (first/last name, phone).
+  Future<void> verifyEmailOtp(String email, String otp, {Map<String, String>? register}) async {
+    final body = <String, dynamic>{'email': email, 'otp': otp};
+    register?.forEach((k, v) { if (v.trim().isNotEmpty) body[k] = v.trim(); });
+    final data = await _api.post('/auth/email-otp/verify', body, false);
+    await _save(data);
+  }
+
+  Future<void> _save(Map<String, dynamic> data) async {
+    final token = data['token'] as String?;
+    if (token == null) throw ApiException('Login failed. Please try again.');
+    _api.token = token;
+    user = Map<String, dynamic>.from(data['user'] as Map);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, token);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    try { await _api.post('/auth/logout'); } catch (_) {}
+    await _clear();
+  }
+
+  Future<void> _clear() async {
+    _api.token = null;
+    user = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_tokenKey);
+    notifyListeners();
+  }
+}

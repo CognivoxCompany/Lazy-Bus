@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
+import '../../../../core/auth/session.dart';
+import '../../../../core/network/api_client.dart';
+import 'otp_screen.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
@@ -20,6 +22,37 @@ class _LoginScreenState extends State<LoginScreen> {
   final _firstCtrl = TextEditingController();
   final _lastCtrl = TextEditingController();
   final _regPhoneCtrl = TextEditingController();
+  bool _busy = false;
+
+  static final _emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  /// Sends the email OTP and opens the OTP screen. `register` = Register tab fields.
+  Future<bool> _sendEmailOtp(String email, {Map<String, String>? register}) async {
+    if (!_emailRe.hasMatch(email)) {
+      _toast('Please enter a valid email address.');
+      return false;
+    }
+    if (_busy) return false;
+    setState(() => _busy = true);
+    try {
+      final wait = await Session.instance.sendEmailOtp(email);
+      if (!mounted) return true;
+      Navigator.pushNamed(context, '/otp',
+          arguments: OtpArgs(email: email, resendAfter: wait, register: register));
+      return true;
+    } on ApiException catch (e) {
+      _toast(e.message);
+      return false;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -64,8 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
               trailingIcon: Icons.arrow_forward,
               onTap: () {
                 Navigator.pop(ctx);
-                Navigator.pushNamed(context, '/otp',
-                    arguments: '+91 ${_phoneCtrl.text.trim()}');
+                _toast('Mobile OTP login is coming soon. Please use Email for now.');
               },
             ),
           ],
@@ -93,28 +125,20 @@ class _LoginScreenState extends State<LoginScreen> {
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(hintText: 'prince.raj@lpu.in'),
+              decoration: const InputDecoration(hintText: 'you@example.com'),
             ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.pushNamed(context, '/forgot-password');
-                },
-                child: const Text('Forgot Password?'),
-              ),
-            ),
+            const SizedBox(height: 16),
             GradientButton.blue(
               label: 'Send Email OTP',
               trailingIcon: Icons.arrow_forward,
-              onTap: () {
-                final mail = _emailCtrl.text.trim().isEmpty
-                    ? DummyData.userEmail
-                    : _emailCtrl.text.trim();
+              onTap: () async {
+                final mail = _emailCtrl.text.trim().toLowerCase();
+                if (!_emailRe.hasMatch(mail)) {
+                  _toast('Please enter a valid email address.');
+                  return;
+                }
                 Navigator.pop(ctx);
-                Navigator.pushNamed(context, '/otp', arguments: mail);
+                await _sendEmailOtp(mail);
               },
             ),
           ],
@@ -227,8 +251,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         iconColor: AppColors.red,
                         title: 'Continue with Google',
                         sub: 'Quick & Secure Login',
-                        onTap: () => Navigator.pushNamedAndRemoveUntil(
-                            context, '/home', (_) => false),
+                        onTap: () => _toast(
+                            'Google login is coming soon. Please use Email for now.'),
                       ),
                     ] else ...[
                       const Text('Create Account',
@@ -275,12 +299,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 16),
                       GradientButton.blue(
-                        label: 'Register & Verify OTP',
+                        label: _busy ? 'Sending OTP...' : 'Register & Verify OTP',
                         trailingIcon: Icons.arrow_forward,
-                        onTap: () => Navigator.pushNamed(context, '/otp',
-                            arguments: _regPhoneCtrl.text.trim().isEmpty
-                                ? DummyData.otpPhone
-                                : '+91 ${_regPhoneCtrl.text.trim()}'),
+                        onTap: () {
+                          if (_firstCtrl.text.trim().isEmpty) {
+                            _toast('Please enter your first name.');
+                            return;
+                          }
+                          final phone = _regPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+                          if (phone.isNotEmpty && phone.length != 10) {
+                            _toast('Please enter a 10-digit mobile number.');
+                            return;
+                          }
+                          _sendEmailOtp(_emailCtrl.text.trim().toLowerCase(), register: {
+                            'firstName': _firstCtrl.text,
+                            'lastName': _lastCtrl.text,
+                            if (phone.isNotEmpty) 'phone': '+91$phone',
+                          });
+                        },
                       ),
                     ],
                     const SizedBox(height: 10),

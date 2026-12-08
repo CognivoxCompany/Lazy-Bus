@@ -1,38 +1,50 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 
+/// What the login screen passes to the OTP screen.
+class OtpArgs {
+  final String email;
+  final int resendAfter;
+  final Map<String, String>? register;
+  const OtpArgs({required this.email, this.resendAfter = 60, this.register});
+}
+
 class OtpScreen extends StatefulWidget {
-  final String target;
-  const OtpScreen({super.key, this.target = DummyData.otpPhone});
+  final OtpArgs args;
+  const OtpScreen({super.key, required this.args});
 
   @override
   State<OtpScreen> createState() => _OtpScreenState();
 }
 
 class _OtpScreenState extends State<OtpScreen> {
-  final _ctrls =
-      List.generate(6, (i) => TextEditingController(text: '528731'[i]));
+  final _ctrls = List.generate(6, (_) => TextEditingController());
   final _nodes = List.generate(6, (_) => FocusNode());
-  int _seconds = 44;
+  int _seconds = 0;
   Timer? _timer;
+  bool _busy = false;
 
   @override
   void initState() {
     super.initState();
-    _startTimer();
+    _startTimer(widget.args.resendAfter);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _nodes[0].requestFocus());
   }
 
-  void _startTimer() {
+  void _startTimer(int seconds) {
     _timer?.cancel();
-    setState(() => _seconds = 44);
+    setState(() => _seconds = seconds);
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (_seconds == 0) {
+      if (!mounted) return t.cancel();
+      if (_seconds <= 1) {
         t.cancel();
+        setState(() => _seconds = 0);
       } else {
         setState(() => _seconds--);
       }
@@ -51,8 +63,64 @@ class _OtpScreenState extends State<OtpScreen> {
     super.dispose();
   }
 
-  void _verify() {
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  String _message(Object e) => e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
+
+  Future<void> _resend() async {
+    if (_busy || _seconds > 0) return;
+    setState(() => _busy = true);
+    try {
+      final wait = await Session.instance.sendEmailOtp(widget.args.email);
+      for (final c in _ctrls) {
+        c.clear();
+      }
+      _nodes[0].requestFocus();
+      _startTimer(wait);
+      _toast('A new OTP has been sent to ${widget.args.email}');
+    } catch (e) {
+      _toast(_message(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _verify() async {
+    if (_busy) return;
+    final code = _ctrls.map((c) => c.text.trim()).join();
+    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
+      _toast('Enter the 6-digit OTP sent to your email.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() => _busy = true);
+    try {
+      await Session.instance.verifyEmailOtp(widget.args.email, code, register: widget.args.register);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+    } catch (e) {
+      _toast(_message(e));
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _onDigit(int i, String v) {
+    final digits = v.replaceAll(RegExp(r'\D'), '');
+    if (digits.length > 1) {
+      // Pasted the whole code into one box.
+      for (var k = 0; k < 6; k++) {
+        _ctrls[k].text = k < digits.length ? digits[k] : '';
+      }
+      if (digits.length >= 6) _verify();
+      return;
+    }
+    if (digits.isNotEmpty && i < 5) _nodes[i + 1].requestFocus();
+    if (digits.isEmpty && i > 0) _nodes[i - 1].requestFocus();
+    if (digits.isNotEmpty && i == 5) _verify();
   }
 
   @override
@@ -128,12 +196,15 @@ class _OtpScreenState extends State<OtpScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.phone,
+                            const Icon(Icons.email_outlined,
                                 size: 18, color: AppColors.primaryDark),
                             const SizedBox(width: 6),
-                            Text(widget.target,
-                                style: const TextStyle(
-                                    fontSize: 17, fontWeight: FontWeight.w800)),
+                            Flexible(
+                              child: Text(widget.args.email,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                      fontSize: 17, fontWeight: FontWeight.w800)),
+                            ),
                             const SizedBox(width: 8),
                             InkWell(
                               onTap: () => Navigator.pop(context),
@@ -161,7 +232,8 @@ class _OtpScreenState extends State<OtpScreen> {
                                 focusNode: _nodes[i],
                                 textAlign: TextAlign.center,
                                 keyboardType: TextInputType.number,
-                                maxLength: 1,
+                                maxLength: i == 0 ? 6 : 1,
+                                enabled: !_busy,
                                 style: const TextStyle(
                                     fontSize: 22, fontWeight: FontWeight.w800),
                                 decoration: InputDecoration(
@@ -173,11 +245,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                         color: AppColors.border),
                                   ),
                                 ),
-                                onChanged: (v) {
-                                  if (v.isNotEmpty && i < 5) {
-                                    _nodes[i + 1].requestFocus();
-                                  }
-                                },
+                                onChanged: (v) => _onDigit(i, v),
                               ),
                             );
                           }),
@@ -190,7 +258,7 @@ class _OtpScreenState extends State<OtpScreen> {
                             const Text("Didn't receive the OTP?  ",
                                 style: TextStyle(fontSize: 14)),
                             GestureDetector(
-                              onTap: _seconds == 0 ? _startTimer : null,
+                              onTap: _seconds == 0 && !_busy ? _resend : null,
                               child: Text(
                                 _seconds > 0
                                     ? 'Resend OTP (${_seconds}s)'
@@ -206,7 +274,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         ),
                         const SizedBox(height: 24),
                         GradientButton.blue(
-                          label: 'Verify & Continue',
+                          label: _busy ? 'Please wait…' : 'Verify & Continue',
                           trailingIcon: Icons.arrow_forward,
                           onTap: _verify,
                         ),

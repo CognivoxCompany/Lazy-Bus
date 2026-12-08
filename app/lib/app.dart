@@ -51,8 +51,8 @@ class LazyBusApp extends StatelessWidget {
             page = const ForgotPasswordScreen();
             break;
           case '/otp':
-            final target = settings.arguments as String? ?? '+91 98765 43210';
-            page = OtpScreen(target: target);
+            final args = settings.arguments;
+            page = args is OtpArgs ? OtpScreen(args: args) : const LoginScreen();
             break;
           case '/home':
             page = const MainShell(initialIndex: 0);

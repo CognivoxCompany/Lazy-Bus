@@ -28,7 +28,7 @@ void main() {
 
   final screens = <String, Widget>{
     'LoginScreen': const LoginScreen(),
-    'OtpScreen': const OtpScreen(),
+    'OtpScreen': const OtpScreen(args: OtpArgs(email: 'test@example.com')),
     'MainShell': const MainShell(),
     'AvailableBusesScreen': const AvailableBusesScreen(),
     'BusDetailsScreen': const BusDetailsScreen(),
