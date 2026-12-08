@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../network/account_api.dart';
 import '../network/api_client.dart';
 
 /// The signed-in customer. The token is kept on the phone; the user is always re-read from the backend.
@@ -39,6 +40,7 @@ class Session extends ChangeNotifier {
       final data = await _api.get('/auth/me');
       user = Map<String, dynamic>.from(data['user'] as Map);
       notifyListeners();
+      AccountApi.instance.refreshUnread();
       return true;
     } on ApiException catch (e) {
       if (e.status == 401 || e.status == 403) await _clear();
@@ -75,12 +77,15 @@ class Session extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
     notifyListeners();
+    AccountApi.instance.refreshUnread();
   }
 
   /// Profile screen: fresh user, booking stats and saved counts.
   Future<Map<String, dynamic>> summary() async {
     final data = await _api.get('/customer/profile/summary');
     _setUser(data['user']);
+    AccountApi.unread.value = ((data['unreadNotifications'] ?? 0) as num)
+        .toInt();
     return data;
   }
 
@@ -135,6 +140,7 @@ class Session extends ChangeNotifier {
   Future<void> _clear() async {
     _api.token = null;
     user = null;
+    AccountApi.unread.value = 0;
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     notifyListeners();

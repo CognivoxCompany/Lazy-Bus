@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/network/account_api.dart';
+
 import '../../core/theme/app_colors.dart';
 import 'brand_logo.dart';
 
@@ -191,17 +193,23 @@ class BellIcon extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Icon(Icons.notifications_none_rounded, color: color, size: 28),
-          Positioned(
-            right: 2,
-            top: 1,
-            child: Container(
-              width: 9,
-              height: 9,
-              decoration: const BoxDecoration(
-                color: AppColors.red,
-                shape: BoxShape.circle,
-              ),
-            ),
+          // Red dot only when there are unread notifications.
+          ValueListenableBuilder<int>(
+            valueListenable: AccountApi.unread,
+            builder: (_, n, _) => n <= 0
+                ? const SizedBox.shrink()
+                : Positioned(
+                    right: 2,
+                    top: 1,
+                    child: Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: AppColors.red,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
           ),
         ],
       ),
