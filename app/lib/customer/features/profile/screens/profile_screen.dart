@@ -287,7 +287,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _savedPassengers > 0
               ? '$_savedPassengers saved travellers'
               : 'Manage frequent travellers',
-          () => showComingSoon(context, 'Saved Passengers'),
+          () async {
+            await Navigator.pushNamed(context, '/saved-passengers');
+            _load();
+          },
         ),
         _menuCard(
           Icons.location_on_outlined,
