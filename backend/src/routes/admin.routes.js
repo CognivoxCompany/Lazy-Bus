@@ -28,6 +28,9 @@ const cv = require('../validators/coupon.validator');
 const uv = require('../validators/users.validator');
 const notifCtrl = require('../controllers/admin/notification.controller');
 const nv = require('../validators/notification.validator');
+const contentService = require('../services/content.service');
+const contentCtrl = require('../controllers/admin/content.controller');
+const ctv = require('../validators/content.validator');
 
 const router = express.Router();
 
@@ -91,6 +94,14 @@ mount('fare-rules', pricing.fareRules, 'Fare rule', pv2.fareRule);
 // Coupons
 router.get('/coupons/report', couponCtrl.report);
 mount('coupons', couponService.coupons, 'Coupon', cv.coupon);
+
+// Content management (banners, FAQs, legal pages)
+router.post('/content/banners/:id/image', authLimiter, imageUpload('image'), contentCtrl.uploadBannerImage);
+router.delete('/content/banners/:id/image', contentCtrl.removeBannerImage);
+mount('content/banners', contentService.banners, 'Banner', ctv.banner);
+mount('content/faqs', contentService.faqs, 'FAQ', ctv.faq);
+router.get('/content/pages', contentCtrl.listPages);
+router.put('/content/pages/:slug', validate(ctv.pageSchema), contentCtrl.savePage);
 router.get('/schedules/:id/seats', bookingCtrl.seatMap);
 
 // Bookings

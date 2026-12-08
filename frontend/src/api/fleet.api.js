@@ -55,6 +55,20 @@ export const notificationsApi = {
   broadcast: (body) => apiRequest('/admin/notifications/broadcast', { method: 'POST', body }),
 };
 export const searchApi = (q) => apiRequest(`/admin/search${qs({ q })}`);
+export const contentApi = {
+  banners: {
+    ...crud('content/banners'),
+    uploadImage: (id, file) => {
+      const form = new FormData();
+      form.append('image', file);
+      return apiRequest(`/admin/content/banners/${id}/image`, { method: 'POST', body: form });
+    },
+    removeImage: (id) => apiRequest(`/admin/content/banners/${id}/image`, { method: 'DELETE' }),
+  },
+  faqs: crud('content/faqs'),
+  pages: () => apiRequest('/admin/content/pages'),
+  savePage: (slug, body) => apiRequest(`/admin/content/pages/${slug}`, { method: 'PUT', body }),
+};
 export const reportsApi = { get: (params) => apiRequest(`/admin/reports${qs(params)}`) };
 export const couponsApi = { ...crud('coupons'), report: (params) => apiRequest(`/admin/coupons/report${qs(params)}`) };
 export const pricingApi = {

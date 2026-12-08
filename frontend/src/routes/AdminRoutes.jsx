@@ -16,9 +16,7 @@ import Coupons from '../pages/admin/Coupons';
 import Analytics from '../pages/admin/Analytics';
 import SettingsPage from '../pages/admin/Settings';
 import ProfilePage from '../pages/admin/Profile';
-import {
-  ContentManagementPage,
-} from '../pages/admin/ExtraPages';
+import ContentManagementPage from '../pages/admin/Content';
 import PaymentsPage from '../pages/admin/Payments';
 import NotificationsPage from '../pages/admin/Notifications';
 import { useAuth } from '../context/AuthContext';

@@ -27,6 +27,8 @@ app.use(
   })
 );
 app.get('/', (req, res) => res.json({ success: true, message: 'LazyBus API is running' }));
+// Legal pages can be long; only that one admin route accepts a bigger body.
+app.use('/api/admin/content/pages', express.json({ limit: '200kb' }));
 app.use(express.json({ limit: '20kb' }));
 // Log method/path/status only – never bodies or Authorization headers.
 app.use(morgan(env.isProduction ? 'combined' : 'dev', { skip: () => env.nodeEnv === 'test' }));
