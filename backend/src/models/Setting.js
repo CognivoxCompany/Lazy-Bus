@@ -24,6 +24,15 @@ const settingSchema = new mongoose.Schema(
     maxSeatsPerBooking: { type: Number, min: 1, max: 10, default: 6 },
     cancellationCutoffHours: { type: Number, min: 0, max: 72, default: 4 },
 
+    // Dynamic (occupancy) pricing – edited from the Pricing page.
+    dynamicPricing: {
+      enabled: { type: Boolean, default: false },
+      tiers: {
+        type: [new mongoose.Schema({ occupancy: { type: Number, min: 1, max: 100 }, percent: { type: Number, min: 0, max: 100 } }, { _id: false })],
+        default: [{ occupancy: 70, percent: 5 }, { occupancy: 90, percent: 10 }],
+      },
+    },
+
     // Payment methods
     razorpayEnabled: { type: Boolean, default: true },
     upiEnabled: { type: Boolean, default: true },

@@ -289,7 +289,7 @@ function NewBooking() {
   // First passenger doubles as the contact person unless filled separately.
   const firstName = seats[0] ? pax[seats[0]]?.name : '';
 
-  const quote = trip && pricing && seats.length ? quoteFare(trip.baseFare, seats.length, pricing) : null;
+  const quote = trip && pricing && seats.length ? quoteFare(trip.seatFare ?? trip.baseFare, seats.length, pricing) : null;
   const paxOk = seats.every((s) => (pax[s]?.name || '').trim().length >= 2 && pax[s]?.age !== '' && Number(pax[s]?.age) >= 0 && Number(pax[s]?.age) <= 120);
   const contactName = contact.name.trim() || (firstName || '').trim();
   const canSave = trip && seats.length > 0 && paxOk && contactName.length >= 2 && contact.phone.trim().length >= 8 && !saving;
@@ -452,7 +452,7 @@ function NewBooking() {
                 </div>
                 <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
                   {[
-                    [`Seats (${seats.length} × ${formatINR(trip.baseFare)})`, quote?.seatTotal || 0],
+                    [`Seats (${seats.length} × ${formatINR(trip.seatFare ?? trip.baseFare)})`, quote?.seatTotal || 0],
                     ['Convenience fee', quote ? quote.convenienceFee : 0],
                     [`GST (${pricing?.gstRate ?? 0}%)`, quote?.gst || 0],
                   ].map(([l, v]) => (

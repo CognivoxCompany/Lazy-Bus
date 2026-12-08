@@ -19,6 +19,9 @@ const authCtrl = require('../controllers/admin/auth.controller');
 const profileCtrl = require('../controllers/admin/profile.controller');
 const usersCtrl = require('../controllers/admin/users.controller');
 const staff = require('../services/staff.service');
+const pricing = require('../services/pricing.service');
+const pricingCtrl = require('../controllers/admin/pricing.controller');
+const pv2 = require('../validators/pricing.validator');
 const uv = require('../validators/users.validator');
 
 const router = express.Router();
@@ -62,6 +65,14 @@ mount('routes', fleet.routes, 'Route', fv.route);
 mount('schedules', fleet.schedules, 'Schedule', fv.schedule);
 mount('drivers', staff.drivers, 'Driver', fv.driver);
 mount('conductors', staff.conductors, 'Conductor', fv.conductor);
+
+// Pricing: fare rules, preview, bulk change, history, dynamic surge
+router.get('/pricing/preview', pricingCtrl.preview);
+router.post('/pricing/bulk-adjust', validate(pv2.bulkAdjustSchema), pricingCtrl.bulkAdjust);
+router.get('/pricing/history', pricingCtrl.history);
+router.get('/pricing/dynamic', pricingCtrl.getDynamic);
+router.put('/pricing/dynamic', validate(pv2.dynamicSchema), pricingCtrl.setDynamic);
+mount('fare-rules', pricing.fareRules, 'Fare rule', pv2.fareRule);
 router.get('/schedules/:id/seats', bookingCtrl.seatMap);
 
 // Bookings

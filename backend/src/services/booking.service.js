@@ -10,6 +10,7 @@ const { pagination, searchFilter, enumFilter, pageResult, escapeRegex } = requir
 const { todayIST, istToDate, weekdayOf, addDays } = require('../utils/time');
 const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../utils/constants');
 const { getSettingsDoc } = require('./settings.service');
+const { priceTrip, priceSchedule, rulesForDate } = require('./pricing.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const code = (len) => Array.from(crypto.randomBytes(len), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -61,11 +62,15 @@ function pickStop(route, name, kind, fallback) {
   return hit.name;
 }
 
-function computeFare(baseFare, seatCount, settings, convenienceFee = settings.convenienceFee) {
-  const seatTotal = money(baseFare * seatCount);
+/** price = result of priceTrip (seatFare after rules + surge). */
+function computeFare(price, seatCount, settings, convenienceFee = settings.convenienceFee) {
+  const seatTotal = money(price.seatFare * seatCount);
   const fee = money(convenienceFee);
   const gst = money((seatTotal * settings.gstRate) / 100);
-  return { seatFare: baseFare, seatTotal, discount: 0, couponCode: '', convenienceFee: fee, gstRate: settings.gstRate, gst, total: money(seatTotal + fee + gst) };
+  return {
+    seatFare: price.seatFare, baseFare: price.baseFare, fareRule: price.rule?.name || '', surgePercent: price.surgePercent,
+    seatTotal, discount: 0, couponCode: '', convenienceFee: fee, gstRate: settings.gstRate, gst, total: money(seatTotal + fee + gst),
+  };
 }
 
 const tripSnapshot = (schedule, route, bus, operator) => ({
@@ -105,15 +110,20 @@ async function searchTrips(q) {
     { $group: { _id: '$schedule', n: { $sum: 1 } } },
   ]);
   const takenBy = new Map(taken.map((t) => [String(t._id), t.n]));
+  const rules = await rulesForDate(date);
   const items = trips
     .map((s) => {
       const mins = Number(s.departureTime.slice(0, 2)) * 60 + Number(s.departureTime.slice(3)) + s.route.durationMinutes;
       const total = s.bus.seatNumbers.length;
       const booked = takenBy.get(String(s._id)) || 0;
+      const price = priceTrip({
+        baseFare: s.baseFare, routeId: s.route._id, operatorId: s.operator._id, busType: s.bus.type, travelDate: date, booked, totalSeats: total,
+      }, rules, settings.dynamicPricing);
       return {
         scheduleId: s._id, travelDate: date, departureTime: s.departureTime,
         arrivalTime: `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`,
-        arrivalDayOffset: Math.floor(mins / 1440), baseFare: s.baseFare,
+        arrivalDayOffset: Math.floor(mins / 1440), baseFare: s.baseFare, seatFare: price.seatFare,
+        fareRule: price.rule?.name || '', surgePercent: price.surgePercent,
         route: { _id: s.route._id, code: s.route.code, fromCity: s.route.fromCity, toCity: s.route.toCity, durationMinutes: s.route.durationMinutes },
         bus: { _id: s.bus._id, name: s.bus.name, regNo: s.bus.regNo, type: s.bus.type, amenities: s.bus.amenities },
         operator: { _id: s.operator._id, name: s.operator.name },
@@ -143,7 +153,8 @@ async function createBooking(input, admin) {
   const boardingPoint = pickStop(route, input.boardingPoint, 'boarding', route.fromCity);
   const droppingPoint = pickStop(route, input.droppingPoint, 'dropping', route.toCity);
 
-  const fare = computeFare(schedule.baseFare, seats.length, settings);
+  const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings);
+  const fare = computeFare(price, seats.length, settings);
 
   let created;
   for (let attempt = 0; attempt < 3 && !created; attempt++) {
@@ -340,7 +351,9 @@ async function rescheduleBooking(id, input, admin) {
   const sameTrip = String(schedule._id) === String(booking.schedule) && input.travelDate === booking.travelDate;
   if (sameTrip && seats.join() === booking.seats.join()) throw ApiError.badRequest('Nothing to change: same trip and same seats.');
 
-  const fare = computeFare(schedule.baseFare, seats.length, settings, booking.fare.convenienceFee);
+  // New trip is priced the same way as a new booking (rules + surge on current occupancy).
+  const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings);
+  const fare = computeFare(price, seats.length, settings, booking.fare.convenienceFee);
   const diff = money(fare.total - booking.fare.total);
   const method = input.paymentMethod || booking.paymentMethod;
   const entry = {

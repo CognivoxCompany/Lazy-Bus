@@ -14,6 +14,7 @@ module.exports = {
   STOP_TYPES: Object.freeze(['boarding', 'dropping', 'both']),
   STAFF_KINDS: Object.freeze(['driver', 'conductor']),
   STAFF_STATUS: Object.freeze(['active', 'on_leave', 'inactive']),
+  FARE_RULE_CATEGORIES: Object.freeze(['weekend', 'festival', 'seasonal', 'route', 'discount', 'other']),
   SCHEDULE_STATUS: Object.freeze(['active', 'inactive']),
   BOOKING_STATUS: Object.freeze(['confirmed', 'cancelled']),
   PAYMENT_STATUS: Object.freeze(['paid', 'refunded', 'partially_refunded']),

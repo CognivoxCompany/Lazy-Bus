@@ -7,8 +7,8 @@ function crudController(service, label) {
     list: asyncHandler(async (req, res) => sendSuccess(res, { message: `${label}s fetched`, data: await service.list(req.query) })),
     get: asyncHandler(async (req, res) => sendSuccess(res, { message: `${label} fetched`, data: { item: await service.get(req.params.id) } })),
     create: asyncHandler(async (req, res) => sendSuccess(res, { statusCode: 201, message: `${label} created`, data: { item: await service.create(req.body, req.user._id) } })),
-    update: asyncHandler(async (req, res) => sendSuccess(res, { message: `${label} updated`, data: { item: await service.update(req.params.id, req.body) } })),
-    remove: asyncHandler(async (req, res) => { await service.remove(req.params.id); sendSuccess(res, { message: `${label} deleted` }); }),
+    update: asyncHandler(async (req, res) => sendSuccess(res, { message: `${label} updated`, data: { item: await service.update(req.params.id, req.body, req.user._id) } })),
+    remove: asyncHandler(async (req, res) => { await service.remove(req.params.id, req.user._id); sendSuccess(res, { message: `${label} deleted` }); }),
   };
 }
 

@@ -45,3 +45,11 @@ export const usersApi = {
 };
 export const driversApi = crud('drivers');
 export const conductorsApi = crud('conductors');
+export const fareRulesApi = crud('fare-rules');
+export const pricingApi = {
+  preview: (params) => apiRequest(`/admin/pricing/preview${qs(params)}`),
+  bulkAdjust: (body) => apiRequest('/admin/pricing/bulk-adjust', { method: 'POST', body }),
+  history: (params) => apiRequest(`/admin/pricing/history${qs(params)}`),
+  getDynamic: () => apiRequest('/admin/pricing/dynamic'),
+  setDynamic: (body) => apiRequest('/admin/pricing/dynamic', { method: 'PUT', body }),
+};

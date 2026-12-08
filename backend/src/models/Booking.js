@@ -46,6 +46,9 @@ const bookingSchema = new mongoose.Schema(
 
     fare: {
       seatFare: { type: Number, required: true },
+      baseFare: Number, // schedule fare before rules/surge
+      fareRule: { type: String, default: '' }, // name of the rule applied, if any
+      surgePercent: { type: Number, default: 0 },
       seatTotal: { type: Number, required: true },
       discount: { type: Number, default: 0 },
       couponCode: { type: String, default: '' },

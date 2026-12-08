@@ -11,6 +11,7 @@ const { OPERATOR_STATUS, BUS_STATUS, BUS_TYPES, ROUTE_STATUS, SCHEDULE_STATUS, T
 const mongoose = require('mongoose');
 const { todayIST, istToDate, addDays } = require('../utils/time');
 const { uploadImage, destroyImage } = require('./media.service');
+const { logBaseFare } = require('./pricing.service');
 
 const countBy = (rows) => Object.fromEntries(rows.map((r) => [String(r._id), r.n]));
 async function statusSummary(Model, statuses) {
@@ -343,6 +344,9 @@ const schedules = makeCrud({
         throw ApiError.conflict('Bus, route or departure time cannot change while this schedule has upcoming bookings.');
       }
     }
+  },
+  async afterWrite(s, { isNew, adminId, before }) {
+    if (!isNew && before.baseFare !== s.baseFare) await logBaseFare(s, before.baseFare, adminId);
   },
   async beforeDelete(s) {
     if (await Booking.exists({ schedule: s._id })) {

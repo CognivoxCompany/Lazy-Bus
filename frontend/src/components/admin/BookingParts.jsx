@@ -116,7 +116,12 @@ export function TripCard({ trip, active, onClick, note }) {
           <div style={{ fontSize: 11.5, color: '#64748b' }}>{trip.bus.regNo} • {trip.route.fromCity} → {trip.route.toCity} ({trip.route.code})</div>
         </div>
         <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-          <div style={{ fontWeight: 800, fontSize: 15 }}>{formatINR(trip.baseFare)}</div>
+          <div style={{ fontWeight: 800, fontSize: 15 }}>{formatINR(trip.seatFare ?? trip.baseFare)}</div>
+          {trip.seatFare != null && trip.seatFare !== trip.baseFare && (
+            <div style={{ fontSize: 11, color: '#64748b' }}>
+              <s>{formatINR(trip.baseFare)}</s>{trip.fareRule ? ` • ${trip.fareRule}` : ''}{trip.surgePercent ? ` • +${trip.surgePercent}% surge` : ''}
+            </div>
+          )}
           <div style={{ fontSize: 11.5, color: trip.seats.available ? '#16a34a' : '#e11d48', fontWeight: 600 }}>
             {trip.seats.available ? `${trip.seats.available} seats left` : 'Sold out'}
           </div>
@@ -220,7 +225,7 @@ function ReschedulePanel({ booking, onDone, onBack }) {
 
   const sameTrip = trip && trip.scheduleId === booking.schedule && date === booking.travelDate;
   const own = sameTrip ? booking.seats : [];
-  const quote = trip && pricing ? quoteFare(trip.baseFare, n, pricing, booking.fare.convenienceFee) : null;
+  const quote = trip && pricing ? quoteFare(trip.seatFare ?? trip.baseFare, n, pricing, booking.fare.convenienceFee) : null;
   const diff = quote ? money(quote.total - booking.fare.total) : 0;
   const unchanged = sameTrip && [...seats].join() === booking.seats.join();
   const valid = trip && seats.length === n && !unchanged;
