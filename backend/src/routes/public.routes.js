@@ -3,6 +3,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/ApiResponse');
 const pub = require('../services/public.service');
 const trips = require('../services/trip.service');
+const ratings = require('../services/rating.service');
 const { publicOffers } = require('../services/coupon.service');
 const { publicContent } = require('../services/content.service');
 const { getPublicSettings } = require('../services/settings.service');
@@ -51,6 +52,9 @@ router.get('/trips', asyncHandler(async (req, res) => {
 }));
 router.get('/trips/:scheduleId', asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Trip fetched', data: await trips.details(req.params.scheduleId, req.query.date) });
+}));
+router.get('/trips/:scheduleId/reviews', asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Reviews fetched', data: await ratings.scheduleReviews(req.params.scheduleId, req.query) });
 }));
 router.get('/trips/:scheduleId/seats', optionalAuth, asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Seats fetched', data: await trips.seats(req.params.scheduleId, req.query.date, req.user?._id) });

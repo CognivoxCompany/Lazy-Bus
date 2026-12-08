@@ -1,4 +1,5 @@
 const Booking = require('../models/Booking');
+const { busStats, busSummary } = require('./rating.service');
 const Seat = require('../models/Seat');
 const ApiError = require('../utils/ApiError');
 const { AMENITIES } = require('../utils/constants');
@@ -87,7 +88,7 @@ function card(t) {
     isSleeper: isSleeper(t.bus.type),
     fillingFast: left > 0 && left <= Math.max(5, Math.ceil(total * 0.2)),
     popular: total > 0 && t.seats.booked / total >= 0.5,
-    rating: null, // ratings come with reviews
+    rating: null, // filled from trip ratings (per bus)
     ratingCount: 0,
   };
 }
@@ -123,6 +124,8 @@ async function search(q) {
   const f = parseFilters(q);
   const { items, pricing } = await searchTrips({ from: q.from, to: q.to, date: q.date });
   const all = items.map(card);
+  const stats = await busStats([...new Set(all.map((c) => String(c.bus._id)))]);
+  all.forEach((c) => Object.assign(c, stats.get(String(c.bus._id)) || {}));
   const shown = all.filter((c) => matches(c, f)).sort((a, b) => SORTERS[f.sort](a, b) || a.departureTime.localeCompare(b.departureTime));
   const prices = all.map((c) => c.price);
   return {
@@ -174,10 +177,12 @@ async function findTrip(scheduleId, date) {
 async function details(scheduleId, date) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
   const { trip, t, pricing } = await findTrip(scheduleId, date);
-  const settings = await getSettingsDoc();
   const { bus } = trip;
+  const [settings, ratings] = await Promise.all([getSettingsDoc(), busSummary(bus._id)]);
   return {
     ...card(t),
+    rating: ratings.average,
+    ratingCount: ratings.count,
     bus: {
       _id: bus._id, name: bus.name, type: bus.type, amenities: bus.amenities, model: bus.model, year: bus.year || null,
       description: bus.description, gpsTracking: bus.gpsTracking, images: bus.imageUrl ? [bus.imageUrl] : [],
@@ -188,7 +193,7 @@ async function details(scheduleId, date) {
       maxSeatsPerBooking: settings.maxSeatsPerBooking,
       seatHoldMinutes: HOLD_MINUTES,
     },
-    ratings: { average: null, count: 0, breakdown: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 }, reviews: [] },
+    ratings,
     pricing,
   };
 }

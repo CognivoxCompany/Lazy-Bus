@@ -54,6 +54,7 @@ const userSchema = new mongoose.Schema(
         sms: { type: Boolean, default: true },
       },
     },
+    referralCode: { type: String, trim: true, uppercase: true }, // made on first visit to Refer & Earn
     lastLogin: { type: Date },
   },
   { timestamps: true, versionKey: false }
@@ -64,6 +65,7 @@ userSchema.index({ email: 1 }, { unique: true, ...presentString('email') });
 userSchema.index({ phone: 1 }, { unique: true, ...presentString('phone') });
 userSchema.index({ firebaseUid: 1 }, { unique: true, ...presentString('firebaseUid') });
 userSchema.index({ role: 1, status: 1 });
+userSchema.index({ referralCode: 1 }, { unique: true, ...presentString('referralCode') });
 
 /** Safe public projection – never leaks internal fields. */
 userSchema.methods.toPublicJSON = function toPublicJSON() {

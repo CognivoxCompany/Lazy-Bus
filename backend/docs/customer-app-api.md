@@ -70,6 +70,22 @@ Status: ✅ ready · 🕓 coming in a later part
 ## support (`features/support`)
 | FAQs / About / Terms / Privacy | `GET /content/public` (faqs), `GET /content/pages/:slug` (about, terms, privacy, cancellation-policy, contact) | ✅ |
 |---|---|---|
-| Send Feedback, Raise Request | | 🕓 Part E |
+| Send Feedback | `POST /customer/feedback` `{ message, appRating?: 1-5, category? }` | ✅ |
+| Raise Request | `POST /customer/support-requests` `{ category: booking\|payment\|refund\|cancellation\|bus_service\|account\|app\|other, subject, message, bookingId? }` → ticket `SR-XXXXXX`. Max 5 open at a time | ✅ |
+| My requests + conversation | `GET /customer/support-requests?status=`, `GET …/:id`, `POST …/:id/reply` `{ message }` (a resolved request opens again; closed stays closed). Support replies arrive as notifications (Updates tab) | ✅ |
 
-## referral (`features/referral`) — 🕓 Part E (wallet rewards later)
+## ratings & reviews (`features/search` Bus Details, `features/bookings`)
+| Screen | API | |
+|---|---|---|
+| Rate a completed trip | `GET /customer/bookings/:id/rating` → `{ rating, canRate, rateUntil }`; `POST /customer/bookings/:id/rating` `{ rating: 1-5, comment?, tags?: on_time\|clean_bus\|comfortable_seats\|polite_staff\|safe_driving\|good_ac\|late\|dirty\|rude_staff\|rash_driving }`. Allowed from arrival until 30 days after; posting again updates it. My Bookings cards carry `myRating` and `canRate` | ✅ |
+| Search cards / Bus Details | `rating`, `ratingCount` on every card (per bus); Bus Details `ratings{ average, count, breakdown, percent, reviews[5] }` | ✅ |
+| View all reviews | `GET /public/trips/:scheduleId/reviews?stars=&page=&limit=` | ✅ |
+
+## referral (`features/referral`)
+| Screen | API | |
+|---|---|---|
+| Refer & Earn | `GET /customer/referral` → `{ code, link, shareText, rewardPerReferral, stats{ invited, completed, totalEarned, pending }, history[{ title, subtitle, amount, status, date }], referredBy, canApplyCode, applyBlockedReason }` | ✅ |
+| Enter a friend's code | `POST /customer/referral/apply` `{ code }`. Once, within 30 days of signing up and before the first completed trip. Both get ₹100 when the friend's first trip is completed (earnings shown; spending them comes with the wallet) | ✅ |
+
+## admin (Part E)
+`GET /admin/support?kind=request|feedback&status=&category=&search=`, `GET /admin/support/:id`, `POST /admin/support/:id/reply` `{ message, status? }`, `PATCH /admin/support/:id` `{ status }`; `GET /admin/ratings?status=&stars=&search=`, `PATCH /admin/ratings/:id` `{ status: published|hidden }`. Admin panel screens for these come next.

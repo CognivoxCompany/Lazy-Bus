@@ -119,4 +119,14 @@ router.get('/users', usersCtrl.list);
 router.get('/users/:id', usersCtrl.get);
 router.patch('/users/:id/status', validate(uv.userStatusSchema), usersCtrl.setStatus);
 
+// Support inbox (customer requests + feedback) and trip review moderation
+const engageCtrl = require('../controllers/admin/engage.controller');
+const ev = require('../validators/engage.validator');
+router.get('/support', engageCtrl.listSupport);
+router.get('/support/:id', engageCtrl.getSupport);
+router.post('/support/:id/reply', validate(ev.adminReplySchema), engageCtrl.replySupport);
+router.patch('/support/:id', validate(ev.statusSchema), engageCtrl.setSupportStatus);
+router.get('/ratings', engageCtrl.listRatings);
+router.patch('/ratings/:id', validate(ev.ratingStatusSchema), engageCtrl.setRatingStatus);
+
 module.exports = router;

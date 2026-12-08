@@ -1,5 +1,5 @@
 {
-  "runAt": "2026-12-08T09:41:30.770Z",
+  "runAt": "2026-12-08T15:44:54.096Z",
   "results": [
     {
       "name": "GET /api/health",
@@ -39,7 +39,7 @@
     {
       "name": "Resend cooldown (60s)",
       "ok": true,
-      "detail": "Please wait 54s before requesting a new OTP."
+      "detail": "Please wait 56s before requesting a new OTP."
     },
     {
       "name": "OTP send validation (invalid email)",
@@ -79,7 +79,7 @@
     {
       "name": "Admin seed script (CLI, no HTTP endpoint)",
       "ok": true,
-      "detail": "[seed] Admin created: lazybus.test.admin.mxeidjfm@example.com"
+      "detail": "[seed] Admin created: lazybus.test.admin.mxevdo57@example.com"
     },
     {
       "name": "Admin email OTP login",
@@ -139,7 +139,7 @@
     {
       "name": "User profile retrieval GET /auth/me",
       "ok": true,
-      "detail": "email=lazybus.test.newcust.mxeidjfm@example.com, role=customer"
+      "detail": "email=lazybus.test.newcust.mxevdo57@example.com, role=customer"
     },
     {
       "name": "Missing JWT",

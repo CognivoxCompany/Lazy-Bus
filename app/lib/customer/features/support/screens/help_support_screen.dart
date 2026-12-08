@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/widgets/buttons.dart';
@@ -9,31 +10,145 @@ import '../../../../shared/widgets/header_scaffold.dart';
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
 
+  static void _toast(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  static String _err(Object e) =>
+      e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
+
   void _showFeedbackDialog(BuildContext context) {
     final ctrl = TextEditingController();
+    var busy = false;
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Send Feedback'),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 3,
-          decoration: const InputDecoration(
-              hintText: 'Share your experience or suggestions...'),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Thanks for your feedback!')),
-              );
-            },
-            child: const Text('Submit'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Send Feedback'),
+          content: TextField(
+            controller: ctrl,
+            maxLines: 3,
+            maxLength: 2000,
+            decoration: const InputDecoration(
+                hintText: 'Share your experience or suggestions...'),
           ),
-        ],
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final text = ctrl.text.trim();
+                      if (text.length < 5) {
+                        _toast(context, 'Please write a little more (at least 5 characters).');
+                        return;
+                      }
+                      setLocal(() => busy = true);
+                      try {
+                        await ApiClient.instance.post('/customer/feedback', {'message': text});
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) _toast(context, 'Thanks for your feedback!');
+                      } catch (e) {
+                        setLocal(() => busy = false);
+                        if (context.mounted) _toast(context, _err(e));
+                      }
+                    },
+              child: Text(busy ? 'Sending…' : 'Submit'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static const _categories = {
+    'booking': 'Booking',
+    'payment': 'Payment',
+    'refund': 'Refund',
+    'cancellation': 'Cancellation',
+    'bus_service': 'Bus service',
+    'account': 'Account / Login',
+    'app': 'App problem',
+    'other': 'Other',
+  };
+
+  void _showRequestDialog(BuildContext context) {
+    final subject = TextEditingController();
+    final message = TextEditingController();
+    var category = 'booking';
+    var busy = false;
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Raise Request'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: category,
+                  decoration: const InputDecoration(labelText: 'Category'),
+                  items: _categories.entries
+                      .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                      .toList(),
+                  onChanged: (v) => setLocal(() => category = v ?? 'other'),
+                ),
+                TextField(
+                  controller: subject,
+                  maxLength: 120,
+                  decoration: const InputDecoration(labelText: 'Subject', hintText: 'e.g. Refund not received'),
+                ),
+                TextField(
+                  controller: message,
+                  maxLines: 4,
+                  maxLength: 2000,
+                  decoration: const InputDecoration(
+                      labelText: 'Describe the problem',
+                      hintText: 'Booking number, what happened, when…'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      if (subject.text.trim().length < 5) {
+                        _toast(context, 'Subject must be at least 5 characters.');
+                        return;
+                      }
+                      if (message.text.trim().length < 10) {
+                        _toast(context, 'Please describe the problem (at least 10 characters).');
+                        return;
+                      }
+                      setLocal(() => busy = true);
+                      try {
+                        final data = await ApiClient.instance.post('/customer/support-requests', {
+                          'category': category,
+                          'subject': subject.text.trim(),
+                          'message': message.text.trim(),
+                        });
+                        final ticket = (data['request'] as Map?)?['ticketNo'] ?? '';
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (context.mounted) {
+                          _toast(context, 'Request $ticket raised. Our team will get back to you shortly.');
+                        }
+                      } catch (e) {
+                        setLocal(() => busy = false);
+                        if (context.mounted) _toast(context, _err(e));
+                      }
+                    },
+              child: Text(busy ? 'Sending…' : 'Submit'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -187,7 +302,7 @@ class HelpSupportScreen extends StatelessWidget {
                   icon: Icons.add_circle_outline,
                   height: 40,
                   fontSize: 12,
-                  onTap: () => _showFeedbackDialog(context),
+                  onTap: () => _showRequestDialog(context),
                 ),
               ),
             ],

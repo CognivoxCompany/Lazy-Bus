@@ -92,8 +92,8 @@ const CUSTOMER_TTL_DAYS = 180;
 const FEED_DAYS = 60;
 const TABS = {
   booking: ['booking_confirmed', 'booking_cancelled', 'booking_rescheduled'],
-  offer: ['offer'],
-  update: ['announcement', 'service_update'],
+  offer: ['offer', 'referral_reward'],
+  update: ['announcement', 'service_update', 'support_update'],
 };
 const tabOf = (type) => Object.keys(TABS).find((t) => TABS[t].includes(type)) || 'update';
 

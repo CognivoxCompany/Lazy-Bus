@@ -6,6 +6,7 @@ const { addDays } = require('../utils/time');
 const { getSettingsDoc } = require('./settings.service');
 const { cancelBooking } = require('./booking.service');
 const { customerBooking } = require('./checkout.service');
+const { rateWindow, ratingsFor } = require('./rating.service');
 
 /* Customer app: My Bookings tabs, Booking History and cancelling a ticket. Only the customer's own bookings. */
 
@@ -22,7 +23,7 @@ function viewFilter(view, now) {
 const hhmm = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 
 /** One card in My Bookings / Booking History. */
-function card(b, now, cutoffHours) {
+function card(b, now, cutoffHours, ratings = new Map()) {
   const dep = Number(b.trip.departureTime.slice(0, 2)) * 60 + Number(b.trip.departureTime.slice(3));
   const arr = dep + (b.trip.durationMinutes || 0);
   const departed = new Date(b.departureAt) <= now;
@@ -38,6 +39,8 @@ function card(b, now, cutoffHours) {
     seats: b.seats, passengers: b.passengers.length,
     amount: b.fare.total, refundAmount: b.cancellation?.refundAmount || 0,
     canCancel: b.status === 'confirmed' && !departed && now <= cutoffAt,
+    myRating: ratings.get(String(b._id)) || null,
+    canRate: rateWindow(b, now).open,
     createdAt: b.createdAt,
   };
 }
@@ -60,8 +63,9 @@ async function list(user, q) {
     getSettingsDoc(),
   ]);
   const { totalSpent, ...counts } = countsRow;
+  const ratings = await ratingsFor(items.map((b) => b._id));
   return {
-    ...pageResult(items.map((b) => card(b, now, settings.cancellationCutoffHours)), total, page),
+    ...pageResult(items.map((b) => card(b, now, settings.cancellationCutoffHours, ratings)), total, page),
     counts, totalSpent, view, sort: sortKey,
   };
 }

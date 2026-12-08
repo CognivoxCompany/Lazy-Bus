@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 
-const ALERT_TYPES = ['booking_new', 'booking_cancelled', 'booking_rescheduled', 'coupon_limit', 'system'];
+const ALERT_TYPES = ['booking_new', 'booking_cancelled', 'booking_rescheduled', 'coupon_limit', 'support_request', 'system'];
 // kind 'customer': a message for one customer (their booking confirmed / cancelled / rescheduled).
-const CUSTOMER_TYPES = ['booking_confirmed', 'booking_cancelled', 'booking_rescheduled'];
+const CUSTOMER_TYPES = ['booking_confirmed', 'booking_cancelled', 'booking_rescheduled', 'support_update', 'referral_reward'];
 
 /**
  * kind 'alert'     = something happened in the system, shown to admins (bell + Notifications page).

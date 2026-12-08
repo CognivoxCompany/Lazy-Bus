@@ -9,6 +9,8 @@ const tv = require('../validators/trip.validator');
 const bookingCtrl = require('../controllers/customer/booking.controller');
 const accountCtrl = require('../controllers/customer/account.controller');
 const av = require('../validators/account.validator');
+const engageCtrl = require('../controllers/customer/engage.controller');
+const ev = require('../validators/engage.validator');
 
 const router = express.Router();
 
@@ -58,5 +60,18 @@ router.post('/checkouts/:id/verify-payment', validate(tv.verifyPaymentSchema), b
 router.get('/bookings', bookingCtrl.listBookings);
 router.get('/bookings/:id', bookingCtrl.getBooking);
 router.post('/bookings/:id/cancel', validate(tv.cancelSchema), bookingCtrl.cancelBooking);
+router.get('/bookings/:id/rating', engageCtrl.getBookingRating);
+router.post('/bookings/:id/rating', validate(ev.rateSchema), engageCtrl.rateBooking);
+
+// Help & Support: Send Feedback, Raise Request (ticket with replies)
+router.post('/feedback', validate(ev.feedbackSchema), engageCtrl.sendFeedback);
+router.get('/support-requests', engageCtrl.listRequests);
+router.post('/support-requests', validate(ev.requestSchema), engageCtrl.createRequest);
+router.get('/support-requests/:id', engageCtrl.getRequest);
+router.post('/support-requests/:id/reply', validate(ev.replySchema), engageCtrl.replyRequest);
+
+// Refer & Earn
+router.get('/referral', engageCtrl.referral);
+router.post('/referral/apply', validate(ev.referralApplySchema), engageCtrl.applyReferral);
 
 module.exports = router;

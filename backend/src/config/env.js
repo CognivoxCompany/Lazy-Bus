@@ -17,6 +17,7 @@ const env = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
   mongoUri: process.env.MONGO_URI || '',
+  siteUrl: (process.env.SITE_URL || 'https://www.lazybus.in').replace(/\/+$/, ''), // customer website (referral links)
   jwt: {
     secret: requireJwtSecret(),
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
