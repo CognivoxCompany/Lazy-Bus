@@ -15,6 +15,8 @@ export const fmtDuration = (min) => {
   return `${h}h ${String(m).padStart(2, '0')}m`;
 };
 const KIND_LABEL = { boarding: 'Boarding', dropping: 'Dropping', both: 'Boarding & Dropping' };
+const KIND_HINT = { boarding: 'Customer yahan se bus pakad sakta hai', dropping: 'Customer yahan utar sakta hai', both: 'Yahan chadh bhi sakte hain aur utar bhi sakte hain' };
+const STOP_COLS = '22px minmax(0,1.6fr) minmax(0,1fr) 112px 84px 104px';
 const EMPTY_ROUTE = { code: '', fromCity: '', toCity: '', distanceKm: '', hours: '', minutes: '0', status: 'active', stops: [] };
 
 /* ============================ STOPS (stations / points) ============================ */
@@ -151,7 +153,7 @@ function RouteForm({ initial, onClose, onSaved }) {
       open
       onClose={() => !saving && onClose()}
       title={form._id ? `Edit Route ${initial.code}` : 'Add New Route'}
-      maxWidth={760}
+      maxWidth={860}
       footer={
         <>
           <button className="btn btn-outline" disabled={saving} onClick={onClose}>Cancel</button>
@@ -182,33 +184,70 @@ function RouteForm({ initial, onClose, onSaved }) {
         </div>
       </div>
 
-      <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div style={{ marginTop: 20, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
         <div>
           <div style={{ fontWeight: 700, fontSize: 14 }}>Stops (boarding / dropping points)</div>
-          <div style={{ fontSize: 12, color: '#64748b' }}>Upar se neeche safar ke kram me. "Minutes" = departure ke kitni der baad bus wahan pahunchti hai.</div>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+            Wo jagah jahan bus rukti hai. Customer booking ke waqt inhi me se apna boarding aur dropping point chunta hai.
+          </div>
         </div>
-        <button className="btn btn-outline btn-sm" disabled={form.stops.length >= 40} onClick={addStop}><Plus size={14} /> Add Stop</button>
+        <button className="btn btn-outline btn-sm" style={{ flexShrink: 0 }} disabled={form.stops.length >= 40} onClick={addStop}><Plus size={14} /> Add Stop</button>
       </div>
+
+      <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12, color: '#475569', lineHeight: 1.6 }}>
+        <div><strong>Kram:</strong> stops ko safar ke kram me rakhein — pehla stop source city ka, aakhri destination ka. Kram badalne ke liye ↑ ↓ use karein.</div>
+        <div>
+          <strong>Type:</strong>{' '}
+          <span className="status-badge badge-success" style={{ fontSize: 10.5 }}>Boarding</span> sirf yahan se bus me chadh sakte hain ·{' '}
+          <span className="status-badge badge-warning" style={{ fontSize: 10.5 }}>Dropping</span> sirf yahan utar sakte hain ·{' '}
+          <span className="status-badge badge-info" style={{ fontSize: 10.5 }}>Both</span> beech ke stop, chadhna aur utarna dono
+        </div>
+        <div><strong>Minutes:</strong> departure ke kitne minute baad bus us stop par pahunchti hai. Pehla stop 0, aakhri stop journey duration ({fmtDuration(duration)}) se zyada nahi. Example: departure 22:00 aur 150 min → bus 00:30 par pahunchegi.</div>
+      </div>
+
+      {form.stops.length === 0 && (
+        <div style={{ marginTop: 10, padding: 14, textAlign: 'center', fontSize: 12.5, color: '#94a3b8', border: '1px dashed #cbd5e1', borderRadius: 10 }}>
+          Abhi koi stop nahi. Kam se kam ek boarding aur ek dropping point jodein, warna customer ko sirf city naam dikhega.
+        </div>
+      )}
       {form.stops.length > 0 && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {form.stops.map((s, i) => (
-            <div key={i} style={{ display: 'grid', gridTemplateColumns: '24px 1.6fr 1fr 1.1fr 90px auto', gap: 8, alignItems: 'center' }}>
-              <span style={{ fontSize: 12, color: '#64748b', textAlign: 'center' }}>{i + 1}</span>
-              <input className="form-control" maxLength={120} placeholder="Stop name *" value={s.name} onChange={(e) => setStop(i, 'name', e.target.value)} />
-              <input className="form-control" maxLength={80} placeholder="City" value={s.city} onChange={(e) => setStop(i, 'city', e.target.value)} />
-              <select className="form-control" value={s.type} onChange={(e) => setStop(i, 'type', e.target.value)}>
-                <option value="boarding">Boarding</option>
-                <option value="dropping">Dropping</option>
-                <option value="both">Both</option>
-              </select>
-              <input type="number" min={0} className="form-control" title="Minutes after departure" value={s.offsetMinutes} onChange={(e) => setStop(i, 'offsetMinutes', e.target.value)} />
-              <div className="action-btn-group">
-                <button className="tbl-icon-btn" disabled={i === 0} onClick={() => moveStop(i, -1)} title="Move up"><ArrowUp size={13} /></button>
-                <button className="tbl-icon-btn" disabled={i === form.stops.length - 1} onClick={() => moveStop(i, 1)} title="Move down"><ArrowDown size={13} /></button>
-                <button className="tbl-icon-btn danger" onClick={() => set('stops', form.stops.filter((_, j) => j !== i))} title="Remove"><X size={13} /></button>
+          <div style={{ display: 'grid', gridTemplateColumns: STOP_COLS, gap: 8, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.3 }}>
+            <span style={{ textAlign: 'center' }}>#</span><span>Stop / Landmark *</span><span>City</span><span>Type</span><span>Minutes</span><span />
+          </div>
+          {form.stops.map((s, i) => {
+            const off = Number(s.offsetMinutes) || 0;
+            const prev = i > 0 ? Number(form.stops[i - 1].offsetMinutes) || 0 : null;
+            const warn = off > duration ? 'Journey duration se zyada'
+              : prev !== null && off < prev ? 'Pichhle stop se pehle ka time'
+              : i === 0 && s.type === 'dropping' ? 'Pehla stop dropping nahi hona chahiye'
+              : i === form.stops.length - 1 && form.stops.length > 1 && s.type === 'boarding' ? 'Aakhri stop boarding nahi hona chahiye'
+              : '';
+            return (
+              <div key={i}>
+                <div style={{ display: 'grid', gridTemplateColumns: STOP_COLS, gap: 8, alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, color: '#64748b', textAlign: 'center' }}>{i + 1}</span>
+                  <input className="form-control" maxLength={120} placeholder="e.g. Kashmere Gate ISBT" value={s.name} onChange={(e) => setStop(i, 'name', e.target.value)} />
+                  <input className="form-control" maxLength={80} placeholder="e.g. Delhi" value={s.city} onChange={(e) => setStop(i, 'city', e.target.value)} />
+                  <select className="form-control" value={s.type} onChange={(e) => setStop(i, 'type', e.target.value)}>
+                    <option value="boarding">Boarding</option>
+                    <option value="dropping">Dropping</option>
+                    <option value="both">Both</option>
+                  </select>
+                  <input type="number" min={0} className="form-control" title="Departure ke kitne minute baad" value={s.offsetMinutes} onChange={(e) => setStop(i, 'offsetMinutes', e.target.value)} />
+                  <div className="action-btn-group" style={{ flexWrap: 'nowrap' }}>
+                    <button className="tbl-icon-btn" disabled={i === 0} onClick={() => moveStop(i, -1)} title="Move up"><ArrowUp size={13} /></button>
+                    <button className="tbl-icon-btn" disabled={i === form.stops.length - 1} onClick={() => moveStop(i, 1)} title="Move down"><ArrowDown size={13} /></button>
+                    <button className="tbl-icon-btn danger" onClick={() => set('stops', form.stops.filter((_, j) => j !== i))} title="Remove"><X size={13} /></button>
+                  </div>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: STOP_COLS, gap: 8, fontSize: 11, marginTop: 2 }}>
+                  <span /><span style={{ gridColumn: '2 / 5', color: warn ? '#dc2626' : '#94a3b8' }}>{warn || KIND_HINT[s.type]}</span>
+                  <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}><Clock size={10} style={{ verticalAlign: -1 }} /> +{fmtDuration(off)}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {error && <div style={{ marginTop: 12 }}><ErrorBox>{error}</ErrorBox></div>}
