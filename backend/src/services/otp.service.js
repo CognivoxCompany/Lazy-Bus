@@ -57,13 +57,19 @@ async function sendEmailOtp(email, purpose = 'login') {
   // Invalidate any still-active codes for this email: only the newest code is valid.
   await Otp.updateMany({ email, consumedAt: null, ...scope }, { $set: { consumedAt: new Date() } });
 
-  const otp = generateOtp();
+  // Play Store review account: fixed code, nothing emailed.
+  const review = purpose === 'login' && env.reviewLogin && email === env.reviewLogin.email;
+  const otp = review ? env.reviewLogin.otp : generateOtp();
   const doc = await Otp.create({
     email,
     purpose,
     otpHash: hashOtp(email, otp),
     expiresAt: new Date(Date.now() + env.otp.ttlSeconds * 1000),
   });
+
+  if (review) {
+    return { expiresInSeconds: env.otp.ttlSeconds, resendAfterSeconds: env.otp.resendCooldownSeconds };
+  }
 
   try {
     await sendEmail(nodemailer, {

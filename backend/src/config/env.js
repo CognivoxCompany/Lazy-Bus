@@ -31,6 +31,13 @@ const env = {
     resendCooldownSeconds: 60,
     maxAttempts: 5,
   },
+  // Google Play review account: this one email signs in with a fixed OTP and
+  // no email is sent. Both must be set (OTP = 6 digits) or the feature is off.
+  reviewLogin: (() => {
+    const email = (process.env.REVIEW_LOGIN_EMAIL || '').trim().toLowerCase();
+    const otp = (process.env.REVIEW_LOGIN_OTP || '').trim();
+    return email && /^\d{6}$/.test(otp) ? { email, otp } : null;
+  })(),
   corsOrigins: (process.env.CORS_ORIGINS || '')
     .split(',')
     .map((o) => o.trim().replace(/\/+$/, ''))
