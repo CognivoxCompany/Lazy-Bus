@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -26,23 +27,52 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   @override
   void initState() {
     super.initState();
-    final count = _draft.seats.isEmpty ? 2 : _draft.seats.length;
+    final count = _draft.seats.isEmpty ? 1 : _draft.seats.length;
     if (_draft.passengers.length != count) {
+      final old = _draft.passengers;
       _draft.passengers = List.generate(count, (i) {
-        if (i == 0) return Passenger(name: 'Prince Raj', age: 23, gender: 'Male');
-        if (i == 1) return Passenger(name: 'Rohit Kumar', age: 22, gender: 'Male');
-        return Passenger(name: 'Passenger ${i + 1}', age: 24, gender: 'Male');
+        if (i < old.length) return old[i];
+        return i == 0 ? _me() : Passenger();
       });
     }
     _nameCtrls = _draft.passengers
         .map((p) => TextEditingController(text: p.name))
         .toList();
     _ageCtrls = _draft.passengers
-        .map((p) => TextEditingController(text: p.age.toString()))
+        .map((p) => TextEditingController(text: p.age > 0 ? '${p.age}' : ''))
         .toList();
     _genders = _draft.passengers.map((p) => p.gender).toList();
-    _mobileCtrl = TextEditingController(text: _draft.mobile);
-    _emailCtrl = TextEditingController(text: _draft.email);
+    final session = Session.instance;
+    _mobileCtrl = TextEditingController(
+      text: _draft.mobile.isNotEmpty ? _draft.mobile : _tenDigits(session.phone),
+    );
+    _emailCtrl = TextEditingController(
+      text: _draft.email.isNotEmpty ? _draft.email : session.email,
+    );
+    _whatsapp = _draft.whatsappUpdates;
+  }
+
+  /// Passenger 1 prefilled from the signed-in profile.
+  Passenger _me() {
+    final u = Session.instance.user ?? const {};
+    final name = Session.instance.isLoggedIn ? Session.instance.displayName : '';
+    final dob = DateTime.tryParse('${u['dateOfBirth'] ?? ''}');
+    var age = 0;
+    if (dob != null) {
+      final now = DateTime.now();
+      age = now.year - dob.year;
+      if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) age--;
+    }
+    return Passenger(
+      name: name == 'Traveller' ? '' : name,
+      age: age.clamp(0, 120),
+      gender: u['gender'] == 'female' ? 'Female' : 'Male',
+    );
+  }
+
+  static String _tenDigits(String phone) {
+    final d = phone.replaceAll(RegExp(r'\D'), '');
+    return d.length > 10 ? d.substring(d.length - 10) : d;
   }
 
   @override
@@ -58,16 +88,46 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     super.dispose();
   }
 
-  void _saveAndContinue() {
+  String? _validate() {
     for (var i = 0; i < _draft.passengers.length; i++) {
-      _draft.passengers[i].name = _nameCtrls[i].text.trim().isEmpty
-          ? 'Passenger ${i + 1}'
-          : _nameCtrls[i].text.trim();
-      _draft.passengers[i].age = int.tryParse(_ageCtrls[i].text.trim()) ?? 23;
+      final name = _nameCtrls[i].text.trim();
+      if (name.length < 2) return 'Enter the full name of passenger ${i + 1}';
+      final age = int.tryParse(_ageCtrls[i].text.trim());
+      if (age == null || age < 1 || age > 120) {
+        return 'Enter a valid age for passenger ${i + 1}';
+      }
+    }
+    if (_tenDigits(_mobileCtrl.text).length != 10) {
+      return 'Enter a valid 10-digit mobile number';
+    }
+    final email = _emailCtrl.text.trim();
+    if (email.isNotEmpty &&
+        !RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$').hasMatch(email)) {
+      return 'Enter a valid email';
+    }
+    return null;
+  }
+
+  void _saveAndContinue() {
+    if (_draft.seats.isEmpty) {
+      Navigator.pushNamed(context, '/seats');
+      return;
+    }
+    final error = _validate();
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    for (var i = 0; i < _draft.passengers.length; i++) {
+      _draft.passengers[i].name = _nameCtrls[i].text.trim();
+      _draft.passengers[i].age = int.parse(_ageCtrls[i].text.trim());
       _draft.passengers[i].gender = _genders[i];
     }
-    _draft.mobile = _mobileCtrl.text.trim();
+    _draft.mobile = _tenDigits(_mobileCtrl.text);
     _draft.email = _emailCtrl.text.trim();
+    _draft.whatsappUpdates = _whatsapp;
     Navigator.pushNamed(context, '/summary');
   }
 
@@ -76,14 +136,13 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     final bus = _draft.bus ?? DummyData.buses.first;
     final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
     final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
-    final fare = bus.price * _draft.seats.length + BookingDraft.convenienceFee;
 
     return HeaderScaffold(
       title: 'Passenger Details',
       subtitle: 'Enter passenger and contact information',
       headerHeight: 190,
       bottomBar: BottomPriceBar(
-        amount: rupee(fare),
+        amount: money(_draft.total),
         label: 'Total Fare',
         middle: GestureDetector(
           onTap: _saveAndContinue,
@@ -151,7 +210,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                         const Icon(Icons.person_outline,
                             size: 18, color: AppColors.primary),
                         const SizedBox(width: 6),
-                        Text('Passenger ${i + 1}',
+                        Text(
+                            i < _draft.seats.length
+                                ? 'Passenger ${i + 1} • Seat ${_draft.seats[i]}'
+                                : 'Passenger ${i + 1}',
                             style: const TextStyle(
                                 fontWeight: FontWeight.w800, fontSize: 15)),
                         const Spacer(),
@@ -169,7 +231,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                               const Text('Full Name *',
                                   style: TextStyle(fontSize: 12)),
                               const SizedBox(height: 4),
-                              TextField(controller: _nameCtrls[i]),
+                              TextField(
+                                controller: _nameCtrls[i],
+                                textCapitalization: TextCapitalization.words,
+                              ),
                             ],
                           ),
                         ),

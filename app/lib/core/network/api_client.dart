@@ -39,6 +39,9 @@ class ApiClient {
       _send(() => http.patch(Uri.parse('${ApiConfig.baseUrl}$path'),
           headers: _headers(true), body: jsonEncode(body)));
 
+  Future<Map<String, dynamic>> delete(String path) =>
+      _send(() => http.delete(Uri.parse('${ApiConfig.baseUrl}$path'), headers: _headers(true)));
+
   Future<Map<String, dynamic>> _send(Future<http.Response> Function() run) async {
     http.Response res;
     try {

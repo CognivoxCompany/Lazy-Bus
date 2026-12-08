@@ -4,6 +4,14 @@ import '../../core/theme/app_colors.dart';
 import '../models/models.dart';
 import 'buttons.dart';
 
+/// Rupees with paise when there are any: 1050 -> "₹1,050", 1050.5 -> "₹1,050.50".
+String money(num v) {
+  final paise = (v * 100).round();
+  final whole = rupee(paise ~/ 100);
+  final rest = paise % 100;
+  return rest == 0 ? whole : '$whole.${rest.toString().padLeft(2, '0')}';
+}
+
 String rupee(int v) {
   final s = v.toString();
   if (s.length <= 3) return '₹$s';

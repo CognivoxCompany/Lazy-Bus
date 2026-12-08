@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/network/booking_api.dart';
 
 class Bus {
   final String id;
@@ -272,7 +273,6 @@ class Coupon {
 }
 
 /// Booking flow ke beech data ek screen se dusri screen tak le jaane ke liye.
-/// Backend aane ke baad isko state management (Provider/Riverpod) se replace karenge.
 class BookingDraft {
   BookingDraft._();
   static final BookingDraft instance = BookingDraft._();
@@ -280,24 +280,41 @@ class BookingDraft {
   String from = 'Delhi';
   String to = 'Jalandhar';
   DateTime date = DateTime.now();
-  int passengerCount = 2;
+  int passengerCount = 1;
   Bus? bus;
-  List<String> seats = ['4A', '4B'];
+  List<String> seats = [];
   int boardingIndex = 0;
   int droppingIndex = 0;
   List<Passenger> passengers = [];
-  Coupon? coupon;
-  String mobile = '98765 43210';
-  String email = 'prince.raj@lpu.in';
+  String mobile = '';
+  String email = '';
+  bool whatsappUpdates = true;
 
-  static const int convenienceFee = 20;
+  /// From the seat map (admin Settings); shown until the server quote arrives.
+  int convenienceFee = 0;
+  int maxSeatsPerBooking = 6;
+
+  /// When the seat hold on [seats] ends (server holds them ~10 minutes).
+  DateTime? holdExpiresAt;
+
+  /// Coupon applied on Booking Summary, and the server's fare for it.
+  String couponCode = '';
+  FareQuote? quote;
 
   /// A bus picked from the search list. Defaults: first boarding point and
-  /// the last dropping point (the destination).
+  /// the last dropping point (the destination). A different bus starts a
+  /// fresh selection.
   void selectBus(Bus b) {
     final keep = bus?.scheduleId == b.scheduleId && b.scheduleId.isNotEmpty;
     final hadPoints = bus?.hasPoints ?? false;
     bus = b;
+    if (!keep) {
+      seats = [];
+      passengers = [];
+      couponCode = '';
+      quote = null;
+      holdExpiresAt = null;
+    }
     if (!keep || !hadPoints) {
       boardingIndex = 0;
       droppingIndex = b.droppingPoints.isEmpty
@@ -318,6 +335,7 @@ class BookingDraft {
   }
 
   int get seatFare => (bus?.price ?? 0) * seats.length;
-  int get discount => coupon?.discount ?? 0;
-  int get total => seatFare + convenienceFee - discount;
+
+  /// Server total when quoted for these seats, else seat fare + fee (before GST).
+  double get total => quote?.total ?? (seatFare + convenienceFee).toDouble();
 }

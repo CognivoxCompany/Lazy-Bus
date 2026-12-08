@@ -79,8 +79,8 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
     final dropChoices = _droppingChoices;
-    final seatsText = _draft.seats.join(', ');
-    final fare = bus.price * _draft.seats.length + BookingDraft.convenienceFee;
+    final noSeats = _draft.seats.isEmpty;
+    final seatsText = noSeats ? '—' : _draft.seats.join(', ');
 
     return HeaderScaffold(
       title: 'Boarding & Dropping',
@@ -95,10 +95,16 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           12 + MediaQuery.of(context).padding.bottom,
         ),
         child: GradientButton(
-          label: 'Continue to Passenger Details',
+          label: noSeats ? 'Select Seats' : 'Continue to Passenger Details',
           trailingIcon: Icons.arrow_forward,
           onTap: () {
             if (_loading || _error != null) return;
+            if (noSeats) {
+              // Opened from Bus Details before picking seats: seats come
+              // first, then this screen again.
+              Navigator.pushReplacementNamed(context, '/seats');
+              return;
+            }
             Navigator.pushNamed(context, '/passenger-details');
           },
         ),
@@ -125,7 +131,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                 InfoItem(
                   icon: Icons.confirmation_number_outlined,
                   label: 'Total Fare',
-                  value: rupee(fare),
+                  value: money(_draft.total),
                   valueColor: AppColors.orange,
                   valueSize: 18,
                 ),

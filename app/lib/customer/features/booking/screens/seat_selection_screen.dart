@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/auth/session.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -15,46 +18,146 @@ class SeatSelectionScreen extends StatefulWidget {
 
 class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   final _draft = BookingDraft.instance;
-  int _deck = 0; // 0 = Lower, 1 = Upper
-  final Set<String> _selected = {'4A', '4B'};
-  final Set<String> _booked = {'1A', '2B', '2C', '5A', 'U1B', 'U3A'};
-  final Set<String> _ladies = {'3A', '3B', 'U2A', 'U2B'};
+  final _api = BookingApi.instance;
+  int _deck = 0; // index into _map.decks
+  final Set<String> _selected = {};
+  SeatMap? _map;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+
+  Bus? get _bus => _draft.bus;
+  bool get _live => (_bus?.scheduleId ?? '').isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    if (_draft.seats.isNotEmpty) {
-      _selected
-        ..clear()
-        ..addAll(_draft.seats);
+    _selected.addAll(_draft.seats);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    // Back to the bus list: free the seats for others.
+    final b = _bus;
+    if (_live && _draft.holdExpiresAt != null && b != null) {
+      _draft.holdExpiresAt = null;
+      _api.releaseHold(b.scheduleId, b.travelDate).catchError((_) {});
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final b = _bus;
+    if (b == null || !_live) {
+      setState(() {
+        _loading = false;
+        _error = 'Please search and pick a bus first.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final map = await _api.seatMap(b.scheduleId, b.travelDate);
+      if (!mounted) return;
+      final status = {
+        for (final d in map.decks)
+          for (final s in d.seats) s.seatNo: s.status,
+      };
+      setState(() {
+        _map = map;
+        _loading = false;
+        _deck = _deck.clamp(0, map.decks.isEmpty ? 0 : map.decks.length - 1);
+        if (_selected.isEmpty) _selected.addAll(map.myHold);
+        // Drop seats someone else took meanwhile.
+        _selected.removeWhere((no) {
+          final st = status[no];
+          return st == null || st == 'booked' || st == 'held';
+        });
+        _draft.convenienceFee = map.convenienceFee;
+        _draft.maxSeatsPerBooking = map.maxSeatsPerBooking;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = '$e';
+      });
     }
   }
 
-  void _toggleSeat(String id) {
-    if (_booked.contains(id)) return;
+  void _toast(String msg) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
+
+  void _toggleSeat(SeatInfo seat) {
+    if (seat.taken) return;
+    final id = seat.seatNo;
     setState(() {
       if (_selected.contains(id)) {
         _selected.remove(id);
       } else {
-        if (_selected.length >= 6) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Maximum 6 seats can be selected')),
-          );
+        final max = _map?.maxSeatsPerBooking ?? _draft.maxSeatsPerBooking;
+        if (_selected.length >= max) {
+          _toast('Maximum $max seats can be selected');
           return;
         }
         _selected.add(id);
       }
-      _draft.seats = _selected.toList()..sort();
-      _draft.passengerCount =
-          _draft.seats.isEmpty ? 1 : _draft.seats.length;
     });
+  }
+
+  List<String> get _sortedSeats => _selected.toList()..sort(_seatOrder);
+
+  static int _seatOrder(String a, String b) {
+    final x = int.tryParse(a), y = int.tryParse(b);
+    if (x != null && y != null) return x.compareTo(y);
+    return a.compareTo(b);
+  }
+
+  Future<void> _continue() async {
+    if (_busy) return;
+    if (_selected.isEmpty) {
+      _toast('Please select at least 1 seat');
+      return;
+    }
+    final b = _bus;
+    if (b == null || !_live) return;
+    if (!Session.instance.isLoggedIn) {
+      _toast('Please login to book seats');
+      Navigator.pushNamed(context, '/login');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final seats = _sortedSeats;
+      final expires = await _api.holdSeats(b.scheduleId, b.travelDate, seats);
+      if (!mounted) return;
+      final changed = seats.join() != _draft.seats.join();
+      _draft.seats = seats;
+      _draft.passengerCount = seats.length;
+      _draft.holdExpiresAt = expires;
+      if (changed) _draft.quote = null;
+      setState(() => _busy = false);
+      Navigator.pushNamed(context, '/boarding');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('$e');
+      if (e is ApiException && e.status == 409) _load();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final bus = _draft.bus ?? DummyData.buses.first;
-    final prefix = _deck == 0 ? '' : 'U';
-    final total = _selected.length * bus.price;
+    final bus = _bus ?? DummyData.buses.first;
+    final price = _map?.price ?? bus.price;
+    final seats = _sortedSeats;
+    final total = seats.length * price;
+    final decks = _map?.decks ?? const <SeatDeck>[];
 
     return HeaderScaffold(
       title: 'Select Seats',
@@ -62,27 +165,15 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       headerHeight: 175,
       bottomBar: BottomPriceBar(
         amount: rupee(total),
-        label: 'Total Fare (${_selected.length} Seats)',
+        label: 'Total Fare (${seats.length} Seats)',
         middle: Text(
-          _selected.isEmpty
-              ? 'No seats selected'
-              : 'Seats: ${(_selected.toList()..sort()).join(', ')}',
+          seats.isEmpty ? 'No seats selected' : 'Seats: ${seats.join(', ')}',
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
-        buttonText: 'Continue',
-        onTap: () {
-          if (_selected.isEmpty) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Please select at least 1 seat')),
-            );
-            return;
-          }
-          _draft.seats = _selected.toList()..sort();
-          _draft.passengerCount = _draft.seats.length;
-          Navigator.pushNamed(context, '/boarding');
-        },
+        buttonText: _busy ? 'Holding...' : 'Continue',
+        onTap: _continue,
       ),
       children: [
         // Legend card
@@ -104,34 +195,76 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             ),
           ),
         ),
-        // Deck tabs
-        Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: AppColors.tint,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Row(
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null || decks.isEmpty)
+          AppCard(
+            child: Column(
+              children: [
+                const Icon(Icons.event_seat_outlined,
+                    size: 40, color: AppColors.textGrey),
+                const SizedBox(height: 8),
+                Text(_error ?? 'Seat layout is not available for this bus.',
+                    textAlign: TextAlign.center),
+                if (_live) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else ...[
+          // Deck tabs (sleeper buses have two decks)
+          if (decks.length > 1)
+            Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: AppColors.tint,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < decks.length; i++)
+                    _deckTab(decks[i].label, i),
+                ],
+              ),
+            ),
+          _coach(decks[_deck]),
+        ],
+      ],
+    );
+  }
+
+  /// Bus coach layout: seats by row and column with the aisle gap.
+  Widget _coach(SeatDeck deck) {
+    return AppCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _deckTab('Lower Deck', 0),
-              _deckTab('Upper Deck', 1),
-            ],
-          ),
-        ),
-        // Bus Coach Layout (2+1 Sleeper / Seater)
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
+              Text(deck.label,
+                  style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                      fontWeight: FontWeight.w700)),
               Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Front',
                       style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textGrey,
                           fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 8),
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
@@ -144,29 +277,27 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                   ),
                 ],
               ),
-              const Divider(height: 20),
-              ...List.generate(6, (row) {
-                final r = row + 1;
-                final sA = '$prefix${r}A';
-                final sB = '$prefix${r}B';
-                final sC = '$prefix${r}C';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Expanded(child: _seatBox(sA, bus.isSleeper)),
-                      const SizedBox(width: 10),
-                      Expanded(child: _seatBox(sB, bus.isSleeper)),
-                      const SizedBox(width: 34),
-                      Expanded(child: _seatBox(sC, bus.isSleeper)),
-                    ],
-                  ),
-                );
-              }),
             ],
           ),
-        ),
-      ],
+          const Divider(height: 20),
+          ...List.generate(deck.rows, (r) {
+            final cells = <Widget>[];
+            for (var c = 1; c <= deck.cols; c++) {
+              final seat = deck.at(r + 1, c);
+              cells.add(Expanded(
+                child: seat == null ? const SizedBox() : _seatBox(seat),
+              ));
+              if (c < deck.cols) {
+                cells.add(SizedBox(width: c == deck.aisleAfter ? 34 : 10));
+              }
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(children: cells),
+            );
+          }),
+        ],
+      ),
     );
   }
 
@@ -194,16 +325,20 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     );
   }
 
-  Widget _seatBox(String id, bool sleeper) {
-    final isSelected = _selected.contains(id);
-    final isBooked = _booked.contains(id);
-    final isLadies = _ladies.contains(id);
+  Widget _seatBox(SeatInfo seat) {
+    final isSelected = _selected.contains(seat.seatNo);
+    final isBooked = seat.taken;
+    final isLadies = seat.ladies;
 
     Color bg = Colors.white;
     Color border = AppColors.border;
     Color textColor = AppColors.textDark;
 
-    if (isBooked) {
+    if (isBooked && isLadies) {
+      bg = const Color(0xFFFCE4EC);
+      border = const Color(0xFFF8BBD0);
+      textColor = const Color(0xFFC2185B);
+    } else if (isBooked) {
       bg = const Color(0xFFE0E5F0);
       border = const Color(0xFFC5CDDF);
       textColor = AppColors.textGrey;
@@ -211,17 +346,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       bg = AppColors.orange;
       border = AppColors.orange;
       textColor = Colors.white;
-    } else if (isLadies) {
-      bg = const Color(0xFFFCE4EC);
-      border = const Color(0xFFE91E63);
-      textColor = const Color(0xFFC2185B);
     }
 
     return InkWell(
-      onTap: () => _toggleSeat(id),
+      onTap: () => _toggleSeat(seat),
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        height: sleeper ? 58 : 44,
+        height: seat.sleeper ? 58 : 44,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
@@ -230,12 +361,12 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(id,
+            Text(seat.seatNo,
                 style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                     color: textColor)),
-            if (isLadies && !isBooked && !isSelected)
+            if (isLadies)
               Text('Ladies',
                   style: TextStyle(fontSize: 9.5, color: textColor)),
           ],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -15,15 +16,19 @@ class BookingSummaryScreen extends StatefulWidget {
 
 class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   final _draft = BookingDraft.instance;
+  final _api = BookingApi.instance;
   final _couponCtrl = TextEditingController();
   String? _couponMsg;
   bool _couponError = false;
+  bool _quoting = false;
+  String? _quoteError;
+  Future<List<OfferInfo>>? _offers;
 
   @override
   void initState() {
     super.initState();
-    _draft.coupon ??= DummyData.coupons.first;
-    _couponCtrl.text = _draft.coupon?.code ?? '';
+    _couponCtrl.text = _draft.couponCode;
+    _fetchQuote(_draft.couponCode, announce: false);
   }
 
   @override
@@ -32,68 +37,166 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
     super.dispose();
   }
 
-  void _applyCode(String code) {
-    final upper = code.trim().toUpperCase();
-    final found = DummyData.coupons.where((c) => c.code == upper).toList();
+  /// Server fare for the held seats, with [code] when given. A coupon that
+  /// does not apply falls back to the plain fare.
+  Future<void> _fetchQuote(String code, {bool announce = true}) async {
+    final bus = _draft.bus;
+    if (bus == null || bus.scheduleId.isEmpty || _draft.seats.isEmpty) {
+      setState(() => _quoteError = 'Please select your seats first.');
+      return;
+    }
     setState(() {
-      if (found.isEmpty) {
-        _couponError = true;
-        _couponMsg = 'Invalid or expired coupon code';
-        _draft.coupon = null;
-      } else {
-        _couponError = false;
-        _draft.coupon = found.first;
-        _couponCtrl.text = found.first.code;
-        _couponMsg = '${found.first.code} applied! Saved ${rupee(found.first.discount)}';
-      }
+      _quoting = true;
+      _quoteError = null;
     });
+    Future<FareQuote> run(String c) => _api.quote(
+      scheduleId: bus.scheduleId,
+      travelDate: bus.travelDate,
+      seats: _draft.seats,
+      couponCode: c,
+      phone: _draft.mobile,
+    );
+    try {
+      final q = await run(code);
+      if (!mounted) return;
+      setState(() {
+        _quoting = false;
+        _draft.quote = q;
+        _draft.couponCode = q.couponCode;
+        _couponCtrl.text = q.couponCode;
+        _couponError = false;
+        _couponMsg = q.couponCode.isEmpty
+            ? null
+            : '${q.couponCode} applied! You saved ${money(q.discount)}';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      if (code.isEmpty) {
+        setState(() {
+          _quoting = false;
+          _quoteError = '$e';
+        });
+        return;
+      }
+      setState(() {
+        _couponError = true;
+        _couponMsg = '$e';
+        _draft.couponCode = '';
+      });
+      await _fetchQuote('', announce: false);
+      if (mounted && announce) {
+        setState(() {
+          _couponError = true;
+          _couponMsg = '$e';
+        });
+      }
+    }
+  }
+
+  void _applyCode(String code) {
+    FocusScope.of(context).unfocus();
+    final upper = code.trim().toUpperCase();
+    if (upper.isEmpty) {
+      setState(() {
+        _couponError = true;
+        _couponMsg = 'Enter a coupon code';
+      });
+      return;
+    }
+    _fetchQuote(upper);
+  }
+
+  void _removeCoupon() {
+    _couponCtrl.clear();
+    setState(() => _couponMsg = null);
+    _fetchQuote('', announce: false);
   }
 
   void _showOffersSheet() {
+    _offers ??= _api.offers();
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Available Offers',
-                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            ...DummyData.coupons.map((c) => AppCard(
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _applyCode(c.code);
-                  },
-                  child: Row(
-                    children: [
-                      const Icon(Icons.local_offer_outlined,
-                          color: AppColors.orange),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('${c.code} • ${c.title}',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w800)),
-                            Text(c.description,
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.textGrey)),
-                          ],
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Available Offers',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              Flexible(
+                child: FutureBuilder<List<OfferInfo>>(
+                  future: _offers,
+                  builder: (ctx, snap) {
+                    if (snap.connectionState != ConnectionState.done) {
+                      return const Padding(
+                        padding: EdgeInsets.all(24),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final list = snap.data ?? const <OfferInfo>[];
+                    if (snap.hasError || list.isEmpty) {
+                      if (snap.hasError) _offers = null;
+                      return Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          snap.hasError
+                              ? '${snap.error}'
+                              : 'No offers available right now.',
+                          style: const TextStyle(color: AppColors.textGrey),
                         ),
-                      ),
-                      const Text('Apply',
-                          style: TextStyle(
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w800)),
-                    ],
-                  ),
-                )),
-          ],
+                      );
+                    }
+                    return ListView(
+                      shrinkWrap: true,
+                      children: list
+                          .map((c) => AppCard(
+                                onTap: () {
+                                  Navigator.pop(ctx);
+                                  _applyCode(c.code);
+                                },
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.local_offer_outlined,
+                                        color: AppColors.orange),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text('${c.code} • ${c.title}',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w800)),
+                                          Text(c.text,
+                                              style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: AppColors.textGrey)),
+                                        ],
+                                      ),
+                                    ),
+                                    const Text('Apply',
+                                        style: TextStyle(
+                                            color: AppColors.primary,
+                                            fontWeight: FontWeight.w800)),
+                                  ],
+                                ),
+                              ))
+                          .toList(),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -104,16 +207,18 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
     final bus = _draft.bus ?? DummyData.buses.first;
     final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
     final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
-    final seatFare = bus.price * _draft.seats.length;
-    final discount = _draft.coupon?.discount ?? 0;
-    final total = seatFare + BookingDraft.convenienceFee - discount;
+    final q = _draft.quote;
+    final seatPrice = q?.seatFare ?? bus.price;
+    final seatFare = q?.seatTotal ?? seatPrice * _draft.seats.length;
+    final discount = q?.discount ?? 0;
+    final cutoff = bus.cancellationCutoffHours;
 
     return HeaderScaffold(
       title: 'Booking Summary',
       subtitle: 'Review your booking and apply offers',
       headerHeight: 190,
       bottomBar: BottomPriceBar(
-        amount: rupee(total),
+        amount: money(_draft.total),
         label: 'Total Amount',
         middle: const FittedBox(
           fit: BoxFit.scaleDown,
@@ -131,7 +236,14 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
           ),
         ),
         buttonText: 'Proceed to Payment',
-        onTap: () => Navigator.pushNamed(context, '/payment'),
+        onTap: () {
+          if (_quoting) return;
+          if (q == null) {
+            _fetchQuote(_draft.couponCode, announce: false);
+            return;
+          }
+          Navigator.pushNamed(context, '/payment');
+        },
       ),
       children: [
         AppCard(
@@ -220,6 +332,8 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                     flex: 5,
                     child: TextField(
                       controller: _couponCtrl,
+                      textCapitalization: TextCapitalization.characters,
+                      readOnly: _draft.couponCode.isNotEmpty,
                       decoration: const InputDecoration(
                         hintText: 'Enter coupon code',
                         prefixIcon: Icon(Icons.confirmation_number_outlined,
@@ -229,7 +343,11 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                   ),
                   const SizedBox(width: 6),
                   ElevatedButton(
-                    onPressed: () => _applyCode(_couponCtrl.text),
+                    onPressed: _quoting
+                        ? null
+                        : _draft.couponCode.isNotEmpty
+                            ? _removeCoupon
+                            : () => _applyCode(_couponCtrl.text),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
@@ -238,8 +356,9 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('Apply',
-                        style: TextStyle(fontWeight: FontWeight.w700)),
+                    child: Text(
+                        _draft.couponCode.isNotEmpty ? 'Remove' : 'Apply',
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -289,11 +408,29 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
           icon: Icons.layers_outlined,
           child: Column(
             children: [
-              _fareRow('Seat Fare (${rupee(bus.price)} × ${_draft.seats.length})',
+              if (_quoting && q == null)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: LinearProgressIndicator(),
+                ),
+              if (_quoteError != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(_quoteError!,
+                      style: const TextStyle(
+                          color: AppColors.red, fontWeight: FontWeight.w700)),
+                ),
+              _fareRow('Seat Fare (${rupee(seatPrice)} × ${_draft.seats.length})',
                   rupee(seatFare)),
               const SizedBox(height: 8),
-              _fareRow('Convenience Fee', rupee(BookingDraft.convenienceFee)),
-              if (_draft.coupon != null) ...[
+              _fareRow('Convenience Fee',
+                  money(q?.convenienceFee ?? _draft.convenienceFee)),
+              if (q != null && q.gst > 0) ...[
+                const SizedBox(height: 8),
+                _fareRow('GST (${q.gstRate.toStringAsFixed(q.gstRate % 1 == 0 ? 0 : 1)}%)',
+                    money(q.gst)),
+              ],
+              if (discount > 0) ...[
                 const SizedBox(height: 8),
                 Container(
                   padding:
@@ -306,13 +443,13 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text('Offer Discount (${_draft.coupon!.code})',
+                        child: Text('Offer Discount (${q!.couponCode})',
                             style: const TextStyle(
                                 color: AppColors.green,
                                 fontWeight: FontWeight.w700)),
                       ),
                       const SizedBox(width: 8),
-                      Text('- ${rupee(discount)}',
+                      Text('- ${money(discount)}',
                           style: const TextStyle(
                               color: AppColors.green,
                               fontWeight: FontWeight.w800)),
@@ -332,7 +469,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                         style:
                             TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   ),
-                  Text(rupee(total),
+                  Text(money(_draft.total),
                       style: const TextStyle(
                           fontSize: 21,
                           fontWeight: FontWeight.w900,
@@ -345,26 +482,26 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
         AppCard(
           color: AppColors.greenLight,
           borderColor: const Color(0xFFBBE7C6),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.verified_user_outlined,
+              const Icon(Icons.verified_user_outlined,
                   color: AppColors.green, size: 28),
-              SizedBox(width: 12),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Free Cancellation',
+                    const Text('Free Cancellation',
                         style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
                             color: AppColors.green)),
-                    Text('Cancel before 4 hours of departure and get full refund.',
-                        style: TextStyle(fontSize: 12.5)),
+                    Text('Cancel up to $cutoff hours before departure and get the fare refunded.',
+                        style: const TextStyle(fontSize: 12.5)),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: AppColors.green),
+              const Icon(Icons.chevron_right, color: AppColors.green),
             ],
           ),
         ),

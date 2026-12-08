@@ -20,9 +20,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final seatFare = bus.price * _draft.seats.length;
-    final discount = _draft.coupon?.discount ?? 0;
-    final total = seatFare + BookingDraft.convenienceFee - discount;
+    final q = _draft.quote;
+    final seatFare = q?.seatTotal ?? bus.price * _draft.seats.length;
+    final discount = q?.discount ?? 0;
+    final total = _draft.total;
 
     final methods = [
       (Icons.qr_code_2_rounded, 'UPI', 'Pay using Google Pay, PhonePe, Paytm, etc.', true),
@@ -44,7 +45,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       subtitle: 'Complete your booking securely',
       headerHeight: 185,
       bottomBar: BottomPriceBar(
-        amount: rupee(total),
+        amount: money(total),
         label: 'Total Payable',
         middle: const FittedBox(
           fit: BoxFit.scaleDown,
@@ -58,7 +59,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ],
           ),
         ),
-        buttonText: 'Pay ${rupee(total)}',
+        buttonText: 'Pay ${money(total)}',
         onTap: () => Navigator.pushNamedAndRemoveUntil(
             context, '/booking-success', (r) => r.settings.name == '/home'),
       ),
@@ -97,10 +98,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   children: [
                     _miniRow('Seat Fare', rupee(seatFare)),
-                    _miniRow('Convenience Fee', rupee(BookingDraft.convenienceFee)),
+                    _miniRow('Convenience Fee',
+                        money(q?.convenienceFee ?? _draft.convenienceFee)),
+                    if (q != null && q.gst > 0)
+                      _miniRow('GST', money(q.gst)),
                     if (discount > 0)
-                      _miniRow('Discount (${_draft.coupon!.code})',
-                          '- ${rupee(discount)}',
+                      _miniRow('Discount (${q!.couponCode})',
+                          '- ${money(discount)}',
                           color: AppColors.green),
                     const Divider(height: 12),
                     Row(
@@ -114,7 +118,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                   fontWeight: FontWeight.w800, fontSize: 12.5)),
                         ),
                         const SizedBox(width: 4),
-                        Text(rupee(total),
+                        Text(money(total),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 15,
