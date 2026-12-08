@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import 'brand_logo.dart';
 
@@ -120,16 +121,22 @@ class AppHeader extends StatelessWidget {
                         child: showBack
                             ? IconButton(
                                 onPressed: () => Navigator.maybePop(context),
-                                icon: const Icon(Icons.arrow_back,
-                                    color: Colors.white, size: 26),
+                                icon: const Icon(
+                                  Icons.arrow_back,
+                                  color: Colors.white,
+                                  size: 26,
+                                ),
                               )
                             : showMenu
-                                ? IconButton(
-                                    onPressed: () {},
-                                    icon: const Icon(Icons.menu,
-                                        color: Colors.white, size: 28),
-                                  )
-                                : const SizedBox(),
+                            ? IconButton(
+                                onPressed: () {},
+                                icon: const Icon(
+                                  Icons.menu,
+                                  color: Colors.white,
+                                  size: 28,
+                                ),
+                              )
+                            : const SizedBox(),
                       ),
                       const BrandLogo(size: 24),
                       if (showBell)
@@ -191,7 +198,9 @@ class BellIcon extends StatelessWidget {
               width: 9,
               height: 9,
               decoration: const BoxDecoration(
-                  color: AppColors.red, shape: BoxShape.circle),
+                color: AppColors.red,
+                shape: BoxShape.circle,
+              ),
             ),
           ),
         ],
@@ -202,7 +211,10 @@ class BellIcon extends StatelessWidget {
 
 /// Header ke right side me road + bus art (image ke bina, sirf shapes se).
 class HeaderArt extends StatelessWidget {
-  const HeaderArt({super.key});
+  const HeaderArt({super.key, this.showBus = true});
+
+  /// Off where the screen shows its own (animated) bus instead.
+  final bool showBus;
 
   @override
   Widget build(BuildContext context) {
@@ -217,31 +229,34 @@ class HeaderArt extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.07),
               borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(200)),
+                topLeft: Radius.circular(200),
+              ),
             ),
           ),
         ),
-        Positioned(
-          right: 14,
-          bottom: 30,
-          child: Icon(
-            Icons.directions_bus_filled_rounded,
-            size: 92,
-            color: Colors.white.withValues(alpha: 0.9),
-          ),
-        ),
-        Positioned(
-          right: 10,
-          bottom: 34,
-          child: Container(
-            width: 100,
-            height: 3,
-            decoration: BoxDecoration(
-              color: AppColors.orange,
-              borderRadius: BorderRadius.circular(3),
+        if (showBus)
+          Positioned(
+            right: 14,
+            bottom: 30,
+            child: Icon(
+              Icons.directions_bus_filled_rounded,
+              size: 92,
+              color: Colors.white.withValues(alpha: 0.9),
             ),
           ),
-        ),
+        if (showBus)
+          Positioned(
+            right: 10,
+            bottom: 34,
+            child: Container(
+              width: 100,
+              height: 3,
+              decoration: BoxDecoration(
+                color: AppColors.orange,
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+          ),
       ],
     );
   }

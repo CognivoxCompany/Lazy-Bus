@@ -3,6 +3,7 @@ import '../../../../core/auth/session.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
+import '../../../../shared/widgets/animated_header_bus.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
@@ -87,7 +88,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   const BoxDecoration(gradient: AppColors.headerGradient),
               child: Stack(
                 children: [
-                  const Positioned.fill(child: HeaderArt()),
+                  const Positioned.fill(child: HeaderArt(showBus: false)),
+                  // Bus drives in the strip between the greeting and the
+                  // search card, so it never covers text or buttons.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: top + 152 - 36,
+                    child: const IgnorePointer(
+                      child: AnimatedHeaderBus(size: 30),
+                    ),
+                  ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(12, top + 6, 12, 20),
                     child: Column(
