@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/auth/session.dart';
+import '../../../../core/network/account_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -23,10 +25,13 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   late TextEditingController _emailCtrl;
   bool _whatsapp = true;
   bool _gst = false;
+  bool _saveNew = true;
+  List<SavedPassenger> _saved = const [];
 
   @override
   void initState() {
     super.initState();
+    _loadSaved();
     final count = _draft.seats.isEmpty ? 1 : _draft.seats.length;
     if (_draft.passengers.length != count) {
       final old = _draft.passengers;
@@ -44,7 +49,9 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     _genders = _draft.passengers.map((p) => p.gender).toList();
     final session = Session.instance;
     _mobileCtrl = TextEditingController(
-      text: _draft.mobile.isNotEmpty ? _draft.mobile : _tenDigits(session.phone),
+      text: _draft.mobile.isNotEmpty
+          ? _draft.mobile
+          : _tenDigits(session.phone),
     );
     _emailCtrl = TextEditingController(
       text: _draft.email.isNotEmpty ? _draft.email : session.email,
@@ -55,18 +62,27 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   /// Passenger 1 prefilled from the signed-in profile.
   Passenger _me() {
     final u = Session.instance.user ?? const {};
-    final name = Session.instance.isLoggedIn ? Session.instance.displayName : '';
+    final name = Session.instance.isLoggedIn
+        ? Session.instance.displayName
+        : '';
     final dob = DateTime.tryParse('${u['dateOfBirth'] ?? ''}');
     var age = 0;
     if (dob != null) {
       final now = DateTime.now();
       age = now.year - dob.year;
-      if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) age--;
+      if (now.month < dob.month ||
+          (now.month == dob.month && now.day < dob.day)) {
+        age--;
+      }
     }
     return Passenger(
       name: name == 'Traveller' ? '' : name,
       age: age.clamp(0, 120),
-      gender: u['gender'] == 'female' ? 'Female' : 'Male',
+      gender: switch (u['gender']) {
+        'female' => 'Female',
+        'other' => 'Other',
+        _ => 'Male',
+      },
     );
   }
 
@@ -108,6 +124,101 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     return null;
   }
 
+  Future<void> _loadSaved() async {
+    if (!Session.instance.isLoggedIn) return;
+    try {
+      final list = await AccountApi.instance.passengers();
+      if (mounted) setState(() => _saved = list);
+    } catch (_) {
+      // Picker just stays hidden.
+    }
+  }
+
+  /// Fills passenger [i] from a saved traveller.
+  Future<void> _pickSaved(int i) async {
+    final used = {
+      for (var k = 0; k < _nameCtrls.length; k++)
+        if (k != i) _nameCtrls[k].text.trim().toLowerCase(),
+    };
+    final p = await showModalBottomSheet<SavedPassenger>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.7,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Saved Travellers',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: _saved.map((s) {
+                    final taken = used.contains(s.name.toLowerCase());
+                    return ListTile(
+                      enabled: !taken,
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.tint,
+                        child: Icon(
+                          s.gender == 'female' ? Icons.face_3 : Icons.person,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      title: Text(
+                        s.isSelf ? '${s.name} (Me)' : s.name,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        taken
+                            ? 'Already added'
+                            : '${s.genderLabel} • ${s.age} years',
+                      ),
+                      onTap: () => Navigator.pop(ctx, s),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (p == null) return;
+    setState(() {
+      _nameCtrls[i].text = p.name;
+      _ageCtrls[i].text = '${p.age}';
+      _genders[i] = p.genderLabel;
+    });
+  }
+
+  /// New names typed here are added to Saved Passengers (up to the limit).
+  void _rememberNew() {
+    if (!_saveNew || !Session.instance.isLoggedIn) return;
+    final known = {for (final s in _saved) s.name.trim().toLowerCase()};
+    var room = AccountApi.passengerLimit - _saved.length;
+    for (final p in _draft.passengers) {
+      final key = p.name.trim().toLowerCase();
+      if (room <= 0 || known.contains(key)) continue;
+      known.add(key);
+      room--;
+      AccountApi.instance
+          .savePassenger(name: p.name, age: p.age, gender: p.gender)
+          .then<void>((s) => _saved = [..._saved, s], onError: (_) {});
+    }
+  }
+
   void _saveAndContinue() {
     if (_draft.seats.isEmpty) {
       Navigator.pushNamed(context, '/seats');
@@ -128,14 +239,25 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
     _draft.mobile = _tenDigits(_mobileCtrl.text);
     _draft.email = _emailCtrl.text.trim();
     _draft.whatsappUpdates = _whatsapp;
+    _rememberNew();
     Navigator.pushNamed(context, '/summary');
   }
 
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
-    final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
+    final bStop =
+        _draft.boardingPoint ??
+        DummyData.boardingPoints[_draft.boardingIndex.clamp(
+          0,
+          DummyData.boardingPoints.length - 1,
+        )];
+    final dStop =
+        _draft.droppingPoint ??
+        DummyData.droppingPoints[_draft.droppingIndex.clamp(
+          0,
+          DummyData.droppingPoints.length - 1,
+        )];
 
     return HeaderScaffold(
       title: 'Passenger Details',
@@ -153,11 +275,14 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
               children: [
                 Icon(Icons.info_outline, size: 17, color: AppColors.primary),
                 SizedBox(width: 4),
-                Text('Fare Details',
-                    style: TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13)),
+                Text(
+                  'Fare Details',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
               ],
             ),
           ),
@@ -175,22 +300,25 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
               const Divider(height: 22),
               InfoStrip([
                 InfoItem(
-                    icon: Icons.event_seat_outlined,
-                    label: 'Seats',
-                    value: _draft.seats.join(', ')),
+                  icon: Icons.event_seat_outlined,
+                  label: 'Seats',
+                  value: _draft.seats.join(', '),
+                ),
                 InfoItem(
-                    icon: Icons.location_on_outlined,
-                    label: 'Boarding',
-                    value: bStop.name,
-                    extra: bStop.time,
-                    valueSize: 13.5),
+                  icon: Icons.location_on_outlined,
+                  label: 'Boarding',
+                  value: bStop.name,
+                  extra: bStop.time,
+                  valueSize: 13.5,
+                ),
                 InfoItem(
-                    icon: Icons.location_on,
-                    iconColor: AppColors.red,
-                    label: 'Dropping',
-                    value: dStop.name,
-                    extra: dStop.time,
-                    valueSize: 13.5),
+                  icon: Icons.location_on,
+                  iconColor: AppColors.red,
+                  label: 'Dropping',
+                  value: dStop.name,
+                  extra: dStop.time,
+                  valueSize: 13.5,
+                ),
               ]),
             ],
           ),
@@ -207,16 +335,55 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.person_outline,
-                            size: 18, color: AppColors.primary),
+                        const Icon(
+                          Icons.person_outline,
+                          size: 18,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 6),
-                        Text(
+                        Expanded(
+                          child: Text(
                             i < _draft.seats.length
                                 ? 'Passenger ${i + 1} • Seat ${_draft.seats[i]}'
                                 : 'Passenger ${i + 1}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                                fontWeight: FontWeight.w800, fontSize: 15)),
-                        const Spacer(),
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ),
+                        if (_saved.isNotEmpty)
+                          InkWell(
+                            onTap: () => _pickSaved(i),
+                            borderRadius: BorderRadius.circular(8),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.bookmark_outline,
+                                    size: 16,
+                                    color: AppColors.primary,
+                                  ),
+                                  SizedBox(width: 2),
+                                  Text(
+                                    'Saved',
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         if (i == 0) const Pill('Primary'),
                       ],
                     ),
@@ -228,8 +395,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Full Name *',
-                                  style: TextStyle(fontSize: 12)),
+                              const Text(
+                                'Full Name *',
+                                style: TextStyle(fontSize: 12),
+                              ),
                               const SizedBox(height: 4),
                               TextField(
                                 controller: _nameCtrls[i],
@@ -244,8 +413,10 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Age *',
-                                  style: TextStyle(fontSize: 12)),
+                              const Text(
+                                'Age *',
+                                style: TextStyle(fontSize: 12),
+                              ),
                               const SizedBox(height: 4),
                               TextField(
                                 controller: _ageCtrls[i],
@@ -264,6 +435,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                         _genderBtn(i, 'Male', Icons.male),
                         const SizedBox(width: 8),
                         _genderBtn(i, 'Female', Icons.female),
+                        const SizedBox(width: 8),
+                        _genderBtn(i, 'Other', Icons.person_outline),
                       ],
                     ),
                   ],
@@ -286,14 +459,17 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                 decoration: const InputDecoration(prefixText: '🇮🇳 +91  '),
               ),
               const SizedBox(height: 10),
-              const Text('Email (for booking confirmation)',
-                  style: TextStyle(fontSize: 12)),
+              const Text(
+                'Email (for booking confirmation)',
+                style: TextStyle(fontSize: 12),
+              ),
               const SizedBox(height: 4),
               TextField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
                 decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.email_outlined, size: 19)),
+                  prefixIcon: Icon(Icons.email_outlined, size: 19),
+                ),
               ),
             ],
           ),
@@ -308,16 +484,30 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
                 onChanged: (v) => setState(() => _whatsapp = v!),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('Send booking details on WhatsApp',
-                    style: TextStyle(fontSize: 14)),
+                title: const Text(
+                  'Send booking details on WhatsApp',
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
               CheckboxListTile(
                 value: _gst,
                 onChanged: (v) => setState(() => _gst = v!),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('I need GST invoice (Business travel)',
-                    style: TextStyle(fontSize: 14)),
+                title: const Text(
+                  'I need GST invoice (Business travel)',
+                  style: TextStyle(fontSize: 14),
+                ),
+              ),
+              CheckboxListTile(
+                value: _saveNew,
+                onChanged: (v) => setState(() => _saveNew = v!),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text(
+                  'Save passengers for future bookings',
+                  style: TextStyle(fontSize: 14),
+                ),
               ),
             ],
           ),
@@ -345,14 +535,19 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon,
-                  size: 18,
-                  color: active ? AppColors.primary : AppColors.textGrey),
+              Icon(
+                icon,
+                size: 18,
+                color: active ? AppColors.primary : AppColors.textGrey,
+              ),
               const SizedBox(width: 4),
-              Text(label,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: active ? AppColors.primary : AppColors.textDark)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: active ? AppColors.primary : AppColors.textDark,
+                ),
+              ),
             ],
           ),
         ),
