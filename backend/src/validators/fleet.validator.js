@@ -57,6 +57,28 @@ const scheduleRules = {
   status: r.optional(r.oneOf('Status', C.SCHEDULE_STATUS)),
 };
 
+const staffBase = {
+  name: r.text('Name', 80, { min: 2 }),
+  phone: r.text('Phone', 20, { pattern: r.PHONE_RE, msg: 'Enter a valid phone number.' }),
+  email: r.optional(r.text('Email', 254, { min: 0, pattern: r.EMAIL_RE, msg: 'Enter a valid email.' })),
+  operator: r.objectId('Operator'),
+  bus: r.optional(r.rule((v) => (v === null || (typeof v === 'string' && /^[a-f0-9]{24}$/i.test(v)) ? null : 'Bus is invalid.'))),
+  experienceYears: r.optional(r.number('Experience (years)', 0, 50, { integer: true })),
+  address: r.optional(r.text('Address', 300, { min: 0 })),
+  emergencyContact: r.optional(r.text('Emergency contact', 100, { min: 0 })),
+  notes: r.optional(r.text('Notes', 500, { min: 0 })),
+  status: r.optional(r.oneOf('Status', C.STAFF_STATUS)),
+};
+const driverRules = {
+  ...staffBase,
+  licenseNo: r.text('Licence number', 20, { min: 6, pattern: /^[A-Za-z0-9 -]+$/, msg: 'Licence number may only use letters, digits, spaces and -.' }),
+  licenseExpiry: r.isoDate('Licence expiry'),
+};
+const conductorRules = {
+  ...staffBase,
+  badgeNo: r.optional(r.text('Badge number', 20, { min: 0, pattern: /^[A-Za-z0-9 -]*$/, msg: 'Badge number may only use letters, digits, spaces and -.' })),
+};
+
 const both = (rules) => ({ create: r.schema(rules), update: r.schema(rules, { partial: true }) });
 
 module.exports = {
@@ -64,4 +86,6 @@ module.exports = {
   bus: both(busRules),
   route: both(routeRules),
   schedule: both(scheduleRules),
+  driver: both(driverRules),
+  conductor: both(conductorRules),
 };

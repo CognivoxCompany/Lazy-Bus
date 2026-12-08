@@ -18,6 +18,7 @@ const dashboardCtrl = require('../controllers/admin/dashboard.controller');
 const authCtrl = require('../controllers/admin/auth.controller');
 const profileCtrl = require('../controllers/admin/profile.controller');
 const usersCtrl = require('../controllers/admin/users.controller');
+const staff = require('../services/staff.service');
 const uv = require('../validators/users.validator');
 
 const router = express.Router();
@@ -59,6 +60,8 @@ mount('operators', fleet.operators, 'Operator', fv.operator);
 mount('buses', fleet.buses, 'Bus', fv.bus);
 mount('routes', fleet.routes, 'Route', fv.route);
 mount('schedules', fleet.schedules, 'Schedule', fv.schedule);
+mount('drivers', staff.drivers, 'Driver', fv.driver);
+mount('conductors', staff.conductors, 'Conductor', fv.conductor);
 router.get('/schedules/:id/seats', bookingCtrl.seatMap);
 
 // Bookings

@@ -43,3 +43,5 @@ export const usersApi = {
   get: (id) => apiRequest(`/admin/users/${id}`),
   setStatus: (id, status) => apiRequest(`/admin/users/${id}/status`, { method: 'PATCH', body: { status } }),
 };
+export const driversApi = crud('drivers');
+export const conductorsApi = crud('conductors');

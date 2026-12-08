@@ -3,6 +3,7 @@ const Bus = require('../models/Bus');
 const Route = require('../models/Route');
 const Schedule = require('../models/Schedule');
 const Booking = require('../models/Booking');
+const Staff = require('../models/Staff');
 const ApiError = require('../utils/ApiError');
 const { makeCrud } = require('./crud.service');
 const { enumFilter, escapeRegex, searchFilter } = require('../utils/query');
@@ -67,6 +68,9 @@ const operators = makeCrud({
     if (await Bus.exists({ operator: op._id })) {
       throw ApiError.conflict('This operator still has buses. Remove or reassign them first, or mark the operator suspended.');
     }
+    if (await Staff.exists({ operator: op._id })) {
+      throw ApiError.conflict('This operator still has drivers or conductors. Remove them first, or mark the operator suspended.');
+    }
   },
 });
 
@@ -100,6 +104,7 @@ const buses = makeCrud({
     // Keep schedules' operator in sync when a bus moves to another operator.
     if (!bus.isNew && bus.isModified('operator')) {
       await Schedule.updateMany({ bus: bus._id }, { $set: { operator: bus.operator } });
+      await Staff.updateMany({ bus: bus._id, operator: { $ne: bus.operator } }, { $set: { bus: null } });
     }
   },
   async beforeDelete(bus) {
@@ -109,6 +114,7 @@ const buses = makeCrud({
     if (await Booking.exists({ bus: bus._id })) {
       throw ApiError.conflict('This bus has booking history and cannot be deleted. Mark it inactive instead.');
     }
+    await Staff.updateMany({ bus: bus._id }, { $set: { bus: null } }); // crew becomes unassigned
   },
 });
 

@@ -18,6 +18,7 @@ const Schedule = require('../src/models/Schedule');
 const Seat = require('../src/models/Seat');
 const Booking = require('../src/models/Booking');
 const Payment = require('../src/models/Payment');
+const Staff = require('../src/models/Staff');
 const { issueSession } = require('../src/services/auth.service');
 const { getSettingsDoc } = require('../src/services/settings.service');
 const { todayIST, addDays, weekdayOf } = require('../src/utils/time');
@@ -64,7 +65,7 @@ async function makeUser(tag, role) {
 
 async function main() {
   await connectDB(mongoose);
-  await Promise.all([Operator, Bus, Route, Schedule, Seat, Booking, Payment, User, Session].map((M) => M.syncIndexes()));
+  await Promise.all([Operator, Bus, Route, Schedule, Seat, Booking, Payment, Staff, User, Session].map((M) => M.syncIndexes()));
   const server = app.listen(0);
   BASE = `http://127.0.0.1:${server.address().port}/api`;
   console.log(`Running fleet + booking + dashboard E2E (run ${RUN}) against ${BASE}\n`);
@@ -461,6 +462,60 @@ async function main() {
   });
 
   // ---------- Dashboard ----------
+  // ---------- Drivers / conductors ----------
+  let driver;
+  await test('Create driver: licence normalised, bus assigned, weekly departures', async () => {
+    const r = await call('POST', '/admin/drivers', { token: T, body: {
+      name: 'Ramesh Yadav', phone: `+91 9${RUN.length}${String(Date.now()).slice(-8)}`, operator: op._id, bus: bus._id,
+      licenseNo: `up16 2019-${RUN.slice(-6)}`, licenseExpiry: addDays(todayIST(), 10), experienceYears: 8,
+    } });
+    expectStatus(r, 201);
+    driver = r.body.data.item;
+    expect(driver.kind === 'driver' && driver.licenseNo === `UP162019${RUN.slice(-6)}`, `licence ${driver.licenseNo}`);
+    expect(driver.bus.regNo === bus.regNo && driver.licenseState === 'expiring', `bus/licence ${driver.licenseState}`);
+    const active = await Schedule.find({ bus: bus._id, status: 'active' }).lean();
+    const perWeek = active.reduce((a, s) => a + s.days.length, 0);
+    expect(driver.stats.departuresPerWeek === perWeek, `perWeek ${driver.stats.departuresPerWeek} != ${perWeek}`);
+    return `${driver.licenseNo}, ${perWeek} departures/week, licence ${driver.licenseState}`;
+  });
+  await test('Driver rules: duplicate phone / missing licence / bus of another operator', async () => {
+    const dup = await call('POST', '/admin/drivers', { token: T, body: { name: 'Dup', phone: driver.phone, operator: op._id, licenseNo: `DL${RUN}X1`, licenseExpiry: '2030-01-01' } });
+    const noLic = await call('POST', '/admin/drivers', { token: T, body: { name: 'No Licence', phone: '+91 9000000001', operator: op._id } });
+    const op2 = await call('POST', '/admin/operators', { token: T, body: { name: `Other Travels ${RUN}` } });
+    expectStatus(op2, 201); ids.operators.push(op2.body.data.item._id);
+    const wrong = await call('POST', '/admin/drivers', { token: T, body: { name: 'Wrong Bus', phone: '+91 9000000002', operator: op2.body.data.item._id, bus: bus._id, licenseNo: `DL${RUN}X2`, licenseExpiry: '2030-01-01' } });
+    expect(dup.status === 409 && noLic.status === 400 && wrong.status === 400, `got ${dup.status}/${noLic.status}/${wrong.status}`);
+    return [dup, noLic, wrong].map((x) => x.body.message).join(' | ');
+  });
+  await test('Conductor: same phone as a driver allowed, lists are separate', async () => {
+    const c = await call('POST', '/admin/conductors', { token: T, body: { name: 'Suresh Kumar', phone: driver.phone, operator: op._id, bus: bus._id, badgeNo: `bdg ${RUN.slice(-5)}` } });
+    expectStatus(c, 201);
+    expect(c.body.data.item.kind === 'conductor' && c.body.data.item.badgeNo === `BDG${RUN.slice(-5)}`, 'badge');
+    const cl = await call('GET', `/admin/conductors?operator=${op._id}`, { token: T });
+    const dl = await call('GET', `/admin/drivers?operator=${op._id}`, { token: T });
+    expect(cl.body.data.items.every((x) => x.kind === 'conductor') && dl.body.data.items.every((x) => x.kind === 'driver'), 'kinds mixed');
+    expect(cl.body.data.summary.licenseExpiring === undefined, 'conductor summary has licence fields');
+    const lic = await call('POST', '/admin/conductors', { token: T, body: { name: 'Extra Hand', phone: '+91 9000000003', operator: op._id, licenseNo: 'ABC123' } });
+    expect(lic.status === 201 && !lic.body.data.item.licenseNo, `licence field leaked: ${lic.status} ${JSON.stringify(lic.body).slice(0, 200)}`);
+    await call('DELETE', `/admin/conductors/${lic.body.data.item._id}`, { token: T });
+    return `conductor ${c.body.data.item.badgeNo}`;
+  });
+  await test('Driver filters + summary; inactive driver is unassigned; delete', async () => {
+    const exp = await call('GET', `/admin/drivers?license=expiring&search=${encodeURIComponent('Ramesh')}`, { token: T });
+    expectStatus(exp, 200);
+    expect(exp.body.data.items.some((x) => x._id === driver._id), 'expiring filter missed');
+    const s = exp.body.data.summary;
+    expect(s.licenseExpiring >= 1 && typeof s.unassigned === 'number', `summary ${JSON.stringify(s)}`);
+    const bad = await call('GET', '/admin/drivers?license=soon', { token: T });
+    expectStatus(bad, 400);
+    const off = await call('PATCH', `/admin/drivers/${driver._id}`, { token: T, body: { status: 'inactive' } });
+    expectStatus(off, 200);
+    expect(off.body.data.item.bus === null, 'inactive driver still on bus');
+    const del = await call('DELETE', `/admin/drivers/${driver._id}`, { token: T });
+    expectStatus(del, 200);
+    return `summary ${JSON.stringify(s)}`;
+  });
+
   await test('Dashboard reflects the new data', async () => {
     const r = await call('GET', '/admin/dashboard?range=week', { token: T });
     expectStatus(r, 200);
@@ -515,6 +570,7 @@ async function cleanup() {
   await Booking.deleteMany({ $or: [{ _id: { $in: bookingIds } }, { schedule: { $in: ids.schedules } }] });
   await Schedule.deleteMany({ _id: { $in: ids.schedules } });
   await Route.deleteMany({ _id: { $in: ids.routes } });
+  await Staff.deleteMany({ operator: { $in: ids.operators } });
   await Bus.deleteMany({ _id: { $in: ids.buses } });
   await Operator.deleteMany({ $or: [{ _id: { $in: ids.operators } }, { name: new RegExp(RUN) }] });
   await Session.deleteMany({ user: { $in: userIds } });
