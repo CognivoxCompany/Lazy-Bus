@@ -70,7 +70,7 @@ function card(t) {
     scheduleId: t.scheduleId,
     travelDate: t.travelDate,
     operator: t.operator,
-    bus: { _id: t.bus._id, name: t.bus.name, type: t.bus.type, amenities: t.bus.amenities },
+    bus: { _id: t.bus._id, name: t.bus.name, type: t.bus.type, amenities: t.bus.amenities, imageUrl: t.bus.imageUrl || '' },
     route: t.route,
     departureTime: t.departureTime,
     arrivalTime: t.arrivalTime,

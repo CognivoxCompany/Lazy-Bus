@@ -29,6 +29,7 @@ const protect = asyncHandler(async (req, res, next) => {
   const user = await User.findById(payload.sub);
   if (!user) throw ApiError.unauthorized('User no longer exists.');
   if (user.status === USER_STATUS.BLOCKED) throw ApiError.forbidden('Your account has been blocked. Please contact support.');
+  if (user.status === USER_STATUS.DELETED) throw ApiError.unauthorized('This account has been deleted.');
 
   req.user = user;
   req.auth = { sessionId: session._id, provider: session.provider };

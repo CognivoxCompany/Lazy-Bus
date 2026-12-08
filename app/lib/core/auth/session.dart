@@ -65,6 +65,13 @@ class Session extends ChangeNotifier {
     await _clear();
   }
 
+  /// Closes the account for good (server keeps only anonymous trip records).
+  /// Throws [ApiException] with a message to show, e.g. when a trip is upcoming.
+  Future<void> deleteAccount() async {
+    await _api.post('/customer/account/delete', {'confirm': 'DELETE'});
+    await _clear();
+  }
+
   Future<void> _clear() async {
     _api.token = null;
     user = null;

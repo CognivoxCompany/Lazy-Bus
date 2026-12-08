@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/catalog_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -16,10 +19,66 @@ class BoardingPointScreen extends StatefulWidget {
 
 class _BoardingPointScreenState extends State<BoardingPointScreen> {
   final _draft = BookingDraft.instance;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _ensurePoints();
+  }
+
+  /// Opened straight from "Select Seats": the trip's stops aren't loaded yet.
+  Future<void> _ensurePoints() async {
+    final bus = _draft.bus;
+    if (bus == null || bus.scheduleId.isEmpty || bus.hasPoints) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await CatalogApi.instance.tripDetails(
+        bus.scheduleId,
+        bus.travelDate,
+      );
+      _draft.selectBus(d.bus);
+    } catch (e) {
+      _error = e is ApiException ? e.message : 'Could not load the stops.';
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  bool get _live => _draft.bus?.hasPoints ?? false;
+  List<StopPoint> get _boarding =>
+      _live ? _draft.bus!.boardingPoints : DummyData.boardingPoints;
+  List<StopPoint> get _dropping =>
+      _live ? _draft.bus!.droppingPoints : DummyData.droppingPoints;
+
+  /// Dropping points after the chosen boarding point (indexes into [_dropping]).
+  List<int> get _droppingChoices {
+    final all = _dropping;
+    if (!_live) return List.generate(all.length, (i) => i);
+    final from = _draft.boardingPoint!.sortKey;
+    return [
+      for (var i = 0; i < all.length; i++)
+        if (all[i].sortKey > from) i,
+    ];
+  }
+
+  void _pickBoarding(int i) {
+    setState(() {
+      _draft.boardingIndex = i;
+      final choices = _droppingChoices;
+      if (choices.isNotEmpty && !choices.contains(_draft.droppingIndex)) {
+        _draft.droppingIndex = choices.last;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
+    final dropChoices = _droppingChoices;
     final seatsText = _draft.seats.join(', ');
     final fare = bus.price * _draft.seats.length + BookingDraft.convenienceFee;
 
@@ -30,11 +89,18 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
       bottomBar: Container(
         color: Colors.white,
         padding: EdgeInsets.fromLTRB(
-            16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
+          16,
+          10,
+          16,
+          12 + MediaQuery.of(context).padding.bottom,
+        ),
         child: GradientButton(
           label: 'Continue to Passenger Details',
           trailingIcon: Icons.arrow_forward,
-          onTap: () => Navigator.pushNamed(context, '/passenger-details'),
+          onTap: () {
+            if (_loading || _error != null) return;
+            Navigator.pushNamed(context, '/passenger-details');
+          },
         ),
       ),
       children: [
@@ -47,19 +113,22 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
               const Divider(height: 22),
               InfoStrip([
                 InfoItem(
-                    icon: Icons.event_seat_outlined,
-                    label: 'Seats',
-                    value: seatsText),
+                  icon: Icons.event_seat_outlined,
+                  label: 'Seats',
+                  value: seatsText,
+                ),
                 InfoItem(
-                    icon: Icons.people_outline,
-                    label: 'Passengers',
-                    value: '${_draft.seats.length} Adults'),
+                  icon: Icons.people_outline,
+                  label: 'Passengers',
+                  value: '${_draft.seats.length} Adults',
+                ),
                 InfoItem(
-                    icon: Icons.confirmation_number_outlined,
-                    label: 'Total Fare',
-                    value: rupee(fare),
-                    valueColor: AppColors.orange,
-                    valueSize: 18),
+                  icon: Icons.confirmation_number_outlined,
+                  label: 'Total Fare',
+                  value: rupee(fare),
+                  valueColor: AppColors.orange,
+                  valueSize: 18,
+                ),
               ]),
             ],
           ),
@@ -74,18 +143,44 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
-                child: Text('Where will you board the bus?',
-                    style: TextStyle(fontSize: 13, color: AppColors.textGrey)),
+                child: Text(
+                  'Where will you board the bus?',
+                  style: TextStyle(fontSize: 13, color: AppColors.textGrey),
+                ),
               ),
-              ...List.generate(DummyData.boardingPoints.length, (i) {
-                final p = DummyData.boardingPoints[i];
-                final sel = _draft.boardingIndex == i;
-                return _stopTile(
-                  p: p,
-                  selected: sel,
-                  onTap: () => setState(() => _draft.boardingIndex = i),
-                );
-              }),
+              if (_loading)
+                const Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: AppColors.red),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _ensurePoints,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...List.generate(_boarding.length, (i) {
+                  final p = _boarding[i];
+                  final sel = _draft.boardingIndex == i;
+                  return _stopTile(
+                    p: p,
+                    selected: sel,
+                    onTap: () => _pickBoarding(i),
+                  );
+                }),
             ],
           ),
         ),
@@ -99,18 +194,21 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
             children: [
               const Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
-                child: Text('Where will you get down from the bus?',
-                    style: TextStyle(fontSize: 13, color: AppColors.textGrey)),
+                child: Text(
+                  'Where will you get down from the bus?',
+                  style: TextStyle(fontSize: 13, color: AppColors.textGrey),
+                ),
               ),
-              ...List.generate(DummyData.droppingPoints.length, (i) {
-                final p = DummyData.droppingPoints[i];
-                final sel = _draft.droppingIndex == i;
-                return _stopTile(
-                  p: p,
-                  selected: sel,
-                  onTap: () => setState(() => _draft.droppingIndex = i),
-                );
-              }),
+              if (!_loading && _error == null)
+                ...dropChoices.map((i) {
+                  final p = _dropping[i];
+                  final sel = _draft.droppingIndex == i;
+                  return _stopTile(
+                    p: p,
+                    selected: sel,
+                    onTap: () => setState(() => _draft.droppingIndex = i),
+                  );
+                }),
             ],
           ),
         ),
@@ -141,18 +239,43 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 15)),
-                  Text(p.address,
-                      style: const TextStyle(
-                          fontSize: 12.5, color: AppColors.textGrey)),
+                  Text(
+                    p.name,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                    ),
+                  ),
+                  Text(
+                    p.address,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
                 ],
               ),
             ),
-            Text(p.time,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w800, fontSize: 14)),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  p.time,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
+                ),
+                if (p.dayOffset > 0)
+                  Text(
+                    '+${p.dayOffset} Day',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.orange,
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),

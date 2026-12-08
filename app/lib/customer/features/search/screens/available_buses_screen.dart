@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/catalog_api.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
@@ -18,15 +20,85 @@ class AvailableBusesScreen extends StatefulWidget {
 class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
   final _draft = BookingDraft.instance;
   BusFilterOptions _filter = const BusFilterOptions();
+  List<Bus>? _buses;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _buses = null;
+      _error = null;
+    });
+    try {
+      final res = await CatalogApi.instance.searchTrips(
+        _draft.from,
+        _draft.to,
+        _draft.date,
+      );
+      if (mounted) setState(() => _buses = res.buses);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = e is ApiException
+              ? e.message
+              : 'Could not load buses. Please try again.',
+        );
+      }
+    }
+  }
+
+  // Filter-sheet names -> amenity names the buses carry.
+  static const _amenityNames = {
+    'Charging': 'Charging Port',
+    'Live Tracking': 'GPS',
+    'TV': 'TV / Entertainment',
+  };
+
+  static int _minutes(String time12) {
+    final m = RegExp(r'^(\d{1,2}):(\d{2}) (AM|PM)$').firstMatch(time12);
+    if (m == null) return 0;
+    final h = int.parse(m.group(1)!) % 12 + (m.group(3) == 'PM' ? 12 : 0);
+    return h * 60 + int.parse(m.group(2)!);
+  }
+
+  bool _inSlot(Bus b) {
+    if (_filter.depSlots.isEmpty) return true;
+    final h = _minutes(b.depTime) ~/ 60;
+    return _filter.depSlots.any(
+      (slot) => switch (slot) {
+        'Before 6 AM' => h < 6,
+        '6 AM - 12 PM' => h >= 6 && h < 12,
+        '12 PM - 6 PM' => h >= 12 && h < 18,
+        _ => h >= 18,
+      },
+    );
+  }
 
   List<Bus> get _filteredBuses {
-    var list = DummyData.buses.where((b) {
+    var list = (_buses ?? const <Bus>[]).where((b) {
       if (_filter.acOnly && !b.isAc) return false;
       if (_filter.nonAcOnly && b.isAc) return false;
       if (_filter.sleeperOnly && !b.isSleeper) return false;
-      if (b.price < _filter.minPrice || b.price > _filter.maxPrice) return false;
-      if (b.rating < _filter.minRating) return false;
-      return true;
+      if (_filter.seaterOnly && b.isSleeper) return false;
+      // The slider's top end (₹2000) means "and above".
+      if (_filter.minPrice > 300 && b.price < _filter.minPrice) return false;
+      if (_filter.maxPrice < BusFilterOptions.priceCap &&
+          b.price > _filter.maxPrice) {
+        return false;
+      }
+      if (_filter.minRating > 0 &&
+          (!b.hasRating || b.rating < _filter.minRating)) {
+        return false;
+      }
+      for (final a in _filter.amenities) {
+        if (!b.amenities.contains(_amenityNames[a] ?? a)) return false;
+      }
+      return _inSlot(b);
     }).toList();
 
     switch (_filter.sortBy) {
@@ -36,11 +108,33 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
       case 'Price: High to Low':
         list.sort((a, b) => b.price.compareTo(a.price));
         break;
+      case 'Departure: Early':
+        list.sort((a, b) => _minutes(a.depTime).compareTo(_minutes(b.depTime)));
+        break;
       case 'Ratings: High to Low':
         list.sort((a, b) => b.rating.compareTo(a.rating));
         break;
     }
     return list;
+  }
+
+  String _fmtDate(DateTime d) {
+    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
   }
 
   Future<void> _openFilterSheet() async {
@@ -54,7 +148,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
   }
 
   void _openBus(Bus bus, String route) {
-    _draft.bus = bus;
+    _draft.selectBus(bus);
     Navigator.pushNamed(context, route);
   }
 
@@ -73,7 +167,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Sat, 06 Dec 2025   |   ${_draft.passengerCount} Passenger${_draft.passengerCount > 1 ? 's' : ''}',
+                '${_fmtDate(_draft.date)}   |   ${_draft.passengerCount} Passenger${_draft.passengerCount > 1 ? 's' : ''}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
@@ -88,11 +182,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _chip(
-                'Sort ↑↓',
-                false,
-                onTap: _openFilterSheet,
-              ),
+              _chip('Sort ↑↓', false, onTap: _openFilterSheet),
               _chip(
                 'Filters',
                 _filter.hasActive,
@@ -104,22 +194,33 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                 'AC',
                 _filter.acOnly,
                 icon: Icons.ac_unit,
-                onTap: () => setState(() => _filter = _filter.copyWith(
-                    acOnly: !_filter.acOnly, nonAcOnly: false)),
+                onTap: () => setState(
+                  () => _filter = _filter.copyWith(
+                    acOnly: !_filter.acOnly,
+                    nonAcOnly: false,
+                  ),
+                ),
               ),
               _chip(
                 'Non-AC',
                 _filter.nonAcOnly,
                 icon: Icons.air,
-                onTap: () => setState(() => _filter = _filter.copyWith(
-                    nonAcOnly: !_filter.nonAcOnly, acOnly: false)),
+                onTap: () => setState(
+                  () => _filter = _filter.copyWith(
+                    nonAcOnly: !_filter.nonAcOnly,
+                    acOnly: false,
+                  ),
+                ),
               ),
               _chip(
                 'Sleeper',
                 _filter.sleeperOnly,
                 icon: Icons.bed_outlined,
-                onTap: () => setState(() => _filter =
-                    _filter.copyWith(sleeperOnly: !_filter.sleeperOnly)),
+                onTap: () => setState(
+                  () => _filter = _filter.copyWith(
+                    sleeperOnly: !_filter.sleeperOnly,
+                  ),
+                ),
               ),
             ],
           ),
@@ -128,11 +229,17 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
         Row(
           children: [
             Expanded(
-              child: Text('${buses.length} Buses Found',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 16, fontWeight: FontWeight.w800)),
+              child: Text(
+                _buses == null
+                    ? (_error == null ? 'Searching buses…' : 'Search failed')
+                    : '${buses.length} Bus${buses.length == 1 ? '' : 'es'} Found',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
             const SizedBox(width: 8),
             GestureDetector(
@@ -140,9 +247,13 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(_filter.sortBy,
-                      style: const TextStyle(
-                          fontSize: 13.5, fontWeight: FontWeight.w600)),
+                  Text(
+                    _filter.sortBy,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const Icon(Icons.keyboard_arrow_down, size: 20),
                 ],
               ),
@@ -150,17 +261,36 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        if (buses.isEmpty)
+        if (_buses == null && _error == null)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_error != null)
+          _message(Icons.wifi_off_rounded, _error!, 'Try Again', _load)
+        else if (_buses!.isEmpty)
+          _message(
+            Icons.directions_bus_outlined,
+            'No buses from ${_draft.from} to ${_draft.to} on ${_fmtDate(_draft.date)}',
+            'Change Date',
+            () => Navigator.pop(context),
+            sub: 'Try another date or route.',
+          )
+        else if (buses.isEmpty)
           AppCard(
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Icon(Icons.directions_bus_outlined,
-                    size: 48, color: AppColors.textGrey),
+                const Icon(
+                  Icons.directions_bus_outlined,
+                  size: 48,
+                  color: AppColors.textGrey,
+                ),
                 const SizedBox(height: 8),
-                const Text('No buses match these filters',
-                    style:
-                        TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text(
+                  'No buses match these filters',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(height: 10),
                 OutlineBtn(
                   label: 'Clear Filters',
@@ -176,8 +306,46 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
     );
   }
 
-  Widget _chip(String label, bool active,
-      {IconData? icon, bool dot = false, required VoidCallback onTap}) {
+  Widget _message(
+    IconData icon,
+    String title,
+    String action,
+    VoidCallback onTap, {
+    String? sub,
+  }) {
+    return AppCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        children: [
+          Icon(icon, size: 48, color: AppColors.textGrey),
+          const SizedBox(height: 8),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          if (sub != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              sub,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+            ),
+          ],
+          const SizedBox(height: 10),
+          OutlineBtn(label: action, onTap: onTap),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(
+    String label,
+    bool active, {
+    IconData? icon,
+    bool dot = false,
+    required VoidCallback onTap,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: InkWell(
@@ -189,7 +357,8 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             color: active ? AppColors.tint : Colors.white,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-                color: active ? AppColors.primary : AppColors.border),
+              color: active ? AppColors.primary : AppColors.border,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -198,16 +367,22 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                 Icon(icon, size: 16, color: AppColors.primary),
                 const SizedBox(width: 5),
               ],
-              Text(label,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 13)),
+              Text(
+                label,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
               if (dot) ...[
                 const SizedBox(width: 5),
                 Container(
                   width: 7,
                   height: 7,
                   decoration: const BoxDecoration(
-                      color: AppColors.orange, shape: BoxShape.circle),
+                    color: AppColors.orange,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ],
             ],
@@ -229,34 +404,28 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
               // Bus photo thumbnail
               Stack(
                 children: [
-                  Container(
-                    width: 96,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [b.color, b.color.withValues(alpha: 0.7)],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.directions_bus_filled_rounded,
-                        color: Colors.white, size: 40),
-                  ),
+                  BusPhoto(bus: b, width: 96, height: 62),
                   if (b.popular)
                     Positioned(
                       left: 4,
                       top: 4,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.orange,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text('Popular',
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800)),
+                        child: const Text(
+                          'Popular',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
                     ),
                 ],
@@ -269,44 +438,67 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(b.operator,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                  fontSize: 16.5, fontWeight: FontWeight.w800)),
+                          child: Text(
+                            b.operator,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 16.5,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                        RatingChip(rating: b.rating, count: b.ratingCount),
+                        b.hasRating
+                            ? RatingChip(rating: b.rating, count: b.ratingCount)
+                            : const NewBusChip(),
                       ],
                     ),
-                    Text(b.type,
-                        style: const TextStyle(
-                            fontSize: 12.5, color: AppColors.textGrey)),
+                    Text(
+                      b.busName.isEmpty ? b.type : '${b.type} • ${b.busName}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
                     const SizedBox(height: 6),
                     Wrap(
                       spacing: 5,
                       runSpacing: 4,
                       children: b.amenities
-                          .map((a) => Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(amenityIcon(a),
-                                        size: 12, color: AppColors.primaryDark),
-                                    const SizedBox(width: 3),
-                                    Text(a,
-                                        style: const TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w600)),
-                                  ],
-                                ),
-                              ))
+                          .take(4)
+                          .map(
+                            (a) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.background,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    amenityIcon(a),
+                                    size: 12,
+                                    color: AppColors.primaryDark,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    a,
+                                    style: const TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
                           .toList(),
                     ),
                   ],
@@ -324,12 +516,20 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(rupee(b.price),
-                        style: const TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w900)),
-                    const Text('per seat',
-                        style: TextStyle(
-                            fontSize: 11.5, color: AppColors.textGrey)),
+                    Text(
+                      rupee(b.price),
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const Text(
+                      'per seat',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.textGrey,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -338,8 +538,11 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(Icons.event_seat_outlined,
-                  color: AppColors.green, size: 18),
+              const Icon(
+                Icons.event_seat_outlined,
+                color: AppColors.green,
+                size: 18,
+              ),
               const SizedBox(width: 5),
               Expanded(
                 child: Wrap(
@@ -347,16 +550,21 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                   runSpacing: 4,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('${b.seatsLeft} Seats Available',
-                        style: const TextStyle(
-                            color: AppColors.green,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5)),
+                    Text(
+                      '${b.seatsLeft} Seats Available',
+                      style: const TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
+                    ),
                     if (b.fillingFast)
-                      const Pill('🔥 Filling Fast',
-                          color: AppColors.red,
-                          bg: AppColors.redLight,
-                          fontSize: 11),
+                      const Pill(
+                        '🔥 Filling Fast',
+                        color: AppColors.red,
+                        bg: AppColors.redLight,
+                        fontSize: 11,
+                      ),
                   ],
                 ),
               ),

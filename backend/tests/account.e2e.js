@@ -240,6 +240,32 @@ async function main() {
     return `A ${ownA.length}, B ${ownB.length}`;
   });
 
+  await test('Delete account: blocked with an upcoming trip', async () => {
+    // A's trip was cancelled above; make it a confirmed upcoming trip again for this check.
+    await Booking.updateOne({ _id: bookingId }, { $set: { status: 'confirmed' } });
+    const r = await a.post('/customer/account/delete', { confirm: 'DELETE' });
+    await Booking.updateOne({ _id: bookingId }, { $set: { status: 'cancelled' } });
+    expectStatus(r, 409);
+    expect(/upcoming trip/.test(r.body.message), r.body.message);
+    expect((await User.findById(A.user._id)).status === 'active', 'A untouched');
+    return r.body.message;
+  });
+
+  await test('Delete account: removes personal data and logs out everywhere', async () => {
+    expectStatus(await b.post('/customer/account/delete', {}), 400); // must type DELETE
+    await b.post('/customer/passengers', { name: 'Del Me', age: 30, gender: 'male' });
+    const r = await b.post('/customer/account/delete', { confirm: 'DELETE' });
+    expectStatus(r, 200);
+    const u = await User.findById(B.user._id).lean();
+    expect(u.status === 'deleted' && !u.email && !u.phone && !u.firebaseUid && u.firstName === 'Deleted', JSON.stringify(u));
+    expect(!(await SavedPassenger.exists({ user: B.user._id })), 'saved passengers removed');
+    expect(!(await Session.exists({ user: B.user._id, revokedAt: null })), 'all sessions revoked');
+    expectStatus(await b.get('/customer/profile'), 401);
+    // Admin cannot set a customer to 'deleted'.
+    expectStatus(await admin.patch(`/admin/users/${A.user._id}/status`, { status: 'deleted' }), 400);
+    return 'anonymised, sessions revoked';
+  });
+
   server.close();
 }
 

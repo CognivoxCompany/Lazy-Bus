@@ -1,5 +1,6 @@
 const Setting = require('../models/Setting');
 const ApiError = require('../utils/ApiError');
+const { razorpayConfigured } = require('../config/payment');
 const { EDITABLE_FIELDS } = require('../validators/settings.validator');
 
 const KEY = 'platform';
@@ -45,6 +46,7 @@ function toAdminJSON(doc) {
 function toPublicJSON(doc) {
   const out = {};
   PUBLIC_FIELDS.forEach((f) => { out[f] = doc[f]; });
+  out.razorpayConfigured = razorpayConfigured();
   return out;
 }
 

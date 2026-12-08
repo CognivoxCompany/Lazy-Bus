@@ -2,14 +2,22 @@ const express = require('express');
 const { protect } = require('../middlewares/auth.middleware');
 const { authorize } = require('../middlewares/role.middleware');
 const { validate } = require('../middlewares/validate.middleware');
+const { uploadProfilePhoto } = require('../middlewares/upload.middleware');
+const { authLimiter, otpSendLimiter, otpVerifyLimiter } = require('../middlewares/rateLimit.middleware');
+const { normalizeEmail } = require('../validators/auth.validator');
+const pv = require('../validators/profile.validator');
 const authCtrl = require('../controllers/customer/auth.controller');
-const profileCtrl = require('../controllers/admin/profile.controller');
+const profileCtrl = require('../controllers/customer/profile.controller');
 const busCtrl = require('../controllers/customer/bus.controller');
 const tv = require('../validators/trip.validator');
 const bookingCtrl = require('../controllers/customer/booking.controller');
 const accountCtrl = require('../controllers/customer/account.controller');
 const av = require('../validators/account.validator');
 const engageCtrl = require('../controllers/customer/engage.controller');
+const supportCtrl = require('../controllers/customer/support.controller');
+const referralCtrl = require('../controllers/customer/referral.controller');
+const couponCtrl = require('../controllers/customer/coupon.controller');
+const paymentCtrl = require('../controllers/customer/payment.controller');
 const ev = require('../validators/engage.validator');
 
 const router = express.Router();
@@ -17,10 +25,17 @@ const router = express.Router();
 router.use(protect, authorize('customer'));
 router.get('/dashboard-access', authCtrl.dashboardAccess);
 
-// Profile: header + stat tiles, Personal Information (name, mobile for bookings, gender, date of birth)
+// Profile: header + stat tiles, Personal Information (name, mobile for bookings, gender, date of birth), photo & verified email/phone
 router.get('/profile', profileCtrl.getProfile);
 router.get('/profile/summary', accountCtrl.summary);
 router.patch('/profile', validate(av.profileSchema), accountCtrl.updateProfile);
+router.post('/profile/photo', authLimiter, uploadProfilePhoto, profileCtrl.uploadPhoto);
+router.delete('/profile/photo', profileCtrl.removePhoto);
+router.post('/profile/email/send-otp', otpSendLimiter, validate(pv.emailChangeSendSchema), normalizeEmail, profileCtrl.sendEmailChangeOtp);
+router.post('/profile/email/verify', otpVerifyLimiter, validate(pv.emailChangeVerifySchema), normalizeEmail, profileCtrl.verifyEmailChange);
+router.post('/profile/phone', authLimiter, validate(pv.phoneChangeSchema), profileCtrl.changePhone);
+// Delete account (Play Store requirement): body { confirm: "DELETE" }
+router.post('/account/delete', authLimiter, accountCtrl.deleteAccount);
 
 // Settings: app preferences and notification switches
 router.get('/preferences', accountCtrl.getPreferences);
@@ -63,15 +78,21 @@ router.post('/bookings/:id/cancel', validate(tv.cancelSchema), bookingCtrl.cance
 router.get('/bookings/:id/rating', engageCtrl.getBookingRating);
 router.post('/bookings/:id/rating', validate(ev.rateSchema), engageCtrl.rateBooking);
 
+// Coupons & Payment History
+router.get('/coupons', couponCtrl.listOffers);
+router.post('/coupons/validate', couponCtrl.validateCoupon);
+router.get('/payments', paymentCtrl.listPayments);
+router.get('/payments/:id', paymentCtrl.getPayment);
+
 // Help & Support: Send Feedback, Raise Request (ticket with replies)
-router.post('/feedback', validate(ev.feedbackSchema), engageCtrl.sendFeedback);
-router.get('/support-requests', engageCtrl.listRequests);
-router.post('/support-requests', validate(ev.requestSchema), engageCtrl.createRequest);
-router.get('/support-requests/:id', engageCtrl.getRequest);
-router.post('/support-requests/:id/reply', validate(ev.replySchema), engageCtrl.replyRequest);
+router.post('/feedback', validate(ev.feedbackSchema), supportCtrl.sendFeedback);
+router.get('/support-requests', supportCtrl.listRequests);
+router.post('/support-requests', validate(ev.requestSchema), supportCtrl.createRequest);
+router.get('/support-requests/:id', supportCtrl.getRequest);
+router.post('/support-requests/:id/reply', validate(ev.replySchema), supportCtrl.replyRequest);
 
 // Refer & Earn
-router.get('/referral', engageCtrl.referral);
-router.post('/referral/apply', validate(ev.referralApplySchema), engageCtrl.applyReferral);
+router.get('/referral', referralCtrl.referral);
+router.post('/referral/apply', validate(ev.referralApplySchema), referralCtrl.applyReferral);
 
 module.exports = router;

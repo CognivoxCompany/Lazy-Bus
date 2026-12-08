@@ -2,7 +2,12 @@ const mongoose = require('mongoose');
 const Session = require('../models/Session');
 const SavedPassenger = require('../models/SavedPassenger');
 const SavedAddress = require('../models/SavedAddress');
+const User = require('../models/User');
+const Booking = require('../models/Booking');
+const Notification = require('../models/Notification');
 const ApiError = require('../utils/ApiError');
+const { USER_STATUS } = require('../utils/constants');
+const { destroyImage } = require('./media.service');
 const { todayIST } = require('../utils/time');
 const userService = require('./user.service');
 const { normalizePhone } = require('./auth.service');
@@ -162,7 +167,38 @@ const addresses = ownedList({
   flag: 'isDefault', sort: { isDefault: -1, createdAt: 1 }, firstGetsFlag: true,
 });
 
+/**
+ * POST /customer/account/delete { confirm: "DELETE" } — the customer closes their account (Play Store requirement).
+ * Personal data is removed; bookings and payments stay (needed for tax/refund records) but are no longer
+ * linked to a name, email or phone on the account. Blocked while a confirmed trip is still ahead.
+ */
+async function deleteAccount(user) {
+  const upcoming = await Booking.countDocuments({ user: user._id, status: 'confirmed', departureAt: { $gt: new Date() } });
+  if (upcoming) {
+    throw ApiError.conflict(`You have ${upcoming} upcoming trip${upcoming > 1 ? 's' : ''}. Cancel ${upcoming > 1 ? 'them' : 'it'} from My Bookings first, then delete your account.`);
+  }
+  const fresh = await User.findById(user._id).select('+profileImagePublicId');
+  if (!fresh) throw ApiError.notFound('Account not found.');
+  const photo = fresh.profileImagePublicId;
+  await User.updateOne({ _id: fresh._id }, {
+    $set: {
+      status: USER_STATUS.DELETED, firstName: 'Deleted', lastName: 'User', contactPhone: '', profileImage: '',
+      profileImagePublicId: '', gender: '', dateOfBirth: '', isEmailVerified: false, isPhoneVerified: false, authProviders: [],
+    },
+    $unset: { email: 1, phone: 1, firebaseUid: 1, referralCode: 1, address: 1 },
+  });
+  await Promise.all([
+    Session.updateMany({ user: fresh._id, revokedAt: null }, { $set: { revokedAt: new Date() } }),
+    SavedPassenger.deleteMany({ user: fresh._id }),
+    SavedAddress.deleteMany({ user: fresh._id }),
+    Notification.deleteMany({ user: fresh._id }),
+  ]);
+  await destroyImage(photo);
+  return { deleted: true };
+}
+
 module.exports = {
+  deleteAccount,
   summary, updateProfile, preferencesOf, updatePreferences,
   listSessions, revokeSession, revokeOtherSessions, deviceOf, passengers, addresses,
 };

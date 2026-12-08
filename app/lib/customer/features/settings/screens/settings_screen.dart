@@ -296,6 +296,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         AppCard(
           padding: EdgeInsets.zero,
+          child: MenuTile(
+            dense: true,
+            icon: Icons.delete_forever_outlined,
+            iconColor: AppColors.red,
+            title: 'Delete Account',
+            subtitle: 'Permanently remove your account and data',
+            onTap: () => _confirmDelete(context),
+          ),
+        ),
+        AppCard(
+          padding: EdgeInsets.zero,
           color: AppColors.redLight,
           borderColor: const Color(0xFFF5C2C0),
           child: MenuTile(
@@ -316,5 +327,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final ctrl = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: const Text('Delete account?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Your profile, saved passengers, saved addresses and notifications will be deleted and you will be logged out on all devices. '
+                'Past tickets are kept only as anonymous records for tax and refunds. This cannot be undone.',
+                style: TextStyle(fontSize: 13.5),
+              ),
+              const SizedBox(height: 12),
+              const Text('Type DELETE to confirm',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(
+                    hintText: 'DELETE', isDense: true, border: OutlineInputBorder()),
+                onChanged: (_) => setLocal(() {}),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            TextButton(
+              onPressed: ctrl.text.trim().toUpperCase() == 'DELETE'
+                  ? () => Navigator.pop(ctx, true)
+                  : null,
+              style: TextButton.styleFrom(foregroundColor: AppColors.red),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    ctrl.dispose();
+    if (ok != true || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await Session.instance.deleteAccount();
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Your account has been deleted.')));
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
   }
 }

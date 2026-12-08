@@ -74,8 +74,8 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final bStop = DummyData.boardingPoints[_draft.boardingIndex];
-    final dStop = DummyData.droppingPoints[_draft.droppingIndex];
+    final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
+    final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
     final fare = bus.price * _draft.seats.length + BookingDraft.convenienceFee;
 
     return HeaderScaffold(

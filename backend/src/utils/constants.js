@@ -1,6 +1,6 @@
 module.exports = {
   ROLES: Object.freeze({ CUSTOMER: 'customer', ADMIN: 'admin' }),
-  USER_STATUS: Object.freeze({ ACTIVE: 'active', BLOCKED: 'blocked' }),
+  USER_STATUS: Object.freeze({ ACTIVE: 'active', BLOCKED: 'blocked', DELETED: 'deleted' }), // deleted = customer closed the account
   AUTH_PROVIDERS: Object.freeze({ PHONE: 'phone', EMAIL: 'email', GOOGLE: 'google' }),
 
   OPERATOR_STATUS: Object.freeze(['active', 'pending', 'suspended']),

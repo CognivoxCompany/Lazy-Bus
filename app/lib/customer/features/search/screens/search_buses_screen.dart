@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/theme/app_colors.dart';
-import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
+import '../../../../shared/widgets/city_picker.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 
 class SearchBusesScreen extends StatefulWidget {
@@ -19,25 +20,10 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
   int _quickOption = 0;
 
   Future<void> _pickCity(bool isFrom) async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
-      builder: (ctx) => ListView.separated(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(16),
-        itemCount: DummyData.cities.length,
-        separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (_, i) {
-          final c = DummyData.cities[i];
-          return ListTile(
-            leading: const Icon(Icons.location_on_outlined,
-                color: AppColors.primary),
-            title: Text(c, style: const TextStyle(fontWeight: FontWeight.w600)),
-            onTap: () => Navigator.pop(ctx, c),
-          );
-        },
-      ),
+    final picked = await pickCity(
+      context,
+      isFrom: isFrom,
+      from: isFrom ? null : _draft.from,
     );
     if (picked != null) {
       setState(() {
@@ -64,7 +50,8 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) => ListView(
         shrinkWrap: true,
         padding: const EdgeInsets.all(16),
@@ -72,8 +59,10 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
           final count = i + 1;
           return ListTile(
             leading: const Icon(Icons.people_outline, color: AppColors.primary),
-            title: Text('$count Passenger${count > 1 ? 's' : ''}',
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            title: Text(
+              '$count Passenger${count > 1 ? 's' : ''}',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
             trailing: _draft.passengerCount == count
                 ? const Icon(Icons.check_circle, color: AppColors.orange)
                 : null,
@@ -90,8 +79,18 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
   String _fmtDate(DateTime d) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
   }
@@ -114,11 +113,19 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 children: [
                   Column(
                     children: [
-                      _fieldBox(Icons.location_on_outlined, 'From',
-                          _draft.from, () => _pickCity(true)),
+                      _fieldBox(
+                        Icons.location_on_outlined,
+                        'From',
+                        _draft.from,
+                        () => _pickCity(true),
+                      ),
                       const SizedBox(height: 10),
-                      _fieldBox(Icons.location_on_outlined, 'To',
-                          _draft.to, () => _pickCity(false)),
+                      _fieldBox(
+                        Icons.location_on_outlined,
+                        'To',
+                        _draft.to,
+                        () => _pickCity(false),
+                      ),
                     ],
                   ),
                   Padding(
@@ -143,16 +150,23 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.swap_vert,
-                            color: AppColors.primary, size: 22),
+                        child: const Icon(
+                          Icons.swap_vert,
+                          color: AppColors.primary,
+                          size: 22,
+                        ),
                       ),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              _fieldBox(Icons.calendar_month_outlined, 'Journey Date',
-                  _fmtDate(_draft.date), _pickDate),
+              _fieldBox(
+                Icons.calendar_month_outlined,
+                'Journey Date',
+                _fmtDate(_draft.date),
+                _pickDate,
+              ),
               const SizedBox(height: 10),
               _fieldBox(
                 Icons.people_outline,
@@ -165,9 +179,10 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 children: [
                   Icon(Icons.bolt_rounded, color: AppColors.orange, size: 22),
                   SizedBox(width: 6),
-                  Text('Quick Options',
-                      style:
-                          TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(
+                    'Quick Options',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -175,18 +190,34 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 children: [
                   _quickChip(0, 'Today', DateTime.now()),
                   const SizedBox(width: 8),
-                  _quickChip(1, 'Tomorrow',
-                      DateTime.now().add(const Duration(days: 1))),
+                  _quickChip(
+                    1,
+                    'Tomorrow',
+                    DateTime.now().add(const Duration(days: 1)),
+                  ),
                   const SizedBox(width: 8),
-                  _quickChip(2, 'This Weekend',
-                      DateTime.now().add(const Duration(days: 3))),
+                  _quickChip(
+                    2,
+                    'This Weekend',
+                    DateTime.now().add(const Duration(days: 3)),
+                  ),
                 ],
               ),
               const SizedBox(height: 18),
               GradientButton(
                 label: 'Search Buses',
                 icon: Icons.search,
-                onTap: () => Navigator.pushNamed(context, '/buses'),
+                onTap: () {
+                  if (_draft.from == _draft.to) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('From and To cities must be different.'),
+                      ),
+                    );
+                    return;
+                  }
+                  Navigator.pushNamed(context, '/buses');
+                },
               ),
             ],
           ),
@@ -208,7 +239,11 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
   }
 
   Widget _fieldBox(
-      IconData icon, String label, String value, VoidCallback onTap) {
+    IconData icon,
+    String label,
+    String value,
+    VoidCallback onTap,
+  ) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -227,12 +262,20 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label,
-                      style: const TextStyle(
-                          fontSize: 12, color: AppColors.textGrey)),
-                  Text(value,
-                      style: const TextStyle(
-                          fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -258,19 +301,27 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
             color: active ? AppColors.tint : AppColors.background,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-                color: active ? AppColors.primary : AppColors.border),
+              color: active ? AppColors.primary : AppColors.border,
+            ),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.calendar_today_outlined,
-                    size: 14, color: AppColors.primaryDark),
+                const Icon(
+                  Icons.calendar_today_outlined,
+                  size: 14,
+                  color: AppColors.primaryDark,
+                ),
                 const SizedBox(width: 5),
-                Text(label,
-                    style: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w700)),
+                Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ],
             ),
           ),

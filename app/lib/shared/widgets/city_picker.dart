@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+
+import '../../core/network/api_client.dart';
+import '../../core/network/catalog_api.dart';
+import '../../core/theme/app_colors.dart';
+
+/// Bottom sheet with the cities LazyBus runs from (or to). Returns the city
+/// picked, or null. For "To", cities served from [from] are listed first.
+Future<String?> pickCity(
+  BuildContext context, {
+  required bool isFrom,
+  String? from,
+}) {
+  return showModalBottomSheet<String>(
+    context: context,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    ),
+    builder: (ctx) => _CitySheet(isFrom: isFrom, from: from),
+  );
+}
+
+class _CitySheet extends StatefulWidget {
+  final bool isFrom;
+  final String? from;
+  const _CitySheet({required this.isFrom, this.from});
+
+  @override
+  State<_CitySheet> createState() => _CitySheetState();
+}
+
+class _CitySheetState extends State<_CitySheet> {
+  late Future<CityList> _future = CatalogApi.instance.cities();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<CityList>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox(
+            height: 180,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snap.hasError) {
+          return SizedBox(
+            height: 200,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.wifi_off_rounded,
+                  color: AppColors.textGrey,
+                  size: 36,
+                ),
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    snap.error is ApiException
+                        ? '${snap.error}'
+                        : 'Could not load cities.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(
+                    () => _future = CatalogApi.instance.cities(refresh: true),
+                  ),
+                  child: const Text('Try again'),
+                ),
+              ],
+            ),
+          );
+        }
+        final list = snap.data!;
+        final cities = widget.isFrom
+            ? list.from
+            : (widget.from == null ? list.to : list.toFrom(widget.from!));
+        if (cities.isEmpty) {
+          return const SizedBox(
+            height: 160,
+            child: Center(child: Text('No routes are running right now.')),
+          );
+        }
+        return ListView.separated(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          itemCount: cities.length,
+          separatorBuilder: (_, _) => const Divider(height: 1),
+          itemBuilder: (_, i) {
+            final c = cities[i];
+            return ListTile(
+              leading: const Icon(
+                Icons.location_on_outlined,
+                color: AppColors.primary,
+              ),
+              title: Text(
+                c,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              onTap: () => Navigator.pop(context, c),
+            );
+          },
+        );
+      },
+    );
+  }
+}

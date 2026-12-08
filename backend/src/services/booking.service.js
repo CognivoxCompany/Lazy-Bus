@@ -163,7 +163,7 @@ async function searchTrips(q) {
         arrivalDayOffset: Math.floor(mins / 1440), baseFare: s.baseFare, seatFare: price.seatFare,
         fareRule: price.rule?.name || '', surgePercent: price.surgePercent,
         route: { _id: s.route._id, code: s.route.code, fromCity: s.route.fromCity, toCity: s.route.toCity, durationMinutes: s.route.durationMinutes },
-        bus: { _id: s.bus._id, name: s.bus.name, regNo: s.bus.regNo, type: s.bus.type, amenities: s.bus.amenities },
+        bus: { _id: s.bus._id, name: s.bus.name, regNo: s.bus.regNo, type: s.bus.type, amenities: s.bus.amenities, imageUrl: s.bus.imageUrl || '' },
         operator: { _id: s.operator._id, name: s.operator.name },
         boardingPoints: s.route.stops.filter((x) => x.type !== 'dropping').map((x) => x.name),
         droppingPoints: s.route.stops.filter((x) => x.type !== 'boarding').map((x) => x.name),

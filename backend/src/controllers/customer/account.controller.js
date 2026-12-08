@@ -2,6 +2,7 @@ const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/ApiResponse');
 const account = require('../../services/account.service');
 const notifications = require('../../services/notification.service');
+const ApiError = require('../../utils/ApiError');
 
 exports.summary = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Profile summary fetched', data: await account.summary(req.user) });
@@ -50,4 +51,9 @@ exports.listNotifications = asyncHandler(async (req, res) => {
 
 exports.markNotificationsRead = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Marked as read', data: await notifications.customerMarkRead(req.user, req.body) });
+});
+
+exports.deleteAccount = asyncHandler(async (req, res) => {
+  if (req.body?.confirm !== 'DELETE') throw ApiError.badRequest('Type DELETE to confirm.');
+  sendSuccess(res, { message: 'Your account has been deleted.', data: await account.deleteAccount(req.user) });
 });

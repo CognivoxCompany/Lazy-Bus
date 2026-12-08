@@ -102,8 +102,8 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final bStop = DummyData.boardingPoints[_draft.boardingIndex];
-    final dStop = DummyData.droppingPoints[_draft.droppingIndex];
+    final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
+    final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
     final seatFare = bus.price * _draft.seats.length;
     final discount = _draft.coupon?.discount ?? 0;
     final total = seatFare + BookingDraft.convenienceFee - discount;
