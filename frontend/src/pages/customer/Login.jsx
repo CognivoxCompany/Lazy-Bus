@@ -27,8 +27,13 @@ export default function Login() {
   usePageTitle('Login');
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
+  const refParam = params.get('ref');
   const navigate = useNavigate();
   const { user, completeLogin, updateUser } = useAuth();
+
+  useEffect(() => {
+    if (refParam) sessionStorage.setItem('lazybus_ref', refParam.trim().toUpperCase());
+  }, [refParam]);
 
   const [step, setStep] = useState('email'); // email | otp | name
   const [email, setEmail] = useState('');
@@ -56,11 +61,16 @@ export default function Login() {
     try { await fn(); } catch (e) { setError(e.code ? firebaseErrorMessage(e) : e.message); } finally { setBusy(false); }
   };
 
-  const finish = (res) => {
+  const finish = async (res) => {
     const u = res.data.user;
     // New customers have no name yet: ask once, so tickets and support know who they are.
     if (u.role === 'customer' && !u.firstName) setStep('name');
     completeLogin(res.data);
+    const pendingRef = sessionStorage.getItem('lazybus_ref');
+    if (pendingRef && u.role === 'customer') {
+      sessionStorage.removeItem('lazybus_ref');
+      customerApi.applyReferral(pendingRef).catch(() => {});
+    }
     if (!(u.role === 'customer' && !u.firstName)) navigate(next, { replace: true });
   };
 
