@@ -17,6 +17,8 @@ const bookingCtrl = require('../controllers/admin/booking.controller');
 const dashboardCtrl = require('../controllers/admin/dashboard.controller');
 const authCtrl = require('../controllers/admin/auth.controller');
 const profileCtrl = require('../controllers/admin/profile.controller');
+const usersCtrl = require('../controllers/admin/users.controller');
+const uv = require('../validators/users.validator');
 
 const router = express.Router();
 
@@ -67,5 +69,10 @@ router.post('/bookings/:id/cancel', validate(bv.cancelBookingSchema), bookingCtr
 router.post('/bookings/:id/reschedule', validate(bv.rescheduleBookingSchema), bookingCtrl.reschedule);
 router.get('/trips', bookingCtrl.searchTrips);
 router.get('/payments', bookingCtrl.listPayments);
+
+// Users (customers + admins). Admins are only created via the seed script.
+router.get('/users', usersCtrl.list);
+router.get('/users/:id', usersCtrl.get);
+router.patch('/users/:id/status', validate(uv.userStatusSchema), usersCtrl.setStatus);
 
 module.exports = router;

@@ -17,10 +17,10 @@ import Analytics from '../pages/admin/Analytics';
 import SettingsPage from '../pages/admin/Settings';
 import ProfilePage from '../pages/admin/Profile';
 import {
-  PaymentsPage,
   NotificationsPage,
   ContentManagementPage,
 } from '../pages/admin/ExtraPages';
+import PaymentsPage from '../pages/admin/Payments';
 import { useAuth } from '../context/AuthContext';
 
 function RequireAdmin({ children }) {

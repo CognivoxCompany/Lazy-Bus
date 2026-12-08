@@ -38,3 +38,8 @@ export const bookingsApi = {
 };
 export const tripsApi = { search: (params) => apiRequest(`/admin/trips${qs(params)}`) };
 export const paymentsApi = { list: (params) => apiRequest(`/admin/payments${qs(params)}`) };
+export const usersApi = {
+  list: (params) => apiRequest(`/admin/users${qs(params)}`),
+  get: (id) => apiRequest(`/admin/users/${id}`),
+  setStatus: (id, status) => apiRequest(`/admin/users/${id}/status`, { method: 'PATCH', body: { status } }),
+};

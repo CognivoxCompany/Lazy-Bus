@@ -1,239 +1,253 @@
-import React, { useState } from 'react';
-import {
-  Users,
-  CheckCircle2,
-  Ban,
-  Search,
-  Eye,
-  Wallet,
-  Award,
-  Ticket,
-  Plus,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Users, CheckCircle2, Ban, Search, Eye, Ticket, Wallet, UserPlus, ShieldCheck, Loader2 } from 'lucide-react';
 import { StatCard } from '../../components/admin/StatCard';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Modal } from '../../components/common/Modal';
+import { Pager, ErrorBox, EmptyRow, cap } from '../../components/admin/Pager';
 import { useAdminData } from '../../context/AdminDataContext';
+import { useAuth } from '../../context/AuthContext';
+import { useServerList } from '../../hooks/useServerList';
+import { usersApi } from '../../api/fleet.api';
 import { formatINR, getInitials } from '../../utils/formatters';
+import { fmtDate, fmtDateTime, bookingLabel } from '../../components/admin/BookingParts';
+
+const fullName = (u) => [u.firstName, u.lastName].filter(Boolean).join(' ') || '(no name)';
+const providerLabel = { email: 'Email OTP', phone: 'Phone OTP', google: 'Google' };
+
+function Avatar({ u, size = 34 }) {
+  return u.profileImage ? (
+    <img src={u.profileImage} alt="" style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover' }} />
+  ) : (
+    <div className="avatar-circle" style={{ width: size, height: size }}>{getInitials(fullName(u))}</div>
+  );
+}
+
+function UserDetail({ id, meId, onClose, onChanged, notify }) {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    usersApi.get(id).then((r) => setUser(r.data.user)).catch((e) => setError(e.message));
+  }, [id]);
+
+  const toggle = async () => {
+    const next = user.status === 'blocked' ? 'active' : 'blocked';
+    if (next === 'blocked' && !window.confirm(`${fullName(user)} ko block karein? Ye turant logout ho jayenge aur login nahi kar payenge.`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      const r = await usersApi.setStatus(user._id, next);
+      setUser(r.data.user);
+      notify(`${fullName(user)} ${next === 'blocked' ? 'blocked' : 'unblocked'}`);
+      onChanged();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isMe = user && user._id === meId;
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="User Details"
+      subtitle={user ? `${cap(user.role)} • joined ${fmtDate(user.createdAt?.slice(0, 10))}` : ''}
+      maxWidth={760}
+      footer={user && (
+        <>
+          <button className="btn btn-outline" onClick={onClose}>Close</button>
+          {!isMe && (
+            <button className={user.status === 'blocked' ? 'btn btn-success' : 'btn btn-danger-outline'} disabled={busy} onClick={toggle}>
+              {busy && <Loader2 size={15} className="spin" />} {user.status === 'blocked' ? 'Unblock User' : 'Block User'}
+            </button>
+          )}
+        </>
+      )}
+    >
+      <ErrorBox>{error}</ErrorBox>
+      {!user && !error && <div style={{ textAlign: 'center', padding: 24 }}><Loader2 size={20} className="spin" /></div>}
+      {user && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <Avatar u={user} size={52} />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 16 }}>{fullName(user)} {isMe && <span style={{ fontSize: 12, color: '#64748b' }}>(you)</span>}</div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
+                <StatusBadge status={cap(user.status)} />
+                {user.role === 'admin' && <span className="status-badge badge-info">Admin</span>}
+              </div>
+            </div>
+          </div>
+
+          <div className="kpi-grid" style={{ marginBottom: 0 }}>
+            <StatCard label="Bookings" value={user.stats.bookings} sub={user.stats.cancelled ? `${user.stats.cancelled} cancelled` : undefined} tone="blue" icon={Ticket} />
+            <StatCard label="Total Spent (net)" value={formatINR(user.stats.spent)} tone="green" icon={Wallet} />
+            <StatCard label="Active Logins" value={user.stats.activeSessions} tone="purple" icon={ShieldCheck} />
+          </div>
+
+          <div className="grid-2">
+            <div style={{ padding: 14, borderRadius: 12, border: '1px solid #e5ecf6', fontSize: 13.3, display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={{ fontWeight: 700, marginBottom: 4 }}>Profile</div>
+              <div><strong>Mobile:</strong> {user.phone || '—'} {user.phone && (user.isPhoneVerified ? '✓' : '(unverified)')}</div>
+              <div><strong>Email:</strong> {user.email || '—'} {user.email && (user.isEmailVerified ? '✓' : '(unverified)')}</div>
+              <div><strong>City:</strong> {user.address?.city || '—'}</div>
+              <div><strong>Sign-in:</strong> {(user.authProviders || []).map((p) => providerLabel[p] || p).join(', ') || '—'}</div>
+              <div><strong>Last login:</strong> {fmtDateTime(user.lastLogin)}</div>
+              <div><strong>Last travel:</strong> {fmtDate(user.stats.lastTravel)}</div>
+            </div>
+            <div style={{ padding: 14, borderRadius: 12, border: '1px solid #e5ecf6', fontSize: 13 }}>
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>Recent bookings</div>
+              {user.recentBookings.length === 0 && <div style={{ color: '#94a3b8' }}>Abhi koi booking nahi.</div>}
+              {user.recentBookings.map((b) => (
+                <button key={b._id} type="button" onClick={() => navigate(`/admin/bookings?id=${b._id}`)}
+                  style={{ display: 'flex', width: '100%', justifyContent: 'space-between', gap: 8, padding: '6px 0', border: 0, borderBottom: '1px dashed #e2e8f0', background: 'none', cursor: 'pointer', textAlign: 'left', fontSize: 12.5 }}>
+                  <span>
+                    <strong>{b.bookingNo}</strong> • {b.trip.fromCity} → {b.trip.toCity}
+                    <div style={{ color: '#64748b' }}>{fmtDate(b.travelDate)} • seats {b.seats.join(', ')}</div>
+                  </span>
+                  <span style={{ textAlign: 'right' }}>
+                    <strong>{formatINR(b.fare.total)}</strong>
+                    <div style={{ color: '#64748b' }}>{bookingLabel(b)}</div>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div style={{ fontSize: 11.5, color: '#94a3b8' }}>
+            Bookings me wo bhi gine jaate hain jo counter par is user ke verified mobile/email se bani hain.
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}
 
 export default function UsersPage() {
-  const { users, setUsers, notify } = useAdminData();
-  const [roleTab, setRoleTab] = useState('All');
-  const [query, setQuery] = useState('');
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [addOpen, setAddOpen] = useState(false);
-  const [newUser, setNewUser] = useState({ name: '', email: '', phone: '', city: 'Delhi, India', role: 'Customer' });
+  const { notify } = useAdminData();
+  const { user: me } = useAuth();
+  const [role, setRole] = useState('');
+  const [status, setStatus] = useState('');
+  const list = useServerList(usersApi.list, { filters: { role, status } });
+  const [openId, setOpenId] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const s = list.summary || {};
 
-  const filtered = users.filter((u) => {
-    const q = query.toLowerCase();
-    const matchRole = roleTab === 'All' || u.role === roleTab;
-    const matchQ =
-      !q ||
-      u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
-      u.phone.toLowerCase().includes(q) ||
-      u.id.toLowerCase().includes(q);
-    return matchRole && matchQ;
-  });
-
-  const toggleBlock = (user) => {
-    const nextStatus = user.status === 'Blocked' ? 'Active' : 'Blocked';
-    setUsers((prev) => prev.map((u) => (u.id === user.id ? { ...u, status: nextStatus } : u)));
-    if (selectedUser?.id === user.id) setSelectedUser({ ...user, status: nextStatus });
-    notify(`User ${user.name} marked as ${nextStatus}`);
+  const toggle = async (u) => {
+    const next = u.status === 'blocked' ? 'active' : 'blocked';
+    if (next === 'blocked' && !window.confirm(`${fullName(u)} ko block karein? Ye turant logout ho jayenge aur login nahi kar payenge.`)) return;
+    setBusyId(u._id);
+    setActionError('');
+    try {
+      await usersApi.setStatus(u._id, next);
+      notify(`${fullName(u)} ${next === 'blocked' ? 'blocked' : 'unblocked'}`);
+      list.reload();
+    } catch (e) {
+      setActionError(e.message);
+    } finally {
+      setBusyId(null);
+    }
   };
 
   return (
     <div>
-      <div className="breadcrumb-row">
-        <span>Users</span><span>&gt;</span><strong>User Management</strong>
-      </div>
-
+      <div className="breadcrumb-row"><span>Users</span><span>&gt;</span><strong>User Management</strong></div>
       <div className="page-header">
         <div className="page-title-wrap">
           <div className="page-title-icon"><Users size={22} /></div>
           <div>
             <h1 className="page-title">User Management</h1>
-            <p className="page-subtitle">View customer accounts, travel operators, agents, wallet balances and status.</p>
+            <p className="page-subtitle">Customer aur admin accounts — bookings, kharcha, aur block / unblock.</p>
           </div>
         </div>
-        <button className="btn btn-primary" onClick={() => setAddOpen(true)}>
-          <Plus size={16} />
-          <span>Add New User</span>
-        </button>
       </div>
 
       <div className="kpi-grid">
-        <StatCard label="Total Users" value={users.length + 18420} tone="blue" icon={Users} />
-        <StatCard label="Active Accounts" value={users.filter((u) => u.status === 'Active').length + 17890} tone="green" icon={CheckCircle2} />
-        <StatCard label="Blocked Accounts" value={users.filter((u) => u.status === 'Blocked').length + 14} tone="red" icon={Ban} trendPositive={false} />
-        <StatCard label="Total Wallet Pool" value="₹24,85,200" tone="purple" icon={Wallet} />
+        <StatCard label="Total Users" value={s.total ?? '—'} sub={s.admins !== undefined ? `${s.customers} customers • ${s.admins} admins` : undefined} tone="blue" icon={Users} />
+        <StatCard label="Active Accounts" value={s.active ?? '—'} tone="green" icon={CheckCircle2} />
+        <StatCard label="Blocked Accounts" value={s.blocked ?? '—'} tone="red" icon={Ban} trendPositive={!s.blocked} />
+        <StatCard label="New (30 days)" value={s.new30d ?? '—'} tone="purple" icon={UserPlus} />
       </div>
 
       <div className="pill-tabs">
-        {['All', 'Customer', 'Operator', 'Agent'].map((tab) => (
-          <button
-            key={tab}
-            className={`pill-tab ${roleTab === tab ? 'active' : ''}`}
-            onClick={() => setRoleTab(tab)}
-          >
-            {tab === 'All' ? `All Users (${users.length})` : `${tab}s`}
-          </button>
+        {[['', `All (${s.total ?? 0})`], ['customer', `Customers (${s.customers ?? 0})`], ['admin', `Admins (${s.admins ?? 0})`]].map(([k, l]) => (
+          <button key={k} className={`pill-tab ${role === k ? 'active' : ''}`} onClick={() => setRole(k)}>{l}</button>
         ))}
       </div>
 
       <div className="filter-bar">
         <div className="filter-input-wrap">
           <Search size={16} color="#64748b" />
-          <input placeholder="Search by User ID, name, email or mobile..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input placeholder="Search by name, email or mobile..." value={list.search} onChange={(e) => list.setSearch(e.target.value)} />
         </div>
+        <select className="filter-select" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="blocked">Blocked</option>
+        </select>
       </div>
+
+      <ErrorBox>{list.error || actionError}</ErrorBox>
 
       <div className="card">
         <div className="table-wrap">
           <table className="admin-table">
             <thead>
-              <tr>
-                <th>User ID</th>
-                <th>User Details</th>
-                <th>Role</th>
-                <th>City</th>
-                <th>Bookings</th>
-                <th>Wallet Balance</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
+              <tr><th>User</th><th>Role</th><th>Sign-in</th><th>Bookings</th><th>Spent (net)</th><th>Last login</th><th>Status</th><th>Actions</th></tr>
             </thead>
             <tbody>
-              {filtered.map((u) => (
-                <tr key={u.id}>
-                  <td><strong style={{ color: '#1458e8' }}>{u.id}</strong></td>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <div className="avatar-circle">{getInitials(u.name)}</div>
-                      <div>
-                        <div style={{ fontWeight: 700 }}>{u.name}</div>
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{u.phone} • {u.email}</div>
+              {list.items.length === 0 && (
+                <EmptyRow colSpan={8} loading={list.loading}>
+                  {list.search || status || role ? 'Koi user nahi mila.' : 'Abhi koi user nahi hai. Customers app/website se sign up karke yahan aayenge.'}
+                </EmptyRow>
+              )}
+              {list.items.map((u) => {
+                const isMe = u._id === me?.id;
+                return (
+                  <tr key={u._id}>
+                    <td>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <Avatar u={u} />
+                        <div>
+                          <div style={{ fontWeight: 700 }}>{fullName(u)} {isMe && <span style={{ fontSize: 11, color: '#64748b' }}>(you)</span>}</div>
+                          <div style={{ fontSize: 11.5, color: '#64748b' }}>{[u.phone, u.email].filter(Boolean).join(' • ') || '—'}</div>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td><span className="status-badge badge-info">{u.role}</span></td>
-                  <td>{u.city}</td>
-                  <td><strong>{u.bookings}</strong></td>
-                  <td><strong>{formatINR(u.wallet)}</strong></td>
-                  <td><StatusBadge status={u.status} /></td>
-                  <td>
-                    <div className="action-btn-group">
-                      <button className="tbl-icon-btn" onClick={() => setSelectedUser(u)} title="View User Details">
-                        <Eye size={15} />
-                      </button>
-                      <button
-                        className={`tbl-icon-btn ${u.status === 'Blocked' ? 'success' : 'danger'}`}
-                        onClick={() => toggleBlock(u)}
-                        title={u.status === 'Blocked' ? 'Unblock User' : 'Block User'}
-                      >
-                        <Ban size={14} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td><span className={`status-badge ${u.role === 'admin' ? 'badge-purple' : 'badge-info'}`}>{cap(u.role)}</span></td>
+                    <td style={{ fontSize: 12 }}>{(u.authProviders || []).map((p) => providerLabel[p] || p).join(', ') || '—'}</td>
+                    <td>
+                      <strong>{u.stats.bookings}</strong>
+                      {u.stats.lastTravel && <div style={{ fontSize: 11.5, color: '#64748b' }}>last {fmtDate(u.stats.lastTravel)}</div>}
+                    </td>
+                    <td><strong>{formatINR(u.stats.spent)}</strong></td>
+                    <td style={{ fontSize: 12 }}>{fmtDateTime(u.lastLogin)}</td>
+                    <td><StatusBadge status={cap(u.status)} /></td>
+                    <td>
+                      <div className="action-btn-group">
+                        <button className="tbl-icon-btn" title="View details" onClick={() => setOpenId(u._id)}><Eye size={15} /></button>
+                        {!isMe && (busyId === u._id ? <Loader2 size={15} className="spin" /> : (
+                          <button className={`tbl-icon-btn ${u.status === 'blocked' ? 'success' : 'danger'}`} title={u.status === 'blocked' ? 'Unblock' : 'Block'} onClick={() => toggle(u)}>
+                            {u.status === 'blocked' ? <CheckCircle2 size={14} /> : <Ban size={14} />}
+                          </button>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
+        <Pager pagination={list.pagination} onPage={list.setPage} />
       </div>
 
-      <Modal
-        open={Boolean(selectedUser)}
-        onClose={() => setSelectedUser(null)}
-        title="User Details"
-        subtitle={selectedUser ? `${selectedUser.id} • Joined ${selectedUser.joined}` : ''}
-        maxWidth={760}
-        footer={
-          selectedUser && (
-            <>
-              <button className="btn btn-outline" onClick={() => setSelectedUser(null)}>Close</button>
-              <button
-                className={selectedUser.status === 'Blocked' ? 'btn btn-success' : 'btn btn-danger-outline'}
-                onClick={() => toggleBlock(selectedUser)}
-              >
-                {selectedUser.status === 'Blocked' ? 'Unblock User' : 'Block User'}
-              </button>
-            </>
-          )
-        }
-      >
-        {selectedUser && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div className="kpi-grid" style={{ marginBottom: 0 }}>
-              <StatCard label="Total Bookings" value={selectedUser.bookings} tone="blue" icon={Ticket} />
-              <StatCard label="Total Spent" value={formatINR(selectedUser.totalSpent)} tone="green" icon={Wallet} />
-              <StatCard label="Wallet Balance" value={formatINR(selectedUser.wallet)} tone="purple" icon={Wallet} />
-              <StatCard label="Reward Points" value={selectedUser.rewardPoints} tone="amber" icon={Award} />
-            </div>
-
-            <div className="grid-2">
-              <div style={{ padding: 14, borderRadius: 12, border: '1px solid #e5ecf6', fontSize: 13.3, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <div style={{ fontWeight: 700, marginBottom: 4 }}>Profile Information</div>
-                <div><strong>Name:</strong> {selectedUser.name}</div>
-                <div><strong>Mobile:</strong> {selectedUser.phone}</div>
-                <div><strong>Email:</strong> {selectedUser.email}</div>
-                <div><strong>City:</strong> {selectedUser.city}</div>
-                <div><strong>Last Login:</strong> {selectedUser.lastLogin}</div>
-              </div>
-              <div style={{ padding: 14, borderRadius: 12, border: '1px solid #e5ecf6', fontSize: 13.3, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{ fontWeight: 700 }}>Recent Activity</div>
-                <div>• Logged in to account ({selectedUser.lastLogin})</div>
-                <div>• Mobile &amp; Email OTP verified</div>
-                <div>• Wallet active: {formatINR(selectedUser.wallet)}</div>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      <Modal
-        open={addOpen}
-        onClose={() => setAddOpen(false)}
-        title="Add New User"
-        maxWidth={480}
-        footer={
-          <>
-            <button className="btn btn-outline" onClick={() => setAddOpen(false)}>Cancel</button>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                if (!newUser.name) return;
-                setUsers((prev) => [
-                  {
-                    id: `USR102${465 + prev.length}`,
-                    ...newUser,
-                    bookings: 0,
-                    totalSpent: 0,
-                    wallet: 0,
-                    rewardPoints: 50,
-                    joined: '08 Dec 2026',
-                    lastLogin: 'Never',
-                    status: 'Active',
-                  },
-                  ...prev,
-                ]);
-                setAddOpen(false);
-                notify(`User ${newUser.name} created`);
-              }}
-            >
-              Create User
-            </button>
-          </>
-        }
-      >
-        <div className="form-grid">
-          <div className="form-field"><label>Full Name *</label><input className="form-control" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} /></div>
-          <div className="form-field"><label>Role</label><select className="form-control" value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })}><option>Customer</option><option>Operator</option><option>Agent</option></select></div>
-          <div className="form-field"><label>Phone</label><input className="form-control" value={newUser.phone} onChange={(e) => setNewUser({ ...newUser, phone: e.target.value })} /></div>
-          <div className="form-field"><label>Email</label><input className="form-control" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} /></div>
-        </div>
-      </Modal>
+      {openId && <UserDetail id={openId} meId={me?.id} onClose={() => setOpenId(null)} onChanged={list.reload} notify={notify} />}
     </div>
   );
 }

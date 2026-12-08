@@ -10,7 +10,8 @@
     "test:auth": "node tests/auth.e2e.js",
     "test:profile": "node tests/profile.e2e.js",
     "test:settings": "node tests/settings.e2e.js",
-    "test:fleet": "node tests/fleet.e2e.js"
+    "test:fleet": "node tests/fleet.e2e.js",
+    "test:users": "node tests/users.e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

@@ -5,63 +5,6 @@ import { StatusBadge } from '../../components/admin/StatusBadge';
 import { useAdminData } from '../../context/AdminDataContext';
 import { formatINR } from '../../utils/formatters';
 
-export function PaymentsPage() {
-  const { bookings, notify } = useAdminData();
-  return (
-    <div>
-      <div className="breadcrumb-row"><span>Payments &amp; Wallet</span><span>&gt;</span><strong>Transactions &amp; Settlements</strong></div>
-      <div className="page-header">
-        <div className="page-title-wrap">
-          <div className="page-title-icon"><Wallet size={22} /></div>
-          <div>
-            <h1 className="page-title">Payments &amp; Wallet Management</h1>
-            <p className="page-subtitle">Track payment gateway settlements, operator payouts and customer wallet ledger.</p>
-          </div>
-        </div>
-        <button className="btn btn-primary" onClick={() => notify('Settlement payout batch initiated')}>
-          <CreditCard size={16} />
-          <span>Run Operator Payouts</span>
-        </button>
-      </div>
-
-      <div className="kpi-grid">
-        <StatCard label="Total Collections" value="₹1,42,36,890" tone="blue" icon={Wallet} />
-        <StatCard label="Pending Operator Payouts" value="₹6,42,100" tone="amber" icon={CreditCard} />
-        <StatCard label="Settled This Week" value="₹34,18,500" tone="green" icon={CheckCircle2} />
-      </div>
-
-      <div className="card">
-        <div className="table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Transaction ID</th>
-                <th>Booking ID</th>
-                <th>Customer</th>
-                <th>Method</th>
-                <th>Amount</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.map((b) => (
-                <tr key={b.id}>
-                  <td><strong style={{ color: '#1458e8' }}>{b.txId}</strong></td>
-                  <td>{b.id}</td>
-                  <td>{b.customer}</td>
-                  <td>{b.paymentMethod}</td>
-                  <td><strong>{formatINR(b.amount)}</strong></td>
-                  <td><StatusBadge status={b.paymentStatus} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function NotificationsPage() {
   const { notifications, setNotifications, notify } = useAdminData();
   const [title, setTitle] = useState('');

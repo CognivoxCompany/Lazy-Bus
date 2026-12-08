@@ -7,7 +7,7 @@ const Payment = require('../models/Payment');
 const Route = require('../models/Route');
 const ApiError = require('../utils/ApiError');
 const { pagination, searchFilter, enumFilter, pageResult, escapeRegex } = require('../utils/query');
-const { todayIST, istToDate, weekdayOf } = require('../utils/time');
+const { todayIST, istToDate, weekdayOf, addDays } = require('../utils/time');
 const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS } = require('../utils/constants');
 const { getSettingsDoc } = require('./settings.service');
 
@@ -392,6 +392,11 @@ async function listPayments(q) {
   const method = enumFilter(q.method, PAYMENT_METHODS, 'Method');
   if (kind) filter.kind = kind;
   if (method) filter.method = method;
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
+  if (q.from || q.to) {
+    if ((q.from && !dateRe.test(q.from)) || (q.to && !dateRe.test(q.to))) throw ApiError.badRequest('Dates must be YYYY-MM-DD.');
+    filter.createdAt = { ...(q.from && { $gte: istToDate(q.from) }), ...(q.to && { $lt: istToDate(addDays(q.to, 1)) }) };
+  }
   if (typeof q.search === 'string' && q.search.trim()) {
     const ids = await Booking.find(searchFilter(q.search, ['bookingNo', 'pnr', 'contact.name', 'contact.phone'])).limit(500).distinct('_id');
     filter.$or = [{ booking: { $in: ids } }, ...searchFilter(q.search, ['reference']).$or];
@@ -403,12 +408,18 @@ async function listPayments(q) {
       .populate('createdBy', 'firstName lastName').lean(),
     Payment.countDocuments(filter),
     Payment.aggregate([
-      { $match: { status: 'success', ...(kind && { kind }), ...(method && { method }) } },
+      { $match: { status: 'success', ...(kind && { kind }), ...(method && { method }), ...(filter.createdAt && { createdAt: filter.createdAt }) } },
       { $group: { _id: '$kind', amount: { $sum: '$amount' }, n: { $sum: 1 }, last30: { $sum: { $cond: [{ $gte: ['$createdAt', since] }, '$amount', 0] } } } },
     ]),
   ]);
   const t = (k) => totals.find((x) => x._id === k) || { amount: 0, n: 0, last30: 0 };
+  const byMethod = await Payment.aggregate([
+    { $match: { status: 'success', ...(filter.createdAt && { createdAt: filter.createdAt }) } },
+    { $group: { _id: '$method', net: { $sum: { $cond: [{ $eq: ['$kind', 'refund'] }, { $multiply: ['$amount', -1] }, '$amount'] } }, n: { $sum: 1 } } },
+    { $sort: { net: -1 } },
+  ]);
   const summary = {
+    byMethod: byMethod.map((m) => ({ method: m._id, net: money(m.net), count: m.n })),
     payments: { count: t('payment').n, amount: money(t('payment').amount), last30d: money(t('payment').last30) },
     refunds: { count: t('refund').n, amount: money(t('refund').amount), last30d: money(t('refund').last30) },
   };
