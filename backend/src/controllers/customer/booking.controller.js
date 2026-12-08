@@ -1,6 +1,7 @@
 const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/ApiResponse');
 const checkout = require('../../services/checkout.service');
+const myBookings = require('../../services/myBookings.service');
 
 /* Customer app booking flow: Booking Summary → Payment → Success / E-Ticket. */
 
@@ -27,4 +28,18 @@ exports.verifyPayment = asyncHandler(async (req, res) => {
 
 exports.getBooking = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Booking fetched', data: { booking: await checkout.customerBooking(req.user, req.params.id) } });
+});
+
+/* My Bookings / Booking History */
+
+exports.listBookings = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Bookings fetched', data: await myBookings.list(req.user, req.query) });
+});
+
+exports.cancelBooking = asyncHandler(async (req, res) => {
+  const r = await myBookings.cancel(req.user, req.params.id, req.body);
+  sendSuccess(res, {
+    message: r.refundAmount > 0 ? `Booking cancelled. ₹${r.refundAmount} will be refunded to your original payment method in 5–7 working days.` : 'Booking cancelled.',
+    data: r,
+  });
 });

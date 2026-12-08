@@ -73,11 +73,14 @@ const bookingSchema = new mongoose.Schema(
     channel: { type: String, enum: BOOKING_CHANNELS, default: 'online' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
+    // Set while an online refund is being sent to Razorpay, so a double click cannot refund twice.
+    refundLockAt: { type: Date, default: null },
     cancellation: {
       at: Date,
       by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       reason: { type: String, trim: true, maxlength: 300 },
       refundAmount: Number,
+      refundReference: { type: String, default: '' }, // Razorpay refund id for online payments
     },
 
     // Every change of trip/date/seats, oldest first.

@@ -14,6 +14,7 @@ const { priceTrip, priceSchedule, rulesForDate } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse, discountFor } = require('./coupon.service');
 const { bookingAlerts, couponLimitCheck } = require('./notification.service');
 const { activeHolds, assertNotHeld } = require('./seatLock.service');
+const payments = require('./payment.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const code = (len) => Array.from(crypto.randomBytes(len), (b) => ALPHABET[b % ALPHABET.length]).join('');
@@ -352,6 +353,25 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
     refund = money(refundAmount);
   }
 
+  // Online (Razorpay) payments: send the refund to the original method before closing the booking.
+  const onlinePay = booking.channel === 'online' ? ledger.find((p) => p.kind === 'payment' && /^pay_/.test(p.reference || '')) : null;
+  let refundReference = '';
+  if (refund > 0 && onlinePay) {
+    const lockedAt = new Date();
+    const lock = await Booking.updateOne(
+      { _id: booking._id, status: 'confirmed', $or: [{ refundLockAt: null }, { refundLockAt: { $lt: new Date(Date.now() - 2 * 60 * 1000) } }] },
+      { $set: { refundLockAt: lockedAt } }
+    );
+    if (!lock.modifiedCount) throw ApiError.conflict('This booking is already being cancelled. Please wait a moment and refresh.');
+    try {
+      const rf = await payments.refund(onlinePay.reference, refund, { booking: booking.bookingNo, reason: reason.trim().slice(0, 200) });
+      refundReference = rf.id;
+    } catch (e) {
+      await Booking.updateOne({ _id: booking._id, refundLockAt: lockedAt }, { $set: { refundLockAt: null } });
+      throw e;
+    }
+  }
+
   await mongoose.connection.transaction(async (session) => {
     const updated = await Booking.findOneAndUpdate(
       { _id: booking._id, status: 'confirmed' },
@@ -359,7 +379,8 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
         $set: {
           status: 'cancelled',
           paymentStatus: refund <= 0 ? 'paid' : refund >= netPaid ? 'refunded' : 'partially_refunded',
-          cancellation: { at: new Date(), by: admin._id, reason: reason.trim(), refundAmount: refund },
+          cancellation: { at: new Date(), by: admin._id, reason: reason.trim(), refundAmount: refund, refundReference },
+          refundLockAt: null,
         },
       },
       { session, new: true }
@@ -368,7 +389,7 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
     await Seat.deleteMany({ booking: booking._id }, { session });
     if (booking.fare.coupon) await releaseUse(booking.fare.coupon, session);
     if (refund > 0) {
-      await Payment.create([{ booking: booking._id, kind: 'refund', amount: refund, method: booking.paymentMethod, createdBy: admin._id }], { session });
+      await Payment.create([{ booking: booking._id, kind: 'refund', amount: refund, method: booking.paymentMethod, reference: refundReference, createdBy: admin._id }], { session });
     }
   });
   const result = await getBooking(booking._id);

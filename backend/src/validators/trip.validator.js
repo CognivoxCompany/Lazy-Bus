@@ -44,6 +44,9 @@ module.exports = {
     gstInvoice: r.optional(r.bool('GST invoice')),
     gstDetails,
   }),
+  cancelSchema: r.schema({
+    reason: r.optional(r.text('Reason', 300, { min: 0 })),
+  }),
   verifyPaymentSchema: r.schema({
     razorpay_order_id: r.text('razorpay_order_id', 60, { pattern: /^order_[A-Za-z0-9]+$/, msg: 'razorpay_order_id is invalid.' }),
     razorpay_payment_id: r.text('razorpay_payment_id', 60, { pattern: /^pay_[A-Za-z0-9]+$/, msg: 'razorpay_payment_id is invalid.' }),

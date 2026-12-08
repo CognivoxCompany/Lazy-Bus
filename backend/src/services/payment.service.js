@@ -55,4 +55,10 @@ async function confirmPayment(paymentId, { orderId, amount }) {
   return { id: p.id, method: p.method }; // method: upi | card | netbanking | wallet | emi ...
 }
 
-module.exports = { razorpayConfigured, createOrder, signatureValid, confirmPayment, paise };
+/** Refunds part or all of a captured payment to the customer's original method. Returns the Razorpay refund. */
+async function refund(paymentId, amount, notes = {}) {
+  assertConfigured();
+  return rp('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: paise(amount), speed: 'normal', notes });
+}
+
+module.exports = { razorpayConfigured, createOrder, signatureValid, confirmPayment, refund, paise };

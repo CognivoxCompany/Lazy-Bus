@@ -30,6 +30,8 @@ router.post('/checkouts', validate(tv.checkoutSchema), bookingCtrl.createCheckou
 router.get('/checkouts/:id', bookingCtrl.getCheckout);
 router.post('/checkouts/:id/abandon', bookingCtrl.abandon);
 router.post('/checkouts/:id/verify-payment', validate(tv.verifyPaymentSchema), bookingCtrl.verifyPayment);
+router.get('/bookings', bookingCtrl.listBookings);
 router.get('/bookings/:id', bookingCtrl.getBooking);
+router.post('/bookings/:id/cancel', validate(tv.cancelSchema), bookingCtrl.cancelBooking);
 
 module.exports = router;
