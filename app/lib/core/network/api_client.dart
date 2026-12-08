@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
 import '../config/api_config.dart';
 
 /// Error with a message that can be shown to the user as it is.
@@ -23,26 +26,77 @@ class ApiClient {
   static const _timeout = Duration(seconds: 25);
 
   Map<String, String> _headers(bool auth) => {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        if (auth && token != null) 'Authorization': 'Bearer $token',
-      };
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    if (auth && token != null) 'Authorization': 'Bearer $token',
+  };
 
-  Future<Map<String, dynamic>> get(String path, {bool auth = true}) =>
-      _send(() => http.get(Uri.parse('${ApiConfig.baseUrl}$path'), headers: _headers(auth)));
+  Future<Map<String, dynamic>> get(String path, {bool auth = true}) => _send(
+    () => http.get(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(auth),
+    ),
+  );
 
-  Future<Map<String, dynamic>> post(String path, [Map<String, dynamic>? body, bool auth = true]) =>
-      _send(() => http.post(Uri.parse('${ApiConfig.baseUrl}$path'),
-          headers: _headers(auth), body: jsonEncode(body ?? {})));
+  Future<Map<String, dynamic>> post(
+    String path, [
+    Map<String, dynamic>? body,
+    bool auth = true,
+  ]) => _send(
+    () => http.post(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(auth),
+      body: jsonEncode(body ?? {}),
+    ),
+  );
 
   Future<Map<String, dynamic>> patch(String path, Map<String, dynamic> body) =>
-      _send(() => http.patch(Uri.parse('${ApiConfig.baseUrl}$path'),
-          headers: _headers(true), body: jsonEncode(body)));
+      _send(
+        () => http.patch(
+          Uri.parse('${ApiConfig.baseUrl}$path'),
+          headers: _headers(true),
+          body: jsonEncode(body),
+        ),
+      );
 
-  Future<Map<String, dynamic>> delete(String path) =>
-      _send(() => http.delete(Uri.parse('${ApiConfig.baseUrl}$path'), headers: _headers(true)));
+  Future<Map<String, dynamic>> delete(String path) => _send(
+    () => http.delete(
+      Uri.parse('${ApiConfig.baseUrl}$path'),
+      headers: _headers(true),
+    ),
+  );
 
-  Future<Map<String, dynamic>> _send(Future<http.Response> Function() run) async {
+  /// Multipart upload of one image file (JPG/PNG/WEBP) as [field].
+  Future<Map<String, dynamic>> upload(
+    String path,
+    String field,
+    String filePath,
+  ) => _send(() async {
+    final ext = filePath.split('.').last.toLowerCase();
+    final type = ext == 'png'
+        ? 'png'
+        : ext == 'webp'
+        ? 'webp'
+        : 'jpeg';
+    final req =
+        http.MultipartRequest('POST', Uri.parse('${ApiConfig.baseUrl}$path'))
+          ..headers.addAll({
+            'Accept': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          })
+          ..files.add(
+            await http.MultipartFile.fromPath(
+              field,
+              filePath,
+              contentType: MediaType('image', type),
+            ),
+          );
+    return http.Response.fromStream(await req.send());
+  });
+
+  Future<Map<String, dynamic>> _send(
+    Future<http.Response> Function() run,
+  ) async {
     http.Response res;
     try {
       res = await run().timeout(_timeout);
@@ -62,7 +116,8 @@ class ApiClient {
       final details = json['details'];
       final msg = details is Map && details.isNotEmpty
           ? details.values.join(' ')
-          : (json['message'] as String?) ?? 'Something went wrong (${res.statusCode}).';
+          : (json['message'] as String?) ??
+                'Something went wrong (${res.statusCode}).';
       throw ApiException(msg, status: res.statusCode, body: json);
     }
     final data = json['data'];

@@ -141,7 +141,19 @@ class OfferInfo {
   final String code;
   final String title;
   final String text;
-  const OfferInfo(this.code, this.title, this.text);
+  final String offerText; // "10% OFF up to ₹150"
+  final int minBookingAmount;
+  final String validTo; // YYYY-MM-DD or ''
+  final bool newUsersOnly;
+  const OfferInfo(
+    this.code,
+    this.title,
+    this.text, {
+    this.offerText = '',
+    this.minBookingAmount = 0,
+    this.validTo = '',
+    this.newUsersOnly = false,
+  });
 }
 
 /// One page of My Bookings with the tab counts.
@@ -151,7 +163,13 @@ class BookingPage {
   final double totalSpent;
   final int page;
   final int pages;
-  const BookingPage(this.items, this.counts, this.totalSpent, this.page, this.pages);
+  const BookingPage(
+    this.items,
+    this.counts,
+    this.totalSpent,
+    this.page,
+    this.pages,
+  );
 
   bool get hasMore => page < pages;
 }
@@ -188,9 +206,9 @@ class BookingApi {
   static final BookingApi instance = BookingApi._();
   final _api = ApiClient.instance;
 
-  String _trip(String scheduleId, String travelDate) => Uri(
-    queryParameters: {'scheduleId': scheduleId, 'travelDate': travelDate},
-  ).query;
+  String _trip(String scheduleId, String travelDate) =>
+      Uri(queryParameters: {'scheduleId': scheduleId, 'travelDate': travelDate})
+          .query;
 
   /// Sends the token (when signed in) so my own held seats come back as `mine`.
   Future<SeatMap> seatMap(String scheduleId, String travelDate) async {
@@ -239,10 +257,15 @@ class BookingApi {
     return ((data['items'] as List?) ?? const []).map((o) {
       final m = (o as Map).cast<String, dynamic>();
       final desc = (m['description'] ?? '') as String;
+      final validTo = '${m['validTo'] ?? ''}';
       return OfferInfo(
         (m['code'] ?? '') as String,
         (m['title'] ?? '') as String,
         desc.isNotEmpty ? desc : (m['offerText'] ?? '') as String,
+        offerText: (m['offerText'] ?? '') as String,
+        minBookingAmount: ((m['minBookingAmount'] ?? 0) as num).round(),
+        validTo: validTo.length >= 10 ? validTo.substring(0, 10) : '',
+        newUsersOnly: m['newUsersOnly'] == true,
       );
     }).toList();
   }
@@ -284,11 +307,14 @@ class BookingApi {
     required String paymentId,
     required String signature,
   }) async {
-    final data = await _api.post('/customer/checkouts/$checkoutId/verify-payment', {
-      'razorpay_order_id': orderId,
-      'razorpay_payment_id': paymentId,
-      'razorpay_signature': signature,
-    });
+    final data = await _api.post(
+      '/customer/checkouts/$checkoutId/verify-payment',
+      {
+        'razorpay_order_id': orderId,
+        'razorpay_payment_id': paymentId,
+        'razorpay_signature': signature,
+      },
+    );
     return Booking.fromApi((data['booking'] as Map).cast<String, dynamic>());
   }
 
@@ -315,13 +341,15 @@ class BookingApi {
     String sort = '',
     int page = 1,
   }) async {
-    final q = Uri(queryParameters: {
-      'view': view,
-      'page': '$page',
-      'limit': '20',
-      if (search.trim().isNotEmpty) 'search': search.trim(),
-      if (sort.isNotEmpty) 'sort': sort,
-    }).query;
+    final q = Uri(
+      queryParameters: {
+        'view': view,
+        'page': '$page',
+        'limit': '20',
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        if (sort.isNotEmpty) 'sort': sort,
+      },
+    ).query;
     final data = await _api.get('/customer/bookings?$q');
     final counts = (data['counts'] as Map?)?.cast<String, dynamic>() ?? {};
     final pg = (data['pagination'] as Map?)?.cast<String, dynamic>() ?? {};

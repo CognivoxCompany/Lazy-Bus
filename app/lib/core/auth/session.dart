@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../network/api_client.dart';
 
 /// The signed-in customer. The token is kept on the phone; the user is always re-read from the backend.
@@ -12,13 +13,21 @@ class Session extends ChangeNotifier {
   Map<String, dynamic>? user;
 
   bool get isLoggedIn => user != null;
-  String get firstName => (user?['firstName'] as String?)?.trim().isNotEmpty == true ? user!['firstName'] : 'Traveller';
+  String get firstName =>
+      (user?['firstName'] as String?)?.trim().isNotEmpty == true
+      ? user!['firstName']
+      : 'Traveller';
   String get displayName {
-    final n = [user?['firstName'], user?['lastName']].where((x) => x is String && x.trim().isNotEmpty).join(' ');
+    final n = [
+      user?['firstName'],
+      user?['lastName'],
+    ].where((x) => x is String && x.trim().isNotEmpty).join(' ');
     return n.isNotEmpty ? n : (user?['email'] ?? 'Traveller');
   }
+
   String get email => (user?['email'] as String?) ?? '';
-  String get phone => (user?['phone'] as String?) ?? (user?['contactPhone'] as String?) ?? '';
+  String get phone =>
+      (user?['phone'] as String?) ?? (user?['contactPhone'] as String?) ?? '';
 
   /// Called on the splash screen. Returns true when a saved login is still valid.
   Future<bool> restore() async {
@@ -38,14 +47,22 @@ class Session extends ChangeNotifier {
   }
 
   Future<int> sendEmailOtp(String email) async {
-    final data = await _api.post('/auth/email-otp/send', {'email': email}, false);
+    final data = await _api.post('/auth/email-otp/send', {
+      'email': email,
+    }, false);
     return (data['resendAfterSeconds'] as num?)?.toInt() ?? 60;
   }
 
   /// Verifies the code; `register` carries the Register tab fields (first/last name, phone).
-  Future<void> verifyEmailOtp(String email, String otp, {Map<String, String>? register}) async {
+  Future<void> verifyEmailOtp(
+    String email,
+    String otp, {
+    Map<String, String>? register,
+  }) async {
     final body = <String, dynamic>{'email': email, 'otp': otp};
-    register?.forEach((k, v) { if (v.trim().isNotEmpty) body[k] = v.trim(); });
+    register?.forEach((k, v) {
+      if (v.trim().isNotEmpty) body[k] = v.trim();
+    });
     final data = await _api.post('/auth/email-otp/verify', body, false);
     await _save(data);
   }
@@ -60,8 +77,51 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Profile screen: fresh user, booking stats and saved counts.
+  Future<Map<String, dynamic>> summary() async {
+    final data = await _api.get('/customer/profile/summary');
+    _setUser(data['user']);
+    return data;
+  }
+
+  /// Personal Information: firstName, lastName, contactPhone, gender, dateOfBirth.
+  Future<void> updateProfile(Map<String, dynamic> fields) async {
+    final data = await _api.patch('/customer/profile', fields);
+    _setUser(data['user']);
+  }
+
+  Future<void> uploadPhoto(String filePath) async {
+    final data = await _api.upload(
+      '/customer/profile/photo',
+      'photo',
+      filePath,
+    );
+    _setUser(data['user']);
+  }
+
+  Future<void> removePhoto() async {
+    final data = await _api.delete('/customer/profile/photo');
+    _setUser(data['user']);
+  }
+
+  String get photoUrl {
+    final p = user?['profileImage'];
+    if (p is String) return p;
+    if (p is Map) return (p['url'] ?? '') as String;
+    return '';
+  }
+
+  void _setUser(Object? u) {
+    if (u is Map) {
+      user = Map<String, dynamic>.from(u);
+      notifyListeners();
+    }
+  }
+
   Future<void> logout() async {
-    try { await _api.post('/auth/logout'); } catch (_) {}
+    try {
+      await _api.post('/auth/logout');
+    } catch (_) {}
     await _clear();
   }
 
