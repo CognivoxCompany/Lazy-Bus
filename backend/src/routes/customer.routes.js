@@ -7,6 +7,7 @@ const profileCtrl = require('../controllers/admin/profile.controller');
 const pv = require('../validators/profile.validator');
 const busCtrl = require('../controllers/customer/bus.controller');
 const tv = require('../validators/trip.validator');
+const bookingCtrl = require('../controllers/customer/booking.controller');
 
 const router = express.Router();
 
@@ -22,5 +23,13 @@ router.patch('/profile', validate(pv.updateProfileSchema), profileCtrl.updatePro
 router.post('/seat-holds', validate(tv.holdSeatsSchema), busCtrl.holdSeats);
 router.get('/seat-holds', busCtrl.myHold);
 router.delete('/seat-holds', busCtrl.releaseHold);
+
+// Booking: fare with coupon → checkout (seats reserved, Razorpay order) → verify payment → ticket
+router.post('/bookings/quote', validate(tv.quoteSchema), bookingCtrl.quote);
+router.post('/checkouts', validate(tv.checkoutSchema), bookingCtrl.createCheckout);
+router.get('/checkouts/:id', bookingCtrl.getCheckout);
+router.post('/checkouts/:id/abandon', bookingCtrl.abandon);
+router.post('/checkouts/:id/verify-payment', validate(tv.verifyPaymentSchema), bookingCtrl.verifyPayment);
+router.get('/bookings/:id', bookingCtrl.getBooking);
 
 module.exports = router;

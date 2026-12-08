@@ -222,4 +222,35 @@ async function report(q = {}) {
   };
 }
 
-module.exports = { coupons, checkCoupon, reserveUse, releaseUse, discountFor, couponState, report };
+/** A short line the app shows under the coupon title, e.g. "10% off, up to ₹300" / "₹100 off". */
+function offerText(c) {
+  const inr = (n) => `₹${Number(n).toLocaleString('en-IN')}`;
+  const main = c.discountType === 'percent'
+    ? `${c.discountValue}% off${c.maxDiscount ? `, up to ${inr(c.maxDiscount)}` : ''}`
+    : `${inr(c.discountValue)} off`;
+  return `${main}${c.minBookingAmount ? ` on bookings above ${inr(c.minBookingAmount)}` : ''}`;
+}
+
+/** Live coupons for the customer app / website Offers screen (no login needed). */
+async function publicOffers() {
+  const today = todayIST();
+  const docs = await Coupon.find({
+    status: 'active',
+    $and: [
+      { $or: [{ validFrom: { $exists: false } }, { validFrom: null }, { validFrom: { $lte: today } }] },
+      { $or: [{ validTo: { $exists: false } }, { validTo: null }, { validTo: { $gte: today } }] },
+    ],
+  }).populate('routes', 'fromCity toCity').sort({ discountValue: -1, createdAt: -1 }).lean();
+  return docs
+    .filter((c) => couponState(c, today) === 'live')
+    .map((c) => ({
+      code: c.code, title: c.name, description: c.description || '', category: c.category,
+      discountType: c.discountType, discountValue: c.discountValue, maxDiscount: c.maxDiscount || 0,
+      minBookingAmount: c.minBookingAmount || 0, validTo: c.validTo || null, newUsersOnly: Boolean(c.newUsersOnly),
+      perUserLimit: c.perUserLimit || 0, paymentMethods: c.paymentMethods || [],
+      routes: (c.routes || []).map((r) => ({ fromCity: r.fromCity, toCity: r.toCity })),
+      offerText: offerText(c),
+    }));
+}
+
+module.exports = { publicOffers, coupons, checkCoupon, reserveUse, releaseUse, discountFor, couponState, report };

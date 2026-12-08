@@ -5,6 +5,8 @@ const app = require('./app');
 const User = require('./models/User');
 const Otp = require('./models/Otp');
 const Session = require('./models/Session');
+const SeatHold = require('./models/SeatHold');
+const Checkout = require('./models/Checkout');
 
 async function start() {
   // Listen first: hosts like Hostinger require listen() within a few seconds.
@@ -13,8 +15,16 @@ async function start() {
 
   await connectDB(mongoose);
   console.log('[db] MongoDB connected');
-  await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes()]);
+  await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes(), SeatHold.syncIndexes(), Checkout.syncIndexes()]);
   console.log('[db] Auth indexes synced');
+
+  // Unpaid online checkouts give their seats back after the payment window.
+  const { expireStale } = require('./services/checkout.service');
+  const sweep = () => expireStale()
+    .then((n) => n && console.log(`[checkout] released ${n} unpaid checkout(s)`))
+    .catch((e) => console.error('[checkout] sweep failed:', e.message));
+  setInterval(sweep, 60 * 1000).unref();
+  sweep();
 
   const shutdown = (sig) => {
     console.log(`[server] ${sig} received, shutting down`);

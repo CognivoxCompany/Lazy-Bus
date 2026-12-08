@@ -3,6 +3,9 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendSuccess } = require('../utils/ApiResponse');
 const pub = require('../services/public.service');
 const trips = require('../services/trip.service');
+const { publicOffers } = require('../services/coupon.service');
+const { publicContent } = require('../services/content.service');
+const { getPublicSettings } = require('../services/settings.service');
 const { optionalAuth } = require('../middlewares/auth.middleware');
 
 /** No login needed: data the customer website shows before sign-in. */
@@ -18,6 +21,29 @@ router.get('/popular-routes', asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Popular routes fetched', data: { items: await pub.popularRoutes() } });
 }));
 
+
+// App home screen in one call: settings, search cities, popular routes, banners and top offers.
+router.get('/home', asyncHandler(async (req, res) => {
+  cache(res);
+  const [settings, cities, popularRoutes, content, offers] = await Promise.all([
+    getPublicSettings(), pub.cities(), pub.popularRoutes(), publicContent(), publicOffers(),
+  ]);
+  sendSuccess(res, {
+    message: 'Home fetched',
+    data: {
+      settings, cities, popularRoutes,
+      banners: content.banners.filter((b) => b.placement === 'home_hero'),
+      offerBanners: content.banners.filter((b) => b.placement === 'offers'),
+      offers: offers.slice(0, 5),
+    },
+  });
+}));
+
+// Offers & Coupons screen
+router.get('/offers', asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=60');
+  sendSuccess(res, { message: 'Offers fetched', data: { items: await publicOffers() } });
+}));
 
 // Bus search, trip details and seat map (customer app + website). Seat availability changes fast: no caching.
 router.get('/trips', asyncHandler(async (req, res) => {

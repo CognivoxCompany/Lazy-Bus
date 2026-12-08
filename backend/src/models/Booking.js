@@ -42,6 +42,12 @@ const bookingSchema = new mongoose.Schema(
     boardingPoint: { type: String, trim: true, maxlength: 120, default: '' },
     droppingPoint: { type: String, trim: true, maxlength: 120, default: '' },
     passengers: { type: [passengerSchema], required: true },
+    // Online bookings: options the customer picked on the Passenger Details screen.
+    whatsappUpdates: { type: Boolean, default: false },
+    gstDetails: {
+      gstin: { type: String, trim: true, uppercase: true, maxlength: 15, default: '' },
+      businessName: { type: String, trim: true, maxlength: 120, default: '' },
+    },
     seats: { type: [String], required: true },
 
     fare: {

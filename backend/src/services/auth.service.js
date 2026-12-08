@@ -116,7 +116,19 @@ async function sendEmailOtp(email) {
  * POST /api/auth/email-otp/verify – email ownership is proven by the OTP,
  * so an existing account (admin or customer) with that verified email is signed in as-is.
  */
-async function loginWithEmailOtp(email, otp, meta) {
+/** Mobile number as +91XXXXXXXXXX when it is a 10-digit Indian number, otherwise digits with a +. */
+function normalizePhone(p) {
+  if (!p) return '';
+  const digits = p.replace(/\D/g, '');
+  if (p.trim().startsWith('+')) return `+${digits}`;
+  return digits.length === 10 ? `+91${digits}` : `+${digits}`;
+}
+
+/**
+ * profile (optional, from the Register tab): { firstName, lastName, phone }.
+ * Only fills what the account does not have yet, so it never overwrites an existing name.
+ */
+async function loginWithEmailOtp(email, otp, meta, profile = {}) {
   // Check blocked status before consuming the OTP for a clearer error.
   const existing = await User.findOne({ email });
   if (existing) userService.assertActive(existing);
@@ -126,12 +138,18 @@ async function loginWithEmailOtp(email, otp, meta) {
   let user = existing;
   let isNewUser = false;
   if (!user) {
-    user = await userService.createCustomer({ email, authProviders: [AUTH_PROVIDERS.EMAIL] });
+    user = await userService.createCustomer({
+      email, authProviders: [AUTH_PROVIDERS.EMAIL],
+      firstName: (profile.firstName || '').trim(), lastName: (profile.lastName || '').trim(),
+    });
+    if (profile.phone) { user.contactPhone = normalizePhone(profile.phone); await userService.saveUser(user); }
     isNewUser = true;
   } else {
     user.isEmailVerified = true;
     userService.addProvider(user, AUTH_PROVIDERS.EMAIL);
     user.lastLogin = new Date();
+    if (!user.firstName && profile.firstName) { user.firstName = profile.firstName.trim(); user.lastName = (profile.lastName || '').trim(); }
+    if (!user.phone && !user.contactPhone && profile.phone) user.contactPhone = normalizePhone(profile.phone);
     await userService.saveUser(user);
   }
 

@@ -13,6 +13,9 @@ const User = require('../src/models/User');
 const Session = require('../src/models/Session');
 const Route = require('../src/models/Route');
 const Schedule = require('../src/models/Schedule');
+const Coupon = require('../src/models/Coupon');
+const Otp = require('../src/models/Otp');
+const { hashOtp } = require('../src/services/otp.service');
 const { issueSession } = require('../src/services/auth.service');
 const { todayIST, addDays } = require('../src/utils/time');
 
@@ -20,6 +23,8 @@ const RUN = Date.now().toString(36).toUpperCase();
 const results = [];
 const userIds = [];
 const routeIds = [];
+const couponCodes = [];
+const regEmails = [];
 let BASE;
 
 async function call(method, url, { body, token } = {}) {
@@ -124,6 +129,62 @@ async function main() {
     return 'ok';
   });
 
+
+  const C1 = `LIVE${RUN.slice(-6)}`; const C2 = `OFF${RUN.slice(-6)}`; const C3 = `OLD${RUN.slice(-6)}`;
+  couponCodes.push(C1, C2, C3);
+  await Coupon.create([
+    { code: C1, name: 'Live offer', description: 'Test', discountType: 'percent', discountValue: 10, maxDiscount: 300, minBookingAmount: 500 },
+    { code: C2, name: 'Switched off', discountType: 'flat', discountValue: 50, status: 'inactive' },
+    { code: C3, name: 'Expired', discountType: 'flat', discountValue: 50, validTo: addDays(today, -1) },
+  ]);
+
+  await test('Offers list only live coupons, with a readable offer line', async () => {
+    const r = await call('GET', '/public/offers');
+    expectStatus(r, 200);
+    const items = r.body.data.items;
+    const live = items.find((c) => c.code === C1);
+    expect(live && live.offerText === '10% off, up to ₹300 on bookings above ₹500', `offerText: ${live && live.offerText}`);
+    expect(!items.some((c) => c.code === C2 || c.code === C3), 'inactive/expired coupon listed');
+    expect(!('usedCount' in live) && !('usageLimit' in live) && !('_id' in live), 'private fields exposed');
+    return `${items.length} live`;
+  });
+
+  await test('Home returns everything the app home screen needs in one call', async () => {
+    const r = await call('GET', '/public/home');
+    expectStatus(r, 200);
+    const d = r.body.data;
+    ['settings', 'cities', 'popularRoutes', 'banners', 'offerBanners', 'offers'].forEach((k) => expect(k in d, `missing ${k}`));
+    expect(d.cities.from.includes(A) && d.offers.length <= 5, 'cities / offers');
+    expect(d.popularRoutes.some((x) => x.from === A && x.to === B), 'popular route');
+    return 'ok';
+  });
+
+  const verify = async (email, otp, extra = {}) => {
+    await Otp.create({ email, otpHash: hashOtp(email, otp), expiresAt: new Date(Date.now() + 300000) });
+    return call('POST', '/auth/email-otp/verify', { body: { email, otp, ...extra } });
+  };
+
+  await test('Register tab: new account gets name and contact phone (not a verified phone)', async () => {
+    const email = `lazybus.public.reg.${RUN.toLowerCase()}@example.com`; regEmails.push(email);
+    const bad = await call('POST', '/auth/email-otp/verify', { body: { email, otp: '123456', firstName: '<b>', phone: 'abc' } });
+    expectStatus(bad, 400);
+    const r = await verify(email, '482915', { firstName: 'Neha', lastName: 'Verma', phone: '98765 43210', role: 'admin' });
+    expectStatus(r, 201);
+    const u = r.body.data.user;
+    expect(u.firstName === 'Neha' && u.lastName === 'Verma' && u.role === 'customer', 'name / role');
+    expect(u.contactPhone === '+919876543210' && !u.phone && !u.isPhoneVerified, `phone ${u.contactPhone} / ${u.phone}`);
+    return 'Neha Verma, +919876543210';
+  });
+
+  await test('Register details never overwrite an existing name', async () => {
+    const email = regEmails[0];
+    const r = await verify(email, '135790', { firstName: 'Someone', lastName: 'Else', phone: '9000000000' });
+    expectStatus(r, 200);
+    const u = r.body.data.user;
+    expect(u.firstName === 'Neha' && u.contactPhone === '+919876543210', 'existing data changed');
+    return 'kept';
+  });
+
   const cust = await makeUser('cust', 'customer');
   const admin = await makeUser('admin', 'admin', { firstName: 'Pub', lastName: 'Admin' });
 
@@ -155,6 +216,10 @@ async function main() {
 main()
   .catch((e) => { console.error(e); results.push({ name: 'setup', ok: false }); })
   .finally(async () => {
+    await Coupon.deleteMany({ code: { $in: couponCodes } });
+    const regUsers = await User.find({ email: { $in: regEmails } }).distinct('_id');
+    userIds.push(...regUsers);
+    await Otp.deleteMany({ email: { $in: regEmails } });
     await Schedule.deleteMany({ route: { $in: routeIds } });
     await Route.deleteMany({ _id: { $in: routeIds } });
     await Session.deleteMany({ user: { $in: userIds } });

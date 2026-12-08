@@ -23,7 +23,9 @@ exports.sendEmailOtp = asyncHandler(async (req, res) => {
 });
 
 exports.verifyEmailOtp = asyncHandler(async (req, res) => {
-  const result = await authService.loginWithEmailOtp(req.body.email, req.body.otp, meta(req));
+  const result = await authService.loginWithEmailOtp(req.body.email, req.body.otp, meta(req), {
+    firstName: req.body.firstName, lastName: req.body.lastName, phone: req.body.phone,
+  });
   sendSuccess(res, { statusCode: result.isNewUser ? 201 : 200, message: 'Login successful', data: loginPayload(result) });
 });
 

@@ -24,6 +24,9 @@ const userSchema = new mongoose.Schema(
     lastName: { type: String, trim: true, maxlength: 60, default: '' },
     email: { type: String, trim: true, lowercase: true, maxlength: 254 },
     phone: { type: String, trim: true, maxlength: 20 }, // E.164, e.g. +919876543210
+    // Mobile number typed by the customer (e.g. on the app's Register tab). NOT verified, so it is never used
+    // to log in or link accounts; it only pre-fills the contact number on bookings.
+    contactPhone: { type: String, trim: true, maxlength: 20, default: '' },
     firebaseUid: { type: String, trim: true, maxlength: 128 },
     isEmailVerified: { type: Boolean, default: false },
     isPhoneVerified: { type: Boolean, default: false },
@@ -56,6 +59,7 @@ userSchema.methods.toPublicJSON = function toPublicJSON() {
     lastName: this.lastName,
     email: this.email || null,
     phone: this.phone || null,
+    contactPhone: this.contactPhone || null,
     isEmailVerified: this.isEmailVerified,
     isPhoneVerified: this.isPhoneVerified,
     authProviders: this.authProviders,
