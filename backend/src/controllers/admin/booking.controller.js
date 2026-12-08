@@ -16,6 +16,10 @@ exports.create = asyncHandler(async (req, res) => {
   sendSuccess(res, { statusCode: 201, message: 'Booking confirmed', data: { booking } });
 });
 
+exports.quote = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: req.body.couponCode ? 'Coupon applied' : 'Fare quoted', data: await bookingService.quoteBooking(req.body) });
+});
+
 exports.cancel = asyncHandler(async (req, res) => {
   const result = await bookingService.cancelBooking(req.params.id, req.body, req.user);
   sendSuccess(res, { message: 'Booking cancelled', data: result });

@@ -237,6 +237,10 @@ function NewBooking() {
   const [dropping, setDropping] = useState('');
   const [method, setMethod] = useState('cash');
   const [reference, setReference] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [coupon, setCoupon] = useState(null); // { code, name, fare } once the server accepted it
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [couponError, setCouponError] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -289,7 +293,34 @@ function NewBooking() {
   // First passenger doubles as the contact person unless filled separately.
   const firstName = seats[0] ? pax[seats[0]]?.name : '';
 
-  const quote = trip && pricing && seats.length ? quoteFare(trip.seatFare ?? trip.baseFare, seats.length, pricing) : null;
+  const applyCoupon = async (code) => {
+    if (!code || !trip || !seats.length) return;
+    setCouponBusy(true);
+    setCouponError('');
+    try {
+      const r = await bookingsApi.quote({
+        scheduleId: trip.scheduleId, travelDate: date, seatCount: seats.length, couponCode: code, paymentMethod: method,
+        ...(contact.phone.trim() && { phone: contact.phone.trim() }),
+      });
+      setCoupon({ ...r.data.coupon, fare: r.data.fare });
+    } catch (e) {
+      setCoupon(null);
+      setCouponError(e.message);
+    } finally {
+      setCouponBusy(false);
+    }
+  };
+  // Seats, trip, phone or payment method changed: check the applied coupon again on the new booking.
+  const appliedCode = coupon?.code;
+  useEffect(() => {
+    if (!appliedCode) return undefined;
+    if (!trip || !seats.length) { setCoupon(null); return undefined; }
+    const t = setTimeout(() => applyCoupon(appliedCode), 400);
+    return () => clearTimeout(t);
+  }, [trip?.scheduleId, seats.length, method, contact.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const plainQuote = trip && pricing && seats.length ? quoteFare(trip.seatFare ?? trip.baseFare, seats.length, pricing) : null;
+  const quote = coupon?.fare && plainQuote && coupon.fare.seatTotal === plainQuote.seatTotal ? coupon.fare : plainQuote;
   const paxOk = seats.every((s) => (pax[s]?.name || '').trim().length >= 2 && pax[s]?.age !== '' && Number(pax[s]?.age) >= 0 && Number(pax[s]?.age) <= 120);
   const contactName = contact.name.trim() || (firstName || '').trim();
   const canSave = trip && seats.length > 0 && paxOk && contactName.length >= 2 && contact.phone.trim().length >= 8 && !saving;
@@ -306,6 +337,7 @@ function NewBooking() {
       ...(boarding && { boardingPoint: boarding }),
       ...(dropping && { droppingPoint: dropping }),
       ...(reference.trim() && { paymentReference: reference.trim() }),
+      ...(coupon && { couponCode: coupon.code }),
     };
     try {
       const r = await bookingsApi.create(body);
@@ -314,6 +346,7 @@ function NewBooking() {
     } catch (e) {
       setError(e.message);
       if (/already booked/i.test(e.message)) pickTrip(trip); // refresh the seat map
+      if (/coupon/i.test(e.message)) { setCoupon(null); setCouponError(e.message); }
     } finally {
       setSaving(false);
     }
@@ -453,14 +486,35 @@ function NewBooking() {
                 <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
                   {[
                     [`Seats (${seats.length} × ${formatINR(trip.seatFare ?? trip.baseFare)})`, quote?.seatTotal || 0],
+                    ...(quote?.discount > 0 ? [[`Coupon ${coupon?.code || ''}`, -quote.discount]] : []),
                     ['Convenience fee', quote ? quote.convenienceFee : 0],
                     [`GST (${pricing?.gstRate ?? 0}%)`, quote?.gst || 0],
                   ].map(([l, v]) => (
-                    <div key={l} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}><span style={{ color: '#64748b' }}>{l}</span><span>{formatINR(v)}</span></div>
+                    <div key={l} style={{ display: 'flex', justifyContent: 'space-between', padding: '3px 0' }}><span style={{ color: '#64748b' }}>{l}</span><span style={v < 0 ? { color: '#16a34a', fontWeight: 600 } : undefined}>{v < 0 ? `−${formatINR(-v)}` : formatINR(v)}</span></div>
                   ))}
                   <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: 6, fontWeight: 800, fontSize: 15 }}>
                     <span>Total</span><span>{formatINR(quote?.total || 0)}</span>
                   </div>
+                </div>
+                <div className="form-field">
+                  <label>Coupon code</label>
+                  {coupon ? (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderRadius: 8, background: '#ecfdf3', fontSize: 12.5 }}>
+                      <span><strong style={{ color: '#15803d' }}>{coupon.code}</strong> applied — {formatINR(coupon.fare?.discount || 0)} off{couponBusy ? '…' : ''}</span>
+                      <button type="button" className="btn btn-outline btn-sm" onClick={() => { setCoupon(null); setCouponInput(''); setCouponError(''); }}>Remove</button>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <input className="form-control" maxLength={20} placeholder="e.g. LAZY100" value={couponInput}
+                        onChange={(e) => { setCouponInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setCouponError(''); }}
+                        onKeyDown={(e) => e.key === 'Enter' && applyCoupon(couponInput)} />
+                      <button type="button" className="btn btn-outline" disabled={!couponInput || !seats.length || couponBusy} onClick={() => applyCoupon(couponInput)}>
+                        {couponBusy ? <Loader2 size={14} className="spin" /> : 'Apply'}
+                      </button>
+                    </div>
+                  )}
+                  {couponError && <span style={{ fontSize: 11.5, color: '#e11d48' }}>{couponError}</span>}
+                  {!coupon && !couponError && couponInput && !seats.length && <span style={{ fontSize: 11.5, color: '#64748b' }}>Pehle seat chuniye.</span>}
                 </div>
                 <div className="form-field">
                   <label>Payment received via</label>

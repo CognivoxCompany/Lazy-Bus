@@ -33,11 +33,20 @@ export const bookingLabel = (b) =>
   b.status === 'cancelled' ? 'Cancelled' : new Date(b.departureAt) <= new Date() ? 'Completed' : 'Confirmed';
 export const paymentLabel = (s) => ({ paid: 'Paid', refunded: 'Refunded', partially_refunded: 'Part Refunded' }[s] || s);
 
-/** Fare for a seat count, same formula as the backend (convenience fee once per booking, GST on seat total). */
-export function quoteFare(baseFare, seats, pricing, convenienceFee = pricing.convenienceFee) {
-  const seatTotal = money(baseFare * seats);
-  const gst = money((seatTotal * pricing.gstRate) / 100);
-  return { seatTotal, convenienceFee: money(convenienceFee), gst, total: money(seatTotal + convenienceFee + gst) };
+/** Coupon discount on a seat total, same as the backend (whole rupees, capped). */
+export function couponDiscount(rule, seatTotal) {
+  if (!rule?.discountType || seatTotal <= 0) return 0;
+  let d = rule.discountType === 'percent' ? (seatTotal * rule.discountValue) / 100 : rule.discountValue;
+  if (rule.discountType === 'percent' && rule.maxDiscount > 0) d = Math.min(d, rule.maxDiscount);
+  return Math.floor(Math.min(d, seatTotal));
+}
+
+/** Fare for a seat count, same formula as the backend (convenience fee once per booking, GST after discount). */
+export function quoteFare(seatFare, seats, pricing, convenienceFee = pricing.convenienceFee, couponRule = null) {
+  const seatTotal = money(seatFare * seats);
+  const discount = couponDiscount(couponRule, seatTotal);
+  const gst = money(((seatTotal - discount) * pricing.gstRate) / 100);
+  return { seatTotal, discount, convenienceFee: money(convenienceFee), gst, total: money(seatTotal - discount + convenienceFee + gst) };
 }
 
 /** 2 + 2 seat grid. `own` = seats that look booked but belong to this booking (can be re-picked). */
@@ -225,7 +234,7 @@ function ReschedulePanel({ booking, onDone, onBack }) {
 
   const sameTrip = trip && trip.scheduleId === booking.schedule && date === booking.travelDate;
   const own = sameTrip ? booking.seats : [];
-  const quote = trip && pricing ? quoteFare(trip.seatFare ?? trip.baseFare, n, pricing, booking.fare.convenienceFee) : null;
+  const quote = trip && pricing ? quoteFare(trip.seatFare ?? trip.baseFare, n, pricing, booking.fare.convenienceFee, booking.fare.couponRule) : null;
   const diff = quote ? money(quote.total - booking.fare.total) : 0;
   const unchanged = sameTrip && [...seats].join() === booking.seats.join();
   const valid = trip && seats.length === n && !unchanged;

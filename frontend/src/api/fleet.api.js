@@ -33,6 +33,7 @@ export const bookingsApi = {
   list: (params) => apiRequest(`/admin/bookings${qs(params)}`),
   get: (id) => apiRequest(`/admin/bookings/${id}`),
   create: (body) => apiRequest('/admin/bookings', { method: 'POST', body }),
+  quote: (body) => apiRequest('/admin/bookings/quote', { method: 'POST', body }),
   cancel: (id, body) => apiRequest(`/admin/bookings/${id}/cancel`, { method: 'POST', body }),
   reschedule: (id, body) => apiRequest(`/admin/bookings/${id}/reschedule`, { method: 'POST', body }),
 };
@@ -46,6 +47,7 @@ export const usersApi = {
 export const driversApi = crud('drivers');
 export const conductorsApi = crud('conductors');
 export const fareRulesApi = crud('fare-rules');
+export const couponsApi = { ...crud('coupons'), report: (params) => apiRequest(`/admin/coupons/report${qs(params)}`) };
 export const pricingApi = {
   preview: (params) => apiRequest(`/admin/pricing/preview${qs(params)}`),
   bulkAdjust: (body) => apiRequest('/admin/pricing/bulk-adjust', { method: 'POST', body }),

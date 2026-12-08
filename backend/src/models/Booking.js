@@ -52,6 +52,9 @@ const bookingSchema = new mongoose.Schema(
       seatTotal: { type: Number, required: true },
       discount: { type: Number, default: 0 },
       couponCode: { type: String, default: '' },
+      coupon: { type: mongoose.Schema.Types.ObjectId, ref: 'Coupon', default: null },
+      // How the discount was worked out, kept so a reschedule can re-apply it on the new fare.
+      couponRule: { discountType: String, discountValue: Number, maxDiscount: Number },
       convenienceFee: { type: Number, default: 0 },
       gstRate: { type: Number, default: 0 },
       gst: { type: Number, default: 0 },
@@ -95,5 +98,7 @@ bookingSchema.index({ createdAt: -1 });
 bookingSchema.index({ status: 1, createdAt: -1 });
 bookingSchema.index({ schedule: 1, travelDate: 1 });
 bookingSchema.index({ 'contact.phone': 1 });
+
+bookingSchema.index({ 'fare.coupon': 1, createdAt: -1 }, { partialFilterExpression: { 'fare.coupon': { $type: 'objectId' } } });
 
 module.exports = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);

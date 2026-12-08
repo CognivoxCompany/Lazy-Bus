@@ -22,6 +22,9 @@ const staff = require('../services/staff.service');
 const pricing = require('../services/pricing.service');
 const pricingCtrl = require('../controllers/admin/pricing.controller');
 const pv2 = require('../validators/pricing.validator');
+const couponService = require('../services/coupon.service');
+const couponCtrl = require('../controllers/admin/coupon.controller');
+const cv = require('../validators/coupon.validator');
 const uv = require('../validators/users.validator');
 
 const router = express.Router();
@@ -73,11 +76,16 @@ router.get('/pricing/history', pricingCtrl.history);
 router.get('/pricing/dynamic', pricingCtrl.getDynamic);
 router.put('/pricing/dynamic', validate(pv2.dynamicSchema), pricingCtrl.setDynamic);
 mount('fare-rules', pricing.fareRules, 'Fare rule', pv2.fareRule);
+
+// Coupons
+router.get('/coupons/report', couponCtrl.report);
+mount('coupons', couponService.coupons, 'Coupon', cv.coupon);
 router.get('/schedules/:id/seats', bookingCtrl.seatMap);
 
 // Bookings
 router.get('/bookings', bookingCtrl.list);
 router.post('/bookings', validate(bv.createBookingSchema), bookingCtrl.create);
+router.post('/bookings/quote', validate(bv.quoteBookingSchema), bookingCtrl.quote);
 router.get('/bookings/:id', bookingCtrl.get);
 router.post('/bookings/:id/cancel', validate(bv.cancelBookingSchema), bookingCtrl.cancel);
 router.post('/bookings/:id/reschedule', validate(bv.rescheduleBookingSchema), bookingCtrl.reschedule);

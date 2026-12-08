@@ -23,6 +23,15 @@ module.exports = {
     droppingPoint: r.optional(r.text('Dropping point', 120, { min: 0 })),
     paymentMethod: r.oneOf('Payment method', C.PAYMENT_METHODS),
     paymentReference: r.optional(r.text('Payment reference', 100, { min: 0 })),
+    couponCode: r.optional(r.text('Coupon code', 20, { min: 0, pattern: /^[A-Za-z0-9]*$/, msg: 'Coupon code can only have letters and numbers.' })),
+  }),
+  quoteBookingSchema: r.schema({
+    scheduleId: r.objectId('Schedule'),
+    travelDate: r.isoDate('Travel date'),
+    seatCount: r.number('Seat count', 1, 10, { integer: true }),
+    couponCode: r.optional(r.text('Coupon code', 20, { min: 0, pattern: /^[A-Za-z0-9]*$/, msg: 'Coupon code can only have letters and numbers.' })),
+    phone: r.optional(r.text('Phone', 20, { min: 0 })),
+    paymentMethod: r.optional(r.oneOf('Payment method', C.PAYMENT_METHODS)),
   }),
   rescheduleBookingSchema: r.schema({
     scheduleId: r.objectId('Schedule'),
