@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -14,6 +15,12 @@ class ETicketScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final b = booking ?? DummyData.bookings.first;
+    final passengers = b.passengerList.isNotEmpty
+        ? b.passengerList
+        : [
+            Passenger(name: 'Prince Raj', age: 23, gender: 'Male', seatNo: '4A'),
+            Passenger(name: 'Rohit Kumar', age: 22, gender: 'Male', seatNo: '4B'),
+          ];
     return HeaderScaffold(
       title: 'E-Ticket',
       headerHeight: 155,
@@ -95,7 +102,7 @@ class ETicketScreen extends StatelessWidget {
                 InfoItem(
                     icon: Icons.confirmation_number_outlined,
                     label: 'Total Paid',
-                    value: rupee(b.amount),
+                    value: b.total > 0 ? money(b.total) : rupee(b.amount),
                     valueColor: AppColors.green),
               ]),
               const Padding(
@@ -134,19 +141,26 @@ class ETicketScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text('1. Prince Raj (M, 23) – Seat 4A',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 12.5)),
-                        const SizedBox(height: 4),
-                        const Text('2. Rohit Kumar (M, 22) – Seat 4B',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 12.5)),
-                        const SizedBox(height: 12),
-                        _stop('Boarding Point', '${b.fromCity}, Gate No. 3',
-                            b.depTime, AppColors.green),
+                        for (var i = 0; i < passengers.length; i++)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('${i + 1}. ${passengers[i].ticketLine}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5)),
+                          ),
                         const SizedBox(height: 8),
-                        _stop('Dropping Point', '${b.toCity}, Bus Stand',
-                            b.arrTime, AppColors.red),
+                        _stop(
+                            'Boarding Point',
+                            b.boarding?.name ?? '${b.fromCity}, Gate No. 3',
+                            b.boarding?.time ?? b.depTime,
+                            AppColors.green),
+                        const SizedBox(height: 8),
+                        _stop(
+                            'Dropping Point',
+                            b.dropping?.name ?? '${b.toCity}, Bus Stand',
+                            b.dropping?.time ?? b.arrTime,
+                            AppColors.red),
                       ],
                     ),
                   ),
@@ -161,8 +175,14 @@ class ETicketScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.border, width: 1.5),
                         ),
-                        child: const Icon(Icons.qr_code_2_rounded,
-                            size: 82, color: AppColors.textDark),
+                        padding: const EdgeInsets.all(4),
+                        child: b.qrData.isEmpty
+                            ? const Icon(Icons.qr_code_2_rounded,
+                                size: 82, color: AppColors.textDark)
+                            : QrImageView(
+                                data: b.qrData,
+                                padding: EdgeInsets.zero,
+                              ),
                       ),
                       const SizedBox(height: 6),
                       const Text('Scan for Check-in',

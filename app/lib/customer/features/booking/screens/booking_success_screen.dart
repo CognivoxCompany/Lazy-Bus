@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
+import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
@@ -8,11 +9,14 @@ import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
-  const BookingSuccessScreen({super.key});
+  final Booking? booking;
+  const BookingSuccessScreen({super.key, this.booking});
 
   @override
   Widget build(BuildContext context) {
-    final booking = DummyData.bookings.first;
+    final booking = this.booking ?? DummyData.bookings.first;
+    final board = booking.boarding ?? DummyData.boardingPoints.first;
+    final drop = booking.dropping ?? DummyData.droppingPoints.first;
     final top = MediaQuery.of(context).padding.top;
 
     return Scaffold(
@@ -125,8 +129,6 @@ class BookingSuccessScreen extends StatelessWidget {
                           operator: booking.operator,
                           type: booking.type,
                           color: booking.color,
-                          rating: 4.6,
-                          ratingCount: '2.8K',
                         ),
                         const SizedBox(height: 12),
                         JourneyRow(booking),
@@ -150,7 +152,9 @@ class BookingSuccessScreen extends StatelessWidget {
                           InfoItem(
                               icon: Icons.confirmation_number_outlined,
                               label: 'Total Paid',
-                              value: rupee(booking.amount),
+                              value: booking.total > 0
+                                  ? money(booking.total)
+                                  : rupee(booking.amount),
                               valueColor: AppColors.green,
                               valueSize: 14),
                         ]),
@@ -212,17 +216,11 @@ class BookingSuccessScreen extends StatelessWidget {
                     icon: Icons.directions_bus_outlined,
                     child: Column(
                       children: [
-                        _tripStop(
-                            AppColors.green,
-                            'Boarding Point',
-                            '${DummyData.boardingPoints.first.name}, Gate No. 3',
-                            DummyData.boardingPoints.first.time),
+                        _tripStop(AppColors.green, 'Boarding Point',
+                            board.name, board.time),
                         const Divider(height: 16),
-                        _tripStop(
-                            AppColors.red,
-                            'Dropping Point',
-                            DummyData.droppingPoints.first.address,
-                            DummyData.droppingPoints.first.time),
+                        _tripStop(AppColors.red, 'Dropping Point',
+                            drop.name, drop.time),
                       ],
                     ),
                   ),

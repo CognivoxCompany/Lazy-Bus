@@ -85,7 +85,7 @@ class LazyBusApp extends StatelessWidget {
             page = const PaymentScreen();
             break;
           case '/booking-success':
-            page = const BookingSuccessScreen();
+            page = BookingSuccessScreen(booking: settings.arguments as Booking?);
             break;
           case '/ticket':
             final b = settings.arguments as Booking?;

@@ -191,7 +191,30 @@ class Passenger {
   String name;
   int age;
   String gender; // Male / Female
-  Passenger({this.name = '', this.age = 0, this.gender = 'Male'});
+  String seatNo;
+  Passenger({
+    this.name = '',
+    this.age = 0,
+    this.gender = 'Male',
+    this.seatNo = '',
+  });
+
+  /// "Prince Raj (M, 23) – Seat 4A"
+  String get ticketLine {
+    final g = gender.isEmpty ? '' : gender[0].toUpperCase();
+    final seat = seatNo.isEmpty ? '' : ' – Seat $seatNo';
+    return '$name ($g, $age)$seat';
+  }
+}
+
+const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/// "2026-12-10" -> "Thu, 10 Dec 2026"
+String prettyDate(String ymd) {
+  final d = DateTime.tryParse(ymd);
+  if (d == null) return ymd;
+  return '${_days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
 }
 
 enum BookingStatus { upcoming, completed, cancelled }
@@ -213,6 +236,15 @@ class Booking {
   final BookingStatus status;
   final Color color;
 
+  // Live booking (empty for the old dummy bookings).
+  final String id;
+  final String busName;
+  final List<Passenger> passengerList;
+  final StopPoint? boarding;
+  final StopPoint? dropping;
+  final String qrData;
+  final double total;
+
   const Booking({
     required this.pnr,
     required this.operator,
@@ -229,7 +261,69 @@ class Booking {
     required this.amount,
     required this.status,
     required this.color,
+    this.id = '',
+    this.busName = '',
+    this.passengerList = const [],
+    this.boarding,
+    this.dropping,
+    this.qrData = '',
+    this.total = 0,
   });
+
+  /// From `GET /customer/bookings/:id` (also returned by verify-payment).
+  factory Booking.fromApi(Map<String, dynamic> j) {
+    final trip = (j['trip'] as Map?)?.cast<String, dynamic>() ?? {};
+    final fare = (j['fare'] as Map?)?.cast<String, dynamic>() ?? {};
+    final ticket = (j['ticket'] as Map?)?.cast<String, dynamic>() ?? {};
+    final seats = ((j['seats'] as List?) ?? const []).map((s) => '$s').toList();
+    final type = (trip['busType'] ?? '') as String;
+    StopPoint? stop(String key) {
+      final m = (j[key] as Map?)?.cast<String, dynamic>();
+      if (m == null) return null;
+      return StopPoint((m['name'] ?? '') as String, '', time12((m['time'] ?? '') as String));
+    }
+
+    final travelDate = (j['travelDate'] ?? '') as String;
+    final total = ((fare['total'] ?? 0) as num).toDouble();
+    final status = switch (j['status']) {
+      'cancelled' => BookingStatus.cancelled,
+      'completed' => BookingStatus.completed,
+      _ => BookingStatus.upcoming,
+    };
+    return Booking(
+      id: '${j['_id'] ?? ''}',
+      pnr: (j['pnr'] ?? j['bookingNo'] ?? '') as String,
+      operator: (trip['operatorName'] ?? '') as String,
+      busName: (trip['busName'] ?? '') as String,
+      type: type,
+      fromCity: (trip['fromCity'] ?? '') as String,
+      toCity: (trip['toCity'] ?? '') as String,
+      depDate: prettyDate(travelDate),
+      depTime: time12((trip['departureTime'] ?? '') as String),
+      arrDate: prettyDate((j['arrivalDate'] ?? travelDate) as String),
+      arrTime: time12((j['arrivalTime'] ?? '') as String),
+      duration: durationText(((trip['durationMinutes'] ?? 0) as num).toInt()),
+      seats: seats.join(', '),
+      passengers: ((j['passengers'] as List?) ?? const []).length,
+      amount: total.round(),
+      total: total,
+      status: status,
+      color: busTypeColor(type),
+      passengerList: ((j['passengers'] as List?) ?? const []).map((p) {
+        final m = (p as Map).cast<String, dynamic>();
+        final g = (m['gender'] ?? '') as String;
+        return Passenger(
+          name: (m['name'] ?? '') as String,
+          age: ((m['age'] ?? 0) as num).toInt(),
+          gender: g.isEmpty ? '' : '${g[0].toUpperCase()}${g.substring(1)}',
+          seatNo: '${m['seatNo'] ?? ''}',
+        );
+      }).toList(),
+      boarding: stop('boarding'),
+      dropping: stop('dropping'),
+      qrData: (ticket['qrData'] ?? '') as String,
+    );
+  }
 }
 
 enum NotifType { booking, offer, update }

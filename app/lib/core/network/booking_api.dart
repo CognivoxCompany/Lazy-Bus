@@ -1,3 +1,4 @@
+import '../../shared/models/models.dart';
 import 'api_client.dart';
 
 /// One seat on the coach map, from `GET /public/trips/:id/seats`.
@@ -143,7 +144,33 @@ class OfferInfo {
   const OfferInfo(this.code, this.title, this.text);
 }
 
-/// Signed-in booking calls: seat map, seat hold, fare quote.
+/// A checkout: seats reserved while the customer pays (about 15 minutes).
+class CheckoutInfo {
+  final String id;
+  final DateTime? expiresAt;
+  final double total;
+
+  /// Everything Razorpay Checkout needs (keyId, orderId, amount in paise...).
+  final Map<String, dynamic> payment;
+  const CheckoutInfo(this.id, this.expiresAt, this.total, this.payment);
+
+  bool get open =>
+      expiresAt == null ||
+      expiresAt!.isAfter(DateTime.now().add(const Duration(seconds: 30)));
+
+  factory CheckoutInfo.fromJson(Map<String, dynamic> j) {
+    final c = (j['checkout'] as Map?)?.cast<String, dynamic>() ?? {};
+    final fare = (c['fare'] as Map?)?.cast<String, dynamic>() ?? {};
+    return CheckoutInfo(
+      '${c['_id'] ?? ''}',
+      DateTime.tryParse('${c['expiresAt'] ?? ''}')?.toLocal(),
+      ((fare['total'] ?? 0) as num).toDouble(),
+      (j['payment'] as Map?)?.cast<String, dynamic>() ?? {},
+    );
+  }
+}
+
+/// Signed-in booking calls: seat map, seat hold, fare quote, checkout.
 class BookingApi {
   BookingApi._();
   static final BookingApi instance = BookingApi._();
@@ -206,5 +233,66 @@ class BookingApi {
         desc.isNotEmpty ? desc : (m['offerText'] ?? '') as String,
       );
     }).toList();
+  }
+
+  /// Reserves the held seats and opens a Razorpay order.
+  /// method: upi | card | netbanking | wallet
+  Future<CheckoutInfo> checkout(BookingDraft d, String method) async {
+    final bus = d.bus!;
+    final data = await _api.post('/customer/checkouts', {
+      'scheduleId': bus.scheduleId,
+      'travelDate': bus.travelDate,
+      'passengers': [
+        for (var i = 0; i < d.passengers.length; i++)
+          {
+            'name': d.passengers[i].name,
+            'age': d.passengers[i].age,
+            'gender': d.passengers[i].gender.toLowerCase(),
+            'seatNo': d.seats[i],
+          },
+      ],
+      'contact': {
+        'name': d.passengers.isEmpty ? '' : d.passengers.first.name,
+        'phone': d.mobile,
+        if (d.email.isNotEmpty) 'email': d.email,
+      },
+      if (d.boardingPoint != null) 'boardingPoint': d.boardingPoint!.name,
+      if (d.droppingPoint != null) 'droppingPoint': d.droppingPoint!.name,
+      if (d.couponCode.isNotEmpty) 'couponCode': d.couponCode,
+      'paymentMethod': method,
+      'whatsappUpdates': d.whatsappUpdates,
+    });
+    return CheckoutInfo.fromJson(data);
+  }
+
+  /// Checks Razorpay's signature on the server and confirms the booking.
+  Future<Booking> verifyPayment(
+    String checkoutId, {
+    required String orderId,
+    required String paymentId,
+    required String signature,
+  }) async {
+    final data = await _api.post('/customer/checkouts/$checkoutId/verify-payment', {
+      'razorpay_order_id': orderId,
+      'razorpay_payment_id': paymentId,
+      'razorpay_signature': signature,
+    });
+    return Booking.fromApi((data['booking'] as Map).cast<String, dynamic>());
+  }
+
+  /// Status of a checkout: pending | paid | expired | abandoned | refund_due.
+  Future<String> checkoutStatus(String checkoutId) async {
+    final data = await _api.get('/customer/checkouts/$checkoutId');
+    final c = (data['checkout'] as Map?)?.cast<String, dynamic>() ?? {};
+    return (c['status'] ?? '') as String;
+  }
+
+  /// The customer left the payment: frees the seats.
+  Future<void> abandon(String checkoutId) =>
+      _api.post('/customer/checkouts/$checkoutId/abandon');
+
+  Future<Booking> booking(String id) async {
+    final data = await _api.get('/customer/bookings/$id');
+    return Booking.fromApi((data['booking'] as Map).cast<String, dynamic>());
   }
 }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
 import '../../../../shared/models/models.dart';
@@ -15,7 +18,195 @@ class PaymentScreen extends StatefulWidget {
 
 class _PaymentScreenState extends State<PaymentScreen> {
   final _draft = BookingDraft.instance;
+  final _api = BookingApi.instance;
+  final _razorpay = Razorpay();
   int _method = 0;
+  bool _busy = false;
+  bool _paid = false;
+
+  /// Open checkout (seats reserved) that a retry can pay again.
+  CheckoutInfo? _checkout;
+
+  static const _methodKeys = ['upi', 'card', 'netbanking', 'wallet'];
+
+  @override
+  void initState() {
+    super.initState();
+    _razorpay.on(Razorpay.EVENT_PAYMENT_SUCCESS, _onSuccess);
+    _razorpay.on(Razorpay.EVENT_PAYMENT_ERROR, _onError);
+    _razorpay.on(Razorpay.EVENT_EXTERNAL_WALLET, (_) {});
+  }
+
+  @override
+  void dispose() {
+    _razorpay.clear();
+    final c = _checkout;
+    final bus = _draft.bus;
+    if (!_paid && c != null && bus != null) {
+      // Back to the summary without paying: free the reserved seats and hold
+      // them again, so the customer can come back and pay.
+      () async {
+        try {
+          await _api.abandon(c.id);
+          _draft.holdExpiresAt =
+              await _api.holdSeats(bus.scheduleId, bus.travelDate, _draft.seats);
+        } catch (_) {}
+      }();
+    }
+    super.dispose();
+  }
+
+  void _toast(String msg) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _pay() async {
+    if (_busy) return;
+    if (_draft.bus == null || _draft.seats.isEmpty || _draft.passengers.isEmpty) {
+      _toast('Please select seats and add passenger details first.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      var c = _checkout;
+      if (c == null || !c.open) {
+        if (c != null) await _api.abandon(c.id).catchError((_) {});
+        c = await _api.checkout(_draft, _methodKeys[_method]);
+        _checkout = c;
+      }
+      _open(c);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      if (e.message.contains('expired') || e.status == 409) {
+        await _seatsGone(e.message);
+        return;
+      }
+      _toast(e.message);
+      // A failed checkout frees the seats; hold them again for a retry.
+      _checkout = null;
+      final bus = _draft.bus!;
+      _api
+          .holdSeats(bus.scheduleId, bus.travelDate, _draft.seats)
+          .then((t) => _draft.holdExpiresAt = t)
+          .catchError((_) => null);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      _toast('$e');
+    }
+  }
+
+  void _open(CheckoutInfo c) {
+    final p = c.payment;
+    final prefill = (p['prefill'] as Map?)?.cast<String, dynamic>() ?? {};
+    _razorpay.open({
+      'key': p['keyId'],
+      'order_id': p['orderId'],
+      'amount': p['amount'],
+      'currency': p['currency'] ?? 'INR',
+      'name': p['name'] ?? 'LazyBus',
+      'description': p['description'] ?? '',
+      'timeout': 600,
+      'prefill': {
+        ...prefill,
+        'method': _methodKeys[_method],
+      },
+      'theme': {'color': '#1E4FD8'},
+    });
+  }
+
+  /// Seats were taken or the hold ran out: pick seats again.
+  Future<void> _seatsGone(String msg) async {
+    _checkout = null;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Select seats again'),
+        content: Text(msg),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    _draft.holdExpiresAt = null;
+    Navigator.popUntil(
+      context,
+      (r) => r.settings.name == '/seats' || r.isFirst,
+    );
+  }
+
+  Future<void> _onSuccess(PaymentSuccessResponse r) async {
+    final c = _checkout;
+    if (c == null) return;
+    _paid = true;
+    try {
+      final booking = await _api.verifyPayment(
+        c.id,
+        orderId: r.orderId ?? '',
+        paymentId: r.paymentId ?? '',
+        signature: r.signature ?? '',
+      );
+      _done(booking);
+    } catch (e) {
+      // The payment went through; the server may still have confirmed it.
+      try {
+        if (await _api.checkoutStatus(c.id) == 'paid') {
+          _done(await _api.booking(c.id));
+          return;
+        }
+      } catch (_) {}
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Payment received'),
+          content: Text(
+            'We could not confirm your booking yet ($e). If money was deducted, '
+            'it will be confirmed or refunded automatically. Check My Bookings or '
+            'contact support with payment ID ${r.paymentId ?? ''}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
+  void _done(Booking booking) {
+    if (!mounted) return;
+    _checkout = null;
+    _draft
+      ..seats = []
+      ..passengers = []
+      ..couponCode = ''
+      ..quote = null
+      ..holdExpiresAt = null;
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      '/booking-success',
+      (r) => r.settings.name == '/home' || r.isFirst,
+      arguments: booking,
+    );
+  }
+
+  void _onError(PaymentFailureResponse r) {
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
+    _toast(cancelled
+        ? 'Payment cancelled. Your seats stay reserved for a few minutes – tap Pay to try again.'
+        : 'Payment failed: ${r.message ?? 'please try again'}');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +250,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             ],
           ),
         ),
-        buttonText: 'Pay ${money(total)}',
-        onTap: () => Navigator.pushNamedAndRemoveUntil(
-            context, '/booking-success', (r) => r.settings.name == '/home'),
+        buttonText: _busy ? 'Please wait...' : 'Pay ${money(total)}',
+        onTap: _pay,
       ),
       children: [
         SectionCard(
@@ -85,7 +275,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         style: const TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 13.5)),
                     const SizedBox(height: 6),
-                    const _SmallLine(Icons.calendar_today_outlined, 'Wed, 10 Dec 2026'),
+                    _SmallLine(Icons.calendar_today_outlined,
+                        prettyDate(bus.travelDate.isNotEmpty ? bus.travelDate : apiDate(_draft.date))),
                     _SmallLine(Icons.people_outline, '${_draft.seats.length} Passengers'),
                     _SmallLine(Icons.event_seat_outlined, 'Seats: ${_draft.seats.join(', ')}'),
                   ],
@@ -140,7 +331,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 final m = methods[i];
                 final sel = _method == i;
                 return InkWell(
-                  onTap: () => setState(() => _method = i),
+                  onTap: _busy ? null : () => setState(() => _method = i),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     margin: const EdgeInsets.only(bottom: 10),
