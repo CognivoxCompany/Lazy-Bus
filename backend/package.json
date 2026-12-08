@@ -16,7 +16,8 @@
     "test:coupons": "node tests/coupons.e2e.js",
     "test:reports": "node tests/reports.e2e.js",
     "test:notifications": "node tests/notifications.e2e.js",
-    "test:content": "node tests/content.e2e.js"
+    "test:content": "node tests/content.e2e.js",
+    "test:public": "node tests/public.e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

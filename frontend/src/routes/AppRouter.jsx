@@ -1,14 +1,14 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import AdminRoutes from './AdminRoutes';
+import CustomerRoutes from './CustomerRoutes';
 
 export default function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/admin/*" element={<AdminRoutes />} />
-        <Route path="/" element={<Navigate to="/admin/dashboard" replace />} />
-        <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="/*" element={<CustomerRoutes />} />
       </Routes>
     </BrowserRouter>
   );
