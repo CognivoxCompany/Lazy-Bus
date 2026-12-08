@@ -10,6 +10,14 @@ function getFirebaseProjectId() {
 }
 
 function loadServiceAccount() {
+  // On hosts without the JSON file (Hostinger), pass the key in env:
+  // FIREBASE_SERVICE_ACCOUNT_BASE64 (base64 of the JSON) or FIREBASE_SERVICE_ACCOUNT_JSON (raw JSON).
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64) {
+    return JSON.parse(Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64, 'base64').toString('utf8'));
+  }
+  if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
+    return JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  }
   const rel = process.env.FIREBASE_SERVICE_ACCOUNT_PATH || './firebase-service-account.json';
   const fullPath = path.resolve(__dirname, '../..', rel);
   if (!fs.existsSync(fullPath)) {

@@ -1,6 +1,19 @@
-import React, { useState } from 'react';
-import { Settings as SettingsIcon, Building2, CreditCard, Bell, Shield, Save, Cloud } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Settings as SettingsIcon, Building2, CreditCard, Bell, Shield, Save, Cloud, Loader2, RotateCcw } from 'lucide-react';
 import { useAdminData } from '../../context/AdminDataContext';
+import { settingsApi } from '../../api/settings.api';
+
+// Fields the backend accepts in PATCH /admin/settings.
+const EDITABLE = [
+  'platformName', 'tagline', 'companyName', 'supportEmail', 'supportPhone',
+  'commissionRate', 'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours',
+  'razorpayEnabled', 'upiEnabled', 'walletEnabled', 'codEnabled',
+  'smsAlerts', 'emailAlerts', 'pushNotifications',
+  'maintenanceMode', 'autoApproveRefunds', 'cloudinaryUploadPreset',
+];
+const NUMERIC = ['commissionRate', 'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours'];
+
+const formatWhen = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '');
 
 const SECTIONS = [
   { key: 'general', label: 'General & Business Info', icon: Building2 },
@@ -12,12 +25,73 @@ const SECTIONS = [
 ];
 
 export default function SettingsPage() {
-  const { settings, setSettings, notify } = useAdminData();
+  const { setSettings: setSharedSettings, notify } = useAdminData();
   const [section, setSection] = useState('general');
+  const [saved, setSaved] = useState(null); // last server copy
+  const [settings, setSettings] = useState(null); // editable draft
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const applyServer = (server) => {
+    setSaved(server);
+    setSettings(server);
+    // Other admin pages (e.g. bus image upload) read the shared copy.
+    setSharedSettings((prev) => ({ ...prev, ...server }));
+  };
+
+  useEffect(() => {
+    settingsApi
+      .get()
+      .then((r) => applyServer(r.data.settings))
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const changes = useMemo(() => {
+    if (!saved || !settings) return {};
+    const out = {};
+    EDITABLE.forEach((k) => {
+      let v = settings[k];
+      if (NUMERIC.includes(k)) v = v === '' ? NaN : Number(v);
+      if (typeof v === 'string') v = v.trim();
+      if (v !== saved[k]) out[k] = v;
+    });
+    return out;
+  }, [saved, settings]);
+  const dirty = Object.keys(changes).length > 0;
 
   const toggle = (key) => {
     setSettings((prev) => ({ ...prev, [key]: !prev[key] }));
   };
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      const r = await settingsApi.update(changes);
+      applyServer(r.data.settings);
+      notify('Platform settings saved');
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}>
+        <Loader2 size={22} className="spin" /> <div style={{ marginTop: 8 }}>Settings load ho rahi hain…</div>
+      </div>
+    );
+  }
+  if (!settings) {
+    return (
+      <div className="card"><div className="card-body" style={{ color: '#b91c1c' }}>Settings load nahi ho payi: {error}</div></div>
+    );
+  }
 
   return (
     <div>
@@ -33,11 +107,30 @@ export default function SettingsPage() {
             <p className="page-subtitle">Configure platform identity, payment gateways, fee rules and notifications.</p>
           </div>
         </div>
-        <button className="btn btn-primary" onClick={() => notify('All platform settings saved successfully!')}>
-          <Save size={16} />
-          <span>Save Changes</span>
-        </button>
+        <div className="page-actions">
+          {dirty && (
+            <button className="btn btn-outline" disabled={saving} onClick={() => { setSettings(saved); setError(''); }}>
+              <RotateCcw size={16} />
+              <span>Discard</span>
+            </button>
+          )}
+          <button className="btn btn-primary" disabled={!dirty || saving} onClick={save}>
+            {saving ? <Loader2 size={16} className="spin" /> : <Save size={16} />}
+            <span>{saving ? 'Saving…' : 'Save Changes'}</span>
+          </button>
+        </div>
       </div>
+
+      {error && (
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 10, padding: '10px 14px', fontSize: 13, marginBottom: 14 }}>
+          {error}
+        </div>
+      )}
+      {saved?.updatedAt && (
+        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 12 }}>
+          Last saved {formatWhen(saved.updatedAt)}{saved.updatedBy ? ` by ${saved.updatedBy.name}` : ''}{dirty ? ' • unsaved changes' : ''}
+        </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: '260px minmax(0, 1fr)', gap: 18, alignItems: 'start' }}>
         <div className="card" style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -104,19 +197,23 @@ export default function SettingsPage() {
               <div className="form-grid">
                 <div className="form-field">
                   <label>Platform Commission Rate (%)</label>
-                  <input type="number" className="form-control" value={settings.commissionRate} onChange={(e) => setSettings({ ...settings, commissionRate: Number(e.target.value) })} />
+                  <input type="number" className="form-control" value={settings.commissionRate} onChange={(e) => setSettings({ ...settings, commissionRate: e.target.value })} />
                 </div>
                 <div className="form-field">
                   <label>Convenience Fee (₹)</label>
-                  <input type="number" className="form-control" value={settings.convenienceFee} onChange={(e) => setSettings({ ...settings, convenienceFee: Number(e.target.value) })} />
+                  <input type="number" className="form-control" value={settings.convenienceFee} onChange={(e) => setSettings({ ...settings, convenienceFee: e.target.value })} />
                 </div>
                 <div className="form-field">
                   <label>GST Percentage (%)</label>
-                  <input type="number" className="form-control" value={settings.gstRate} onChange={(e) => setSettings({ ...settings, gstRate: Number(e.target.value) })} />
+                  <input type="number" className="form-control" value={settings.gstRate} onChange={(e) => setSettings({ ...settings, gstRate: e.target.value })} />
                 </div>
                 <div className="form-field">
                   <label>Max Seats Per Booking</label>
-                  <input type="number" className="form-control" value={settings.maxSeatsPerBooking} onChange={(e) => setSettings({ ...settings, maxSeatsPerBooking: Number(e.target.value) })} />
+                  <input type="number" className="form-control" value={settings.maxSeatsPerBooking} onChange={(e) => setSettings({ ...settings, maxSeatsPerBooking: e.target.value })} />
+                </div>
+                <div className="form-field">
+                  <label>Cancellation Cut-off (hours before departure)</label>
+                  <input type="number" className="form-control" value={settings.cancellationCutoffHours} onChange={(e) => setSettings({ ...settings, cancellationCutoffHours: e.target.value })} />
                 </div>
               </div>
             )}
@@ -177,25 +274,19 @@ export default function SettingsPage() {
                       API Secret securely stored in backend/.env (not exposed in browser JS)
                     </div>
                   </div>
-                  <span className="status-badge badge-success">Connected</span>
+                  <span className={`status-badge ${settings.cloudinaryConnected ? 'badge-success' : 'badge-danger'}`}>
+                    {settings.cloudinaryConnected ? 'Connected' : 'Not configured'}
+                  </span>
                 </div>
 
                 <div className="form-grid">
                   <div className="form-field">
-                    <label>Cloud Name</label>
-                    <input
-                      className="form-control"
-                      value={settings.cloudinaryCloudName}
-                      onChange={(e) => setSettings({ ...settings, cloudinaryCloudName: e.target.value })}
-                    />
+                    <label>Cloud Name (backend/.env)</label>
+                    <input className="form-control" value={settings.cloudinaryCloudName || '—'} readOnly />
                   </div>
                   <div className="form-field">
-                    <label>API Key</label>
-                    <input
-                      className="form-control"
-                      value={settings.cloudinaryApiKey}
-                      onChange={(e) => setSettings({ ...settings, cloudinaryApiKey: e.target.value })}
-                    />
+                    <label>API Key (backend/.env)</label>
+                    <input className="form-control" value={settings.cloudinaryApiKeyMasked || '—'} readOnly />
                   </div>
                   <div className="form-field">
                     <label>Unsigned Upload Preset (Optional for Browser)</label>
@@ -208,7 +299,7 @@ export default function SettingsPage() {
                   </div>
                   <div className="form-field">
                     <label>API Secret (Backend Only)</label>
-                    <input className="form-control" value="CuCHw0XID••••••••••••••••••••" readOnly />
+                    <input className="form-control" value="Stored securely on server — never sent to browser" readOnly />
                   </div>
                 </div>
               </div>

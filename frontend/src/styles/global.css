@@ -1086,3 +1086,18 @@ textarea.form-control {
     grid-template-columns: 1fr;
   }
 }
+
+/* Auth: loading spinner */
+@keyframes lb-spin { to { transform: rotate(360deg); } }
+.spin { animation: lb-spin 0.8s linear infinite; }
+
+/* Admin profile page */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .profile-grid { grid-template-columns: minmax(0, 1fr); }
+}

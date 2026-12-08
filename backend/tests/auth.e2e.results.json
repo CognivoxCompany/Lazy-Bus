@@ -1,0 +1,180 @@
+{
+  "runAt": "2026-12-08T09:41:30.770Z",
+  "results": [
+    {
+      "name": "GET /api/health",
+      "ok": true,
+      "detail": "database connected"
+    },
+    {
+      "name": "New customer phone authentication (Firebase)",
+      "ok": true,
+      "detail": "201, role=customer, isNewUser=true, injected role ignored"
+    },
+    {
+      "name": "Existing customer phone authentication (no duplicate)",
+      "ok": true,
+      "detail": "200, isNewUser=false, 1 user document"
+    },
+    {
+      "name": "Invalid Firebase ID token",
+      "ok": true,
+      "detail": "Invalid or expired Firebase ID token."
+    },
+    {
+      "name": "Firebase endpoint validation (missing idToken)",
+      "ok": true,
+      "detail": "{\"idToken\":\"A valid Firebase idToken is required.\"}"
+    },
+    {
+      "name": "Google authentication with valid Firebase ID token",
+      "ok": true,
+      "detail": "201, provider=google, name=Gita Google"
+    },
+    {
+      "name": "POST /auth/email-otp/send – real Gmail SMTP delivery",
+      "ok": true,
+      "detail": "200, email delivered via SMTP, stored as HMAC-SHA256, expiry=300s, no OTP in response"
+    },
+    {
+      "name": "Resend cooldown (60s)",
+      "ok": true,
+      "detail": "Please wait 54s before requesting a new OTP."
+    },
+    {
+      "name": "OTP send validation (invalid email)",
+      "ok": true,
+      "detail": "Enter a valid email address."
+    },
+    {
+      "name": "New customer email OTP registration",
+      "ok": true,
+      "detail": "201, role=customer, status=active"
+    },
+    {
+      "name": "Reused OTP rejected",
+      "ok": true,
+      "detail": "OTP is invalid, expired or already used. Please request a new one."
+    },
+    {
+      "name": "Existing customer email OTP login",
+      "ok": true,
+      "detail": "200, isNewUser=false"
+    },
+    {
+      "name": "Invalid OTP + max 5 attempts",
+      "ok": true,
+      "detail": "1st: \"Incorrect OTP. 4 attempt(s) remaining.\" | 5th: \"Too many incorrect attempts. Please request a new OTP.\" | correct OTP after lockout -> 400"
+    },
+    {
+      "name": "Expired OTP rejected",
+      "ok": true,
+      "detail": "OTP is invalid, expired or already used. Please request a new one."
+    },
+    {
+      "name": "OTP rate limiting (express-rate-limit, 5 per 15 min per IP+email)",
+      "ok": true,
+      "detail": "statuses=429,429,429,429 last=\"Too many OTP requests. Please try again in 15 minutes.\""
+    },
+    {
+      "name": "Admin seed script (CLI, no HTTP endpoint)",
+      "ok": true,
+      "detail": "[seed] Admin created: lazybus.test.admin.mxeidjfm@example.com"
+    },
+    {
+      "name": "Admin email OTP login",
+      "ok": true,
+      "detail": "200, role=admin, status=active"
+    },
+    {
+      "name": "Admin Google login keeps admin role (no overwrite)",
+      "ok": true,
+      "detail": "200, role=admin, providers=email+google"
+    },
+    {
+      "name": "Admin accessing admin endpoint",
+      "ok": true,
+      "detail": "Admin dashboard access granted"
+    },
+    {
+      "name": "Admin accessing customer endpoint",
+      "ok": true,
+      "detail": "You do not have permission to access this resource."
+    },
+    {
+      "name": "Customer accessing admin endpoint",
+      "ok": true,
+      "detail": "You do not have permission to access this resource."
+    },
+    {
+      "name": "Customer accessing customer endpoint",
+      "ok": true,
+      "detail": "Customer dashboard access granted"
+    },
+    {
+      "name": "Role from DB, not JWT (customer promoted in DB -> admin access)",
+      "ok": true,
+      "detail": "same JWT: 403 before promotion, 200 after"
+    },
+    {
+      "name": "Duplicate email prevented (unique index)",
+      "ok": true,
+      "detail": "E11000 duplicate key on email"
+    },
+    {
+      "name": "Duplicate phone prevented (unique index)",
+      "ok": true,
+      "detail": "E11000 duplicate key on phone"
+    },
+    {
+      "name": "Conflicting identities (phone of user A + email of user B) -> 409, no auto-merge",
+      "ok": true,
+      "detail": "These credentials belong to different accounts. Please contact support to merge them."
+    },
+    {
+      "name": "Secure linking: Google with verified email links to existing email-OTP account",
+      "ok": true,
+      "detail": "same user id, providers=email+google"
+    },
+    {
+      "name": "User profile retrieval GET /auth/me",
+      "ok": true,
+      "detail": "email=lazybus.test.newcust.mxeidjfm@example.com, role=customer"
+    },
+    {
+      "name": "Missing JWT",
+      "ok": true,
+      "detail": "Authentication token missing."
+    },
+    {
+      "name": "Tampered JWT",
+      "ok": true,
+      "detail": "Invalid token."
+    },
+    {
+      "name": "Expired JWT",
+      "ok": true,
+      "detail": "Token expired. Please sign in again."
+    },
+    {
+      "name": "Logout and revoked session",
+      "ok": true,
+      "detail": "logout 200; same token -> 401 \"Session has been revoked or expired. Please sign in again.\"; other sessions unaffected"
+    },
+    {
+      "name": "Blocked account (existing token + new login)",
+      "ok": true,
+      "detail": "protected route 403, Firebase login 403, email OTP login 403"
+    },
+    {
+      "name": "Malformed JSON body",
+      "ok": true,
+      "detail": "Malformed JSON body."
+    },
+    {
+      "name": "Unknown route",
+      "ok": true,
+      "detail": "Route GET /api/does-not-exist not found"
+    }
+  ]
+}

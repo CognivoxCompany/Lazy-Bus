@@ -1,0 +1,31 @@
+const r = require('../utils/rules');
+const C = require('../utils/constants');
+
+const passengerRules = {
+  name: r.text('Passenger name', 80, { min: 2 }),
+  age: r.number('Passenger age', 0, 120, { integer: true }),
+  gender: r.oneOf('Passenger gender', C.GENDERS),
+  seatNo: r.text('Seat number', 10, { pattern: /^[A-Za-z0-9-]+$/, msg: 'Seat number is invalid.' }),
+};
+const contactCheck = r.objectOf({
+  name: r.text('Contact name', 80, { min: 2 }),
+  phone: r.text('Contact phone', 20, { pattern: r.PHONE_RE, msg: 'Enter a valid contact phone.' }),
+  email: r.optional(r.text('Contact email', 254, { min: 0, pattern: r.EMAIL_RE, msg: 'Enter a valid contact email.' })),
+});
+
+module.exports = {
+  createBookingSchema: r.schema({
+    scheduleId: r.objectId('Schedule'),
+    travelDate: r.isoDate('Travel date'),
+    passengers: r.list('Passengers', r.objectOf(passengerRules), { min: 1, max: 10 }),
+    contact: Object.assign(r.rule(contactCheck), { label: 'Contact' }),
+    boardingPoint: r.optional(r.text('Boarding point', 120, { min: 0 })),
+    droppingPoint: r.optional(r.text('Dropping point', 120, { min: 0 })),
+    paymentMethod: r.oneOf('Payment method', C.PAYMENT_METHODS),
+    paymentReference: r.optional(r.text('Payment reference', 100, { min: 0 })),
+  }),
+  cancelBookingSchema: r.schema({
+    reason: r.text('Cancellation reason', 300, { min: 3 }),
+    refundAmount: r.optional(r.number('Refund amount', 0, 1_000_000)),
+  }),
+};

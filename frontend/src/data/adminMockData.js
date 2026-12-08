@@ -702,7 +702,6 @@ export const INITIAL_SETTINGS = {
   autoApproveRefunds: false,
   cloudinaryEnabled: true,
   cloudinaryCloudName: 'dwxq8ylbf',
-  cloudinaryApiKey: '659111351774214',
   cloudinaryUploadPreset: '',
 };
 

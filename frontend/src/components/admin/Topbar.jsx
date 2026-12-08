@@ -213,7 +213,16 @@ export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
               setShowNotif(false);
             }}
           >
-            <div className="avatar-circle">{getInitials(adminUser?.name)}</div>
+            {adminUser?.profileImage ? (
+              <img
+                src={adminUser.profileImage}
+                alt=""
+                referrerPolicy="no-referrer"
+                style={{ width: 34, height: 34, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
+              />
+            ) : (
+              <div className="avatar-circle">{getInitials(adminUser?.name)}</div>
+            )}
             <div style={{ textAlign: 'left', lineHeight: 1.2 }}>
               <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
                 {adminUser?.name}
@@ -243,7 +252,7 @@ export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
                 style={{ color: '#0f172a' }}
                 onClick={() => {
                   setShowProfile(false);
-                  navigate('/admin/settings');
+                  navigate('/admin/profile');
                 }}
               >
                 <User size={15} />

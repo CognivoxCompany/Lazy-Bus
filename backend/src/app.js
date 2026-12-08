@@ -1,0 +1,38 @@
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const morgan = require('morgan');
+const env = require('./config/env');
+const routes = require('./routes');
+const { globalLimiter } = require('./middlewares/rateLimit.middleware');
+const { notFound, errorHandler } = require('./middlewares/error.middleware');
+
+const app = express();
+
+app.disable('x-powered-by');
+app.set('trust proxy', Number(process.env.TRUST_PROXY || 0));
+
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, cb) {
+      // Non-browser clients (mobile app, Postman, server-to-server) send no Origin header.
+      if (!origin) return cb(null, true);
+      if (env.corsOrigins.includes(origin)) return cb(null, true);
+      return cb(new Error('CORS: origin not allowed'));
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    maxAge: 600,
+  })
+);
+app.get('/', (req, res) => res.json({ success: true, message: 'LazyBus API is running' }));
+app.use(express.json({ limit: '20kb' }));
+// Log method/path/status only – never bodies or Authorization headers.
+app.use(morgan(env.isProduction ? 'combined' : 'dev', { skip: () => env.nodeEnv === 'test' }));
+app.use('/api', globalLimiter, routes);
+
+app.use(notFound);
+app.use(errorHandler);
+
+module.exports = app;

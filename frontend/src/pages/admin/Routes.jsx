@@ -1,443 +1,334 @@
-import React, { useState } from 'react';
-import {
-  MapPin,
-  Plus,
-  Search,
-  CheckCircle2,
-  PauseCircle,
-  Bus,
-  Navigation,
-  Trash2,
-  Eye,
-  Clock,
-} from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { MapPin, Plus, Search, Trash2, Eye, Pencil, CheckCircle2, PauseCircle, Bus, Clock, Navigation, Loader2, ArrowUp, ArrowDown, X } from 'lucide-react';
 import { StatCard } from '../../components/admin/StatCard';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Modal } from '../../components/common/Modal';
+import { Pager, ErrorBox, EmptyRow, cap } from '../../components/admin/Pager';
 import { useAdminData } from '../../context/AdminDataContext';
+import { useServerList } from '../../hooks/useServerList';
+import { routesApi } from '../../api/fleet.api';
 import { formatINR } from '../../utils/formatters';
 
-export default function RoutesPage({ mode = 'list' }) {
-  const { routes, setRoutes, stations, setStations, points, setPoints, notify } = useAdminData();
-  const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All');
-  const [routeModalOpen, setRouteModalOpen] = useState(false);
-  const [newRoute, setNewRoute] = useState({ from: '', to: '', code: '', distance: 250, duration: '5h 00m', minFare: 599, operator: 'RS Travels' });
+export const fmtDuration = (min) => {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+};
+const KIND_LABEL = { boarding: 'Boarding', dropping: 'Dropping', both: 'Boarding & Dropping' };
+const EMPTY_ROUTE = { code: '', fromCity: '', toCity: '', distanceKm: '', hours: '', minutes: '0', status: 'active', stops: [] };
 
-  const [selectedPoint, setSelectedPoint] = useState(points[0]);
-  const [pointTab, setPointTab] = useState('All');
-  const [pointModalOpen, setPointModalOpen] = useState(false);
-  const [newPoint, setNewPoint] = useState({ name: '', city: 'Delhi', type: 'Boarding', address: '' });
+/* ============================ STOPS (stations / points) ============================ */
+function StopsView({ mode }) {
+  const isPoints = mode === 'points';
+  const [kind, setKind] = useState('all');
+  const [search, setSearch] = useState('');
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
 
-  const [stationModalOpen, setStationModalOpen] = useState(false);
-  const [newStation, setNewStation] = useState({ name: '', code: '', city: 'Delhi', type: 'Boarding & Dropping', address: '' });
+  useEffect(() => {
+    const t = setTimeout(() => {
+      routesApi.stops({ search, kind }).then((r) => { setData(r.data); setError(''); }).catch((e) => setError(e.message));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [search, kind]);
 
-  /* -------------------- ROUTE STATIONS VIEW -------------------- */
-  if (mode === 'stations') {
-    const filteredStations = stations.filter((s) => {
-      const q = query.toLowerCase();
-      return !q || s.name.toLowerCase().includes(q) || s.city.toLowerCase().includes(q) || s.code.toLowerCase().includes(q);
-    });
-
-    return (
-      <div>
-        <div className="breadcrumb-row">
-          <span>Routes</span><span>&gt;</span><strong>Route Stations</strong>
-        </div>
-
-        <div className="page-header">
-          <div className="page-title-wrap">
-            <div className="page-title-icon"><Navigation size={22} /></div>
-            <div>
-              <h1 className="page-title">Route Stations Management</h1>
-              <p className="page-subtitle">Manage all boarding and dropping bus terminals across cities.</p>
-            </div>
-          </div>
-          <button className="btn btn-primary" onClick={() => setStationModalOpen(true)}>
-            <Plus size={16} />
-            <span>Add New Station</span>
-          </button>
-        </div>
-
-        <div className="kpi-grid">
-          <StatCard label="Total Stations" value={stations.length + 340} tone="blue" icon={MapPin} />
-          <StatCard label="Active Stations" value={stations.filter((s) => s.status === 'Active').length + 333} tone="green" icon={CheckCircle2} />
-          <StatCard label="Inactive Stations" value={stations.filter((s) => s.status !== 'Active').length + 7} tone="amber" icon={PauseCircle} />
-          <StatCard label="Routes with Stations" value={1268} tone="purple" icon={Navigation} />
-        </div>
-
-        <div className="filter-bar">
-          <div className="filter-input-wrap">
-            <Search size={16} color="#64748b" />
-            <input placeholder="Search station by name, city or code..." value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="table-wrap">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Station Name</th>
-                  <th>Code</th>
-                  <th>City</th>
-                  <th>Station Type</th>
-                  <th>Used in Routes</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredStations.map((s, i) => (
-                  <tr key={s.id}>
-                    <td>{i + 1}</td>
-                    <td>
-                      <strong>{s.name}</strong>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{s.address}</div>
-                    </td>
-                    <td><span className="status-badge badge-info">{s.code}</span></td>
-                    <td>{s.city}</td>
-                    <td>{s.type}</td>
-                    <td><strong>{s.usedInRoutes}</strong></td>
-                    <td><StatusBadge status={s.status} /></td>
-                    <td>
-                      <button
-                        className="tbl-icon-btn danger"
-                        onClick={() => {
-                          setStations((prev) => prev.filter((x) => x.id !== s.id));
-                          notify(`Deleted station ${s.name}`);
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <Modal
-          open={stationModalOpen}
-          onClose={() => setStationModalOpen(false)}
-          title="Add Route Station"
-          maxWidth={500}
-          footer={
-            <>
-              <button className="btn btn-outline" onClick={() => setStationModalOpen(false)}>Cancel</button>
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  if (!newStation.name) return;
-                  setStations((prev) => [
-                    { id: Date.now(), ...newStation, code: newStation.code || 'STN-NEW', usedInRoutes: 1, status: 'Active' },
-                    ...prev,
-                  ]);
-                  setStationModalOpen(false);
-                  notify('Route station created');
-                }}
-              >
-                Save Station
-              </button>
-            </>
-          }
-        >
-          <div className="form-grid">
-            <div className="form-field"><label>Station Name *</label><input className="form-control" value={newStation.name} onChange={(e) => setNewStation({ ...newStation, name: e.target.value })} /></div>
-            <div className="form-field"><label>Code</label><input className="form-control" value={newStation.code} onChange={(e) => setNewStation({ ...newStation, code: e.target.value })} placeholder="DEL-ISBT" /></div>
-            <div className="form-field"><label>City</label><input className="form-control" value={newStation.city} onChange={(e) => setNewStation({ ...newStation, city: e.target.value })} /></div>
-            <div className="form-field">
-              <label>Type</label>
-              <select className="form-control" value={newStation.type} onChange={(e) => setNewStation({ ...newStation, type: e.target.value })}>
-                <option>Boarding &amp; Dropping</option>
-                <option>Boarding Only</option>
-                <option>Dropping Only</option>
-              </select>
-            </div>
-            <div className="form-field" style={{ gridColumn: '1 / -1' }}><label>Address</label><input className="form-control" value={newStation.address} onChange={(e) => setNewStation({ ...newStation, address: e.target.value })} /></div>
-          </div>
-        </Modal>
-      </div>
-    );
-  }
-
-  /* -------------------- BOARDING & DROPPING POINTS VIEW -------------------- */
-  if (mode === 'points') {
-    const filteredPoints = points.filter((p) => {
-      const q = query.toLowerCase();
-      const mQ = !q || p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q) || p.code.toLowerCase().includes(q);
-      const mTab = pointTab === 'All' || p.type === pointTab;
-      return mQ && mTab;
-    });
-
-    return (
-      <div>
-        <div className="breadcrumb-row">
-          <span>Operations</span><span>&gt;</span><strong>Boarding &amp; Dropping Points</strong>
-        </div>
-
-        <div className="page-header">
-          <div className="page-title-wrap">
-            <div className="page-title-icon"><MapPin size={22} /></div>
-            <div>
-              <h1 className="page-title">Boarding &amp; Dropping Points Management</h1>
-              <p className="page-subtitle">Manage pickup/drop coordinates and route linkages.</p>
-            </div>
-          </div>
-          <button className="btn btn-primary" onClick={() => setPointModalOpen(true)}>
-            <Plus size={16} />
-            <span>Add Point</span>
-          </button>
-        </div>
-
-        <div className="kpi-grid">
-          <StatCard label="Total Points" value={points.length + 1242} tone="blue" icon={MapPin} />
-          <StatCard label="Boarding Points" value={642} tone="green" icon={Navigation} />
-          <StatCard label="Dropping Points" value={606} tone="amber" icon={MapPin} />
-          <StatCard label="Linked Routes" value={284} tone="purple" icon={Bus} />
-        </div>
-
-        <div className="pill-tabs">
-          {['All', 'Boarding', 'Dropping'].map((t) => (
-            <button key={t} className={`pill-tab ${pointTab === t ? 'active' : ''}`} onClick={() => setPointTab(t)}>
-              {t === 'All' ? `All Points (${points.length})` : `${t} Points`}
-            </button>
-          ))}
-        </div>
-
-        <div className="split-grid-main">
-          <div className="card">
-            <div className="card-body" style={{ paddingBottom: 10 }}>
-              <div className="filter-input-wrap">
-                <Search size={16} color="#64748b" />
-                <input placeholder="Search by point name, code, city or area..." value={query} onChange={(e) => setQuery(e.target.value)} />
-              </div>
-            </div>
-            <div className="table-wrap">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Code</th>
-                    <th>Point Name</th>
-                    <th>Type</th>
-                    <th>City</th>
-                    <th>Linked Routes</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredPoints.map((p) => (
-                    <tr
-                      key={p.id}
-                      className={selectedPoint?.id === p.id ? 'selected-row' : ''}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => setSelectedPoint(p)}
-                    >
-                      <td><strong style={{ color: '#1458e8' }}>{p.code}</strong></td>
-                      <td>
-                        <div style={{ fontWeight: 700 }}>{p.name}</div>
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{p.address}</div>
-                      </td>
-                      <td>
-                        <span className={`status-badge ${p.type === 'Boarding' ? 'badge-success' : 'badge-danger'}`}>
-                          {p.type}
-                        </span>
-                      </td>
-                      <td>{p.city}</td>
-                      <td><span className="status-badge badge-info">{p.linkedRoutes} Routes</span></td>
-                      <td><StatusBadge status={p.status} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            {selectedPoint && (
-              <div className="card">
-                <div className="card-header">
-                  <div className="card-title">Point Location Preview</div>
-                </div>
-                <div className="card-body">
-                  <div
-                    style={{
-                      height: 130,
-                      borderRadius: 12,
-                      background: 'linear-gradient(135deg, #e0f2fe 0%, #eff6ff 100%)',
-                      border: '1px solid #bfdbfe',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginBottom: 12,
-                    }}
-                  >
-                    <MapPin size={28} color="#dc2626" />
-                    <strong style={{ fontSize: 13.5, marginTop: 6 }}>{selectedPoint.name}</strong>
-                  </div>
-                  <div style={{ fontSize: 13, color: '#475569' }}>{selectedPoint.address}</div>
-                  <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 6 }}>
-                    Linked Routes: <strong>{selectedPoint.linkedRoutes}</strong> • Operators: <strong>{selectedPoint.operators}</strong>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="card">
-              <div className="card-header"><div className="card-title">Points Insights</div></div>
-              <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 13 }}>
-                <div><strong>Most Used Boarding:</strong> ISBT Delhi (56 routes)</div>
-                <div><strong>Most Used Dropping:</strong> Jaipur Bus Stand (42 routes)</div>
-                <div><strong>Top City:</strong> Delhi (422 points)</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <Modal
-          open={pointModalOpen}
-          onClose={() => setPointModalOpen(false)}
-          title="Add Boarding / Dropping Point"
-          maxWidth={460}
-          footer={
-            <>
-              <button className="btn btn-outline" onClick={() => setPointModalOpen(false)}>Cancel</button>
-              <button
-                className="btn btn-primary"
-                onClick={() => {
-                  if (!newPoint.name) return;
-                  setPoints((prev) => [
-                    { id: Date.now(), code: `BP-00${prev.length + 11}`, ...newPoint, linkedRoutes: 4, operators: 3, status: 'Active' },
-                    ...prev,
-                  ]);
-                  setPointModalOpen(false);
-                  notify('Point added successfully');
-                }}
-              >
-                Save Point
-              </button>
-            </>
-          }
-        >
-          <div className="form-grid">
-            <div className="form-field"><label>Point Name *</label><input className="form-control" value={newPoint.name} onChange={(e) => setNewPoint({ ...newPoint, name: e.target.value })} /></div>
-            <div className="form-field">
-              <label>Type</label>
-              <select className="form-control" value={newPoint.type} onChange={(e) => setNewPoint({ ...newPoint, type: e.target.value })}>
-                <option>Boarding</option>
-                <option>Dropping</option>
-              </select>
-            </div>
-            <div className="form-field"><label>City</label><input className="form-control" value={newPoint.city} onChange={(e) => setNewPoint({ ...newPoint, city: e.target.value })} /></div>
-            <div className="form-field"><label>Address</label><input className="form-control" value={newPoint.address} onChange={(e) => setNewPoint({ ...newPoint, address: e.target.value })} /></div>
-          </div>
-        </Modal>
-      </div>
-    );
-  }
-
-  /* -------------------- DEFAULT: ALL ROUTES -------------------- */
-  const filteredRoutes = routes.filter((r) => {
-    const q = query.toLowerCase();
-    const matchQ =
-      !q ||
-      r.from.toLowerCase().includes(q) ||
-      r.to.toLowerCase().includes(q) ||
-      r.code.toLowerCase().includes(q);
-    const matchStatus = statusFilter === 'All' || r.status === statusFilter;
-    return matchQ && matchStatus;
-  });
-
+  const s = data?.summary || {};
   return (
     <div>
       <div className="breadcrumb-row">
-        <span>Routes</span><span>&gt;</span><strong>All Routes</strong>
+        <span>Routes</span><span>&gt;</span><strong>{isPoints ? 'Boarding & Dropping Points' : 'Route Stations'}</strong>
       </div>
+      <div className="page-header">
+        <div className="page-title-wrap">
+          <div className="page-title-icon">{isPoints ? <Navigation size={22} /> : <MapPin size={22} />}</div>
+          <div>
+            <h1 className="page-title">{isPoints ? 'Boarding & Dropping Points' : 'Route Stations'}</h1>
+            <p className="page-subtitle">Saare routes ke stops yahan ek jagah dikhte hain. Stop jodne ya badalne ke liye route edit karein.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="kpi-grid">
+        <StatCard label={isPoints ? 'Total Points' : 'Total Stations'} value={s.total ?? '—'} tone="blue" icon={MapPin} />
+        <StatCard label="Boarding Points" value={s.boarding ?? '—'} tone="green" icon={Navigation} />
+        <StatCard label="Dropping Points" value={s.dropping ?? '—'} tone="amber" icon={MapPin} />
+        <StatCard label={isPoints ? 'Cities' : 'Routes with Stops'} value={(isPoints ? s.cities : s.routesWithStops) ?? '—'} tone="purple" icon={Bus} />
+      </div>
+
+      <div className="filter-bar">
+        <div className="filter-input-wrap">
+          <Search size={16} color="#64748b" />
+          <input placeholder="Search stop or city..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        </div>
+        <select className="filter-select" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <option value="all">All Types</option>
+          <option value="boarding">Boarding</option>
+          <option value="dropping">Dropping</option>
+        </select>
+      </div>
+
+      <ErrorBox>{error}</ErrorBox>
+
+      <div className="card">
+        <div className="table-wrap">
+          <table className="admin-table">
+            <thead>
+              <tr><th>#</th><th>Stop Name</th><th>City</th><th>Type</th><th>Used in Routes</th><th>Routes</th></tr>
+            </thead>
+            <tbody>
+              {(!data || data.items.length === 0) && (
+                <EmptyRow colSpan={6} loading={!data && !error}>Koi stop nahi mila. Route banate waqt stops jodein.</EmptyRow>
+              )}
+              {data?.items.map((st, i) => (
+                <tr key={`${st.name}|${st.city}`}>
+                  <td>{i + 1}</td>
+                  <td><strong>{st.name}</strong></td>
+                  <td>{st.city || '—'}</td>
+                  <td><span className={`status-badge ${st.kind === 'dropping' ? 'badge-warning' : st.kind === 'boarding' ? 'badge-success' : 'badge-info'}`}>{KIND_LABEL[st.kind]}</span></td>
+                  <td><strong>{st.routes.length}</strong> <span style={{ fontSize: 11.5, color: '#64748b' }}>({st.activeRoutes} active)</span></td>
+                  <td style={{ fontSize: 12 }}>{st.routes.slice(0, 4).map((r) => r.code).join(', ')}{st.routes.length > 4 ? ` +${st.routes.length - 4}` : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================ ROUTE FORM ============================ */
+function RouteForm({ initial, onClose, onSaved }) {
+  const [form, setForm] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const duration = Number(form.hours || 0) * 60 + Number(form.minutes || 0);
+
+  const setStop = (i, k, v) => set('stops', form.stops.map((s, j) => (j === i ? { ...s, [k]: v } : s)));
+  const addStop = () => {
+    const last = form.stops[form.stops.length - 1];
+    set('stops', [...form.stops, { name: '', city: '', type: 'both', offsetMinutes: last ? Math.min(Number(last.offsetMinutes) || 0, duration) : 0 }]);
+  };
+  const moveStop = (i, d) => {
+    const next = [...form.stops];
+    [next[i], next[i + d]] = [next[i + d], next[i]];
+    set('stops', next);
+  };
+
+  const autoCode = () => {
+    if (form.code || !form.fromCity || !form.toCity) return;
+    const c = (s) => s.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase();
+    set('code', `${c(form.fromCity)}-${c(form.toCity)}`);
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setError('');
+    const body = {
+      code: form.code.trim(),
+      fromCity: form.fromCity.trim(),
+      toCity: form.toCity.trim(),
+      distanceKm: Number(form.distanceKm),
+      durationMinutes: duration,
+      status: form.status,
+      stops: form.stops.map((s) => ({ name: s.name.trim(), city: s.city.trim(), type: s.type, offsetMinutes: Number(s.offsetMinutes) || 0 })),
+    };
+    try {
+      const r = form._id ? await routesApi.update(form._id, body) : await routesApi.create(body);
+      onSaved(r.data.item);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const canSave = !saving && form.code.trim() && form.fromCity.trim() && form.toCity.trim() && Number(form.distanceKm) > 0 && duration >= 10 && form.stops.every((s) => s.name.trim());
+
+  return (
+    <Modal
+      open
+      onClose={() => !saving && onClose()}
+      title={form._id ? `Edit Route ${initial.code}` : 'Add New Route'}
+      maxWidth={760}
+      footer={
+        <>
+          <button className="btn btn-outline" disabled={saving} onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={!canSave} onClick={save}>
+            {saving && <Loader2 size={15} className="spin" />} Save Route
+          </button>
+        </>
+      }
+    >
+      <div className="form-grid">
+        <div className="form-field"><label>Source City *</label><input className="form-control" maxLength={80} value={form.fromCity} onChange={(e) => set('fromCity', e.target.value)} onBlur={autoCode} /></div>
+        <div className="form-field"><label>Destination City *</label><input className="form-control" maxLength={80} value={form.toCity} onChange={(e) => set('toCity', e.target.value)} onBlur={autoCode} /></div>
+        <div className="form-field"><label>Route Code *</label><input className="form-control" maxLength={20} placeholder="DEL-JAI" value={form.code} onChange={(e) => set('code', e.target.value.toUpperCase())} /></div>
+        <div className="form-field"><label>Distance (km) *</label><input type="number" min={1} className="form-control" value={form.distanceKm} onChange={(e) => set('distanceKm', e.target.value)} /></div>
+        <div className="form-field">
+          <label>Journey Duration *</label>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input type="number" min={0} className="form-control" style={{ width: '50%' }} placeholder="hours" value={form.hours} onChange={(e) => set('hours', e.target.value)} />
+            <input type="number" min={0} max={59} className="form-control" style={{ width: '50%' }} placeholder="min" value={form.minutes} onChange={(e) => set('minutes', e.target.value)} />
+          </div>
+        </div>
+        <div className="form-field">
+          <label>Status</label>
+          <select className="form-control" value={form.status} onChange={(e) => set('status', e.target.value)}>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+      </div>
+
+      <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div>
+          <div style={{ fontWeight: 700, fontSize: 14 }}>Stops (boarding / dropping points)</div>
+          <div style={{ fontSize: 12, color: '#64748b' }}>Upar se neeche safar ke kram me. "Minutes" = departure ke kitni der baad bus wahan pahunchti hai.</div>
+        </div>
+        <button className="btn btn-outline btn-sm" disabled={form.stops.length >= 40} onClick={addStop}><Plus size={14} /> Add Stop</button>
+      </div>
+      {form.stops.length > 0 && (
+        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {form.stops.map((s, i) => (
+            <div key={i} style={{ display: 'grid', gridTemplateColumns: '24px 1.6fr 1fr 1.1fr 90px auto', gap: 8, alignItems: 'center' }}>
+              <span style={{ fontSize: 12, color: '#64748b', textAlign: 'center' }}>{i + 1}</span>
+              <input className="form-control" maxLength={120} placeholder="Stop name *" value={s.name} onChange={(e) => setStop(i, 'name', e.target.value)} />
+              <input className="form-control" maxLength={80} placeholder="City" value={s.city} onChange={(e) => setStop(i, 'city', e.target.value)} />
+              <select className="form-control" value={s.type} onChange={(e) => setStop(i, 'type', e.target.value)}>
+                <option value="boarding">Boarding</option>
+                <option value="dropping">Dropping</option>
+                <option value="both">Both</option>
+              </select>
+              <input type="number" min={0} className="form-control" title="Minutes after departure" value={s.offsetMinutes} onChange={(e) => setStop(i, 'offsetMinutes', e.target.value)} />
+              <div className="action-btn-group">
+                <button className="tbl-icon-btn" disabled={i === 0} onClick={() => moveStop(i, -1)} title="Move up"><ArrowUp size={13} /></button>
+                <button className="tbl-icon-btn" disabled={i === form.stops.length - 1} onClick={() => moveStop(i, 1)} title="Move down"><ArrowDown size={13} /></button>
+                <button className="tbl-icon-btn danger" onClick={() => set('stops', form.stops.filter((_, j) => j !== i))} title="Remove"><X size={13} /></button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {error && <div style={{ marginTop: 12 }}><ErrorBox>{error}</ErrorBox></div>}
+    </Modal>
+  );
+}
+
+/* ============================ ROUTE LIST ============================ */
+function RouteList() {
+  const { notify } = useAdminData();
+  const [statusFilter, setStatusFilter] = useState('');
+  const list = useServerList(routesApi.list, { filters: { status: statusFilter } });
+  const [editing, setEditing] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [busyId, setBusyId] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const s = list.summary || { total: 0, active: 0, inactive: 0, busesOnRoutes: 0 };
+
+  const toForm = (r) => ({
+    _id: r._id, code: r.code, fromCity: r.fromCity, toCity: r.toCity, distanceKm: r.distanceKm,
+    hours: String(Math.floor(r.durationMinutes / 60)), minutes: String(r.durationMinutes % 60), status: r.status,
+    stops: (r.stops || []).map((st) => ({ name: st.name, city: st.city || '', type: st.type, offsetMinutes: st.offsetMinutes })),
+  });
+
+  const remove = async (r) => {
+    if (!window.confirm(`Route ${r.code} ko delete karein? Ye wapas nahi hoga.`)) return;
+    setBusyId(r._id);
+    setActionError('');
+    try {
+      await routesApi.remove(r._id);
+      notify(`Route ${r.code} deleted`);
+      list.reload();
+    } catch (e) {
+      setActionError(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div>
+      <div className="breadcrumb-row"><span>Routes</span><span>&gt;</span><strong>All Routes</strong></div>
 
       <div className="page-header">
         <div className="page-title-wrap">
           <div className="page-title-icon"><MapPin size={22} /></div>
           <div>
             <h1 className="page-title">Routes Management</h1>
-            <p className="page-subtitle">Create, manage and update travel routes, stops, distance and base fares.</p>
+            <p className="page-subtitle">Routes, stops, distance aur duration. Kiraya schedule me tay hota hai.</p>
           </div>
         </div>
-        <button className="btn btn-primary" onClick={() => setRouteModalOpen(true)}>
+        <button className="btn btn-primary" onClick={() => setEditing(EMPTY_ROUTE)}>
           <Plus size={16} />
           <span>Add New Route</span>
         </button>
       </div>
 
       <div className="kpi-grid">
-        <StatCard label="Total Routes" value={routes.length + 1260} tone="blue" icon={MapPin} />
-        <StatCard label="Active Routes" value={routes.filter((r) => r.status === 'Active').length + 1206} tone="green" icon={CheckCircle2} />
-        <StatCard label="Inactive Routes" value={routes.filter((r) => r.status !== 'Active').length + 54} tone="amber" icon={PauseCircle} />
-        <StatCard label="Total Buses on Routes" value={452} tone="purple" icon={Bus} />
+        <StatCard label="Total Routes" value={s.total} tone="blue" icon={MapPin} />
+        <StatCard label="Active Routes" value={s.active} tone="green" icon={CheckCircle2} />
+        <StatCard label="Inactive Routes" value={s.inactive} tone="amber" icon={PauseCircle} />
+        <StatCard label="Buses on Routes" value={s.busesOnRoutes} sub="active schedules" tone="purple" icon={Bus} />
       </div>
 
       <div className="filter-bar">
         <div className="filter-input-wrap">
           <Search size={16} color="#64748b" />
-          <input placeholder="Search route (e.g., Delhi to Jaipur)..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input placeholder="Search city, route code or stop..." value={list.search} onChange={(e) => list.setSearch(e.target.value)} />
         </div>
         <select className="filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
-          <option value="All">All Status</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
+          <option value="">All Status</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
         </select>
       </div>
+
+      <ErrorBox>{list.error || actionError}</ErrorBox>
 
       <div className="card">
         <div className="table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
-                <th>#</th>
                 <th>Route (From → To)</th>
                 <th>Route Code</th>
                 <th>Distance</th>
                 <th>Est. Duration</th>
-                <th>Buses</th>
+                <th>Buses / Schedules</th>
                 <th>Min. Fare</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {filteredRoutes.map((r, i) => (
-                <tr key={r.id}>
-                  <td>{i + 1}</td>
+              {list.items.length === 0 && (
+                <EmptyRow colSpan={8} loading={list.loading}>
+                  {list.search || statusFilter ? 'Koi route nahi mila.' : 'Abhi koi route nahi hai. "Add New Route" se pehla route jodein.'}
+                </EmptyRow>
+              )}
+              {list.items.map((r) => (
+                <tr key={r._id}>
                   <td>
-                    <strong>{r.from} → {r.to}</strong>
-                    <div style={{ fontSize: 11.5, color: '#64748b' }}>{r.stops.length} stops • {r.operator}</div>
+                    <strong>{r.fromCity} → {r.toCity}</strong>
+                    <div style={{ fontSize: 11.5, color: '#64748b' }}>{r.stops.length} stops</div>
                   </td>
                   <td><span className="status-badge badge-info">{r.code}</span></td>
-                  <td>{r.distance} km</td>
-                  <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={13} />{r.duration}</span></td>
-                  <td><strong>{r.buses}</strong></td>
-                  <td><strong>{formatINR(r.minFare)}</strong></td>
-                  <td><StatusBadge status={r.status} /></td>
+                  <td>{r.distanceKm} km</td>
+                  <td><span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={13} />{fmtDuration(r.durationMinutes)}</span></td>
+                  <td><strong>{r.stats.buses}</strong> / {r.stats.schedules}</td>
+                  <td><strong>{r.stats.minFare != null ? formatINR(r.stats.minFare) : '—'}</strong></td>
+                  <td><StatusBadge status={cap(r.status)} /></td>
                   <td>
                     <div className="action-btn-group">
-                      <button
-                        className="tbl-icon-btn"
-                        onClick={() => notify(`${r.from} → ${r.to} Stops: ${r.stops.join(' • ')}`)}
-                        title="Preview Stops"
-                      >
-                        <Eye size={14} />
-                      </button>
-                      <button
-                        className="tbl-icon-btn danger"
-                        onClick={() => {
-                          setRoutes((prev) => prev.filter((x) => x.id !== r.id));
-                          notify(`Deleted route ${r.code}`);
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {busyId === r._id ? <Loader2 size={15} className="spin" /> : (
+                        <>
+                          <button className="tbl-icon-btn" title="View Stops" onClick={() => setPreview(r)}><Eye size={14} /></button>
+                          <button className="tbl-icon-btn" title="Edit" onClick={() => setEditing(toForm(r))}><Pencil size={14} /></button>
+                          <button className="tbl-icon-btn danger" title="Delete" onClick={() => remove(r)}><Trash2 size={14} /></button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -445,49 +336,43 @@ export default function RoutesPage({ mode = 'list' }) {
             </tbody>
           </table>
         </div>
+        <Pager pagination={list.pagination} onPage={list.setPage} />
       </div>
 
-      <Modal
-        open={routeModalOpen}
-        onClose={() => setRouteModalOpen(false)}
-        title="Add New Route"
-        maxWidth={520}
-        footer={
-          <>
-            <button className="btn btn-outline" onClick={() => setRouteModalOpen(false)}>Cancel</button>
-            <button
-              className="btn btn-primary"
-              onClick={() => {
-                if (!newRoute.from || !newRoute.to) return;
-                setRoutes((prev) => [
-                  {
-                    id: Date.now(),
-                    ...newRoute,
-                    code: newRoute.code || `${newRoute.from.slice(0, 3).toUpperCase()}-${newRoute.to.slice(0, 3).toUpperCase()}`,
-                    buses: 8,
-                    status: 'Active',
-                    stops: [`${newRoute.from} ISBT`, `${newRoute.to} Central`],
-                  },
-                  ...prev,
-                ]);
-                setRouteModalOpen(false);
-                notify(`Route ${newRoute.from} → ${newRoute.to} added`);
-              }}
-            >
-              Save Route
-            </button>
-          </>
-        }
-      >
-        <div className="form-grid">
-          <div className="form-field"><label>Source City *</label><input className="form-control" value={newRoute.from} onChange={(e) => setNewRoute({ ...newRoute, from: e.target.value })} /></div>
-          <div className="form-field"><label>Destination City *</label><input className="form-control" value={newRoute.to} onChange={(e) => setNewRoute({ ...newRoute, to: e.target.value })} /></div>
-          <div className="form-field"><label>Distance (km)</label><input type="number" className="form-control" value={newRoute.distance} onChange={(e) => setNewRoute({ ...newRoute, distance: Number(e.target.value) })} /></div>
-          <div className="form-field"><label>Estimated Duration</label><input className="form-control" value={newRoute.duration} onChange={(e) => setNewRoute({ ...newRoute, duration: e.target.value })} /></div>
-          <div className="form-field"><label>Minimum Fare (₹)</label><input type="number" className="form-control" value={newRoute.minFare} onChange={(e) => setNewRoute({ ...newRoute, minFare: Number(e.target.value) })} /></div>
-          <div className="form-field"><label>Primary Operator</label><input className="form-control" value={newRoute.operator} onChange={(e) => setNewRoute({ ...newRoute, operator: e.target.value })} /></div>
-        </div>
+      {editing && (
+        <RouteForm
+          initial={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(r) => {
+            notify(`Route ${r.code} saved`);
+            setEditing(null);
+            list.reload();
+          }}
+        />
+      )}
+
+      <Modal open={Boolean(preview)} onClose={() => setPreview(null)} title={preview ? `${preview.fromCity} → ${preview.toCity} (${preview.code})` : ''} subtitle={preview ? `${preview.distanceKm} km • ${fmtDuration(preview.durationMinutes)}` : ''} maxWidth={520}>
+        {preview && (preview.stops.length === 0 ? (
+          <div style={{ color: '#64748b', fontSize: 13 }}>Is route par koi stop nahi hai. Booking me boarding = {preview.fromCity}, dropping = {preview.toCity} hoga.</div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {preview.stops.map((st, i) => (
+              <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 12px', borderRadius: 10, border: '1px solid #e5ecf6' }}>
+                <div>
+                  <div style={{ fontWeight: 700 }}>{i + 1}. {st.name}</div>
+                  <div style={{ fontSize: 12, color: '#64748b' }}>{st.city || '—'} • {KIND_LABEL[st.type]}</div>
+                </div>
+                <span className="status-badge badge-neutral">+{fmtDuration(st.offsetMinutes)}</span>
+              </div>
+            ))}
+          </div>
+        ))}
       </Modal>
     </div>
   );
+}
+
+export default function RoutesPage({ mode = 'list' }) {
+  if (mode === 'stations' || mode === 'points') return <StopsView mode={mode} />;
+  return <RouteList />;
 }

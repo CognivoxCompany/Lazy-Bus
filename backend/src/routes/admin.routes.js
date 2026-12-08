@@ -1,0 +1,68 @@
+const express = require('express');
+const { protect } = require('../middlewares/auth.middleware');
+const { authorize } = require('../middlewares/role.middleware');
+const { validate } = require('../middlewares/validate.middleware');
+const { uploadProfilePhoto, imageUpload } = require('../middlewares/upload.middleware');
+const { authLimiter, otpSendLimiter, otpVerifyLimiter } = require('../middlewares/rateLimit.middleware');
+const { normalizeEmail } = require('../validators/auth.validator');
+const pv = require('../validators/profile.validator');
+const { updateSettingsSchema } = require('../validators/settings.validator');
+const settingsCtrl = require('../controllers/admin/settings.controller');
+const fleet = require('../services/fleet.service');
+const fv = require('../validators/fleet.validator');
+const bv = require('../validators/booking.validator');
+const fleetCtrl = require('../controllers/admin/fleet.controller');
+const { crudController } = fleetCtrl;
+const bookingCtrl = require('../controllers/admin/booking.controller');
+const dashboardCtrl = require('../controllers/admin/dashboard.controller');
+const authCtrl = require('../controllers/admin/auth.controller');
+const profileCtrl = require('../controllers/admin/profile.controller');
+
+const router = express.Router();
+
+router.use(protect, authorize('admin'));
+router.get('/dashboard-access', authCtrl.dashboardAccess);
+
+// Admin profile
+router.get('/profile', profileCtrl.getProfile);
+router.patch('/profile', validate(pv.updateProfileSchema), profileCtrl.updateProfile);
+router.post('/profile/photo', authLimiter, uploadProfilePhoto, profileCtrl.uploadPhoto);
+router.delete('/profile/photo', profileCtrl.removePhoto);
+router.post('/profile/email/send-otp', otpSendLimiter, validate(pv.emailChangeSendSchema), normalizeEmail, profileCtrl.sendEmailChangeOtp);
+router.post('/profile/email/verify', otpVerifyLimiter, validate(pv.emailChangeVerifySchema), normalizeEmail, profileCtrl.verifyEmailChange);
+router.post('/profile/phone', authLimiter, validate(pv.phoneChangeSchema), profileCtrl.changePhone);
+
+// Platform settings
+router.get('/settings', settingsCtrl.getSettings);
+router.patch('/settings', validate(updateSettingsSchema), settingsCtrl.updateSettings);
+
+// Dashboard
+router.get('/dashboard', dashboardCtrl.getDashboard);
+
+// Fleet: operators, buses, routes, schedules (same REST shape for each)
+const mount = (path, service, label, v) => {
+  const c = crudController(service, label);
+  router.get(`/${path}`, c.list);
+  router.post(`/${path}`, validate(v.create), c.create);
+  router.get(`/${path}/:id`, c.get);
+  router.patch(`/${path}/:id`, validate(v.update), c.update);
+  router.delete(`/${path}/:id`, c.remove);
+};
+// Bus meta + images (before the generic /buses/:id routes)
+router.get('/buses/meta', fleetCtrl.busMeta);
+router.get('/routes/stops', fleetCtrl.listStops);
+router.post('/buses/:id/image', authLimiter, imageUpload('image'), fleetCtrl.uploadBusImage);
+router.delete('/buses/:id/image', fleetCtrl.removeBusImage);
+mount('operators', fleet.operators, 'Operator', fv.operator);
+mount('buses', fleet.buses, 'Bus', fv.bus);
+mount('routes', fleet.routes, 'Route', fv.route);
+mount('schedules', fleet.schedules, 'Schedule', fv.schedule);
+router.get('/schedules/:id/seats', bookingCtrl.seatMap);
+
+// Bookings
+router.get('/bookings', bookingCtrl.list);
+router.post('/bookings', validate(bv.createBookingSchema), bookingCtrl.create);
+router.get('/bookings/:id', bookingCtrl.get);
+router.post('/bookings/:id/cancel', validate(bv.cancelBookingSchema), bookingCtrl.cancel);
+
+module.exports = router;

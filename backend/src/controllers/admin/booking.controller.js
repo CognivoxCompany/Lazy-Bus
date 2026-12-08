@@ -1,0 +1,29 @@
+const asyncHandler = require('../../utils/asyncHandler');
+const { sendSuccess } = require('../../utils/ApiResponse');
+const ApiError = require('../../utils/ApiError');
+const bookingService = require('../../services/booking.service');
+
+exports.list = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Bookings fetched', data: await bookingService.listBookings(req.query) });
+});
+
+exports.get = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Booking fetched', data: { booking: await bookingService.getBooking(req.params.id) } });
+});
+
+exports.create = asyncHandler(async (req, res) => {
+  const booking = await bookingService.createBooking(req.body, req.user);
+  sendSuccess(res, { statusCode: 201, message: 'Booking confirmed', data: { booking } });
+});
+
+exports.cancel = asyncHandler(async (req, res) => {
+  const result = await bookingService.cancelBooking(req.params.id, req.body, req.user);
+  sendSuccess(res, { message: 'Booking cancelled', data: result });
+});
+
+exports.seatMap = asyncHandler(async (req, res) => {
+  const { date } = req.query;
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date query must be YYYY-MM-DD.');
+  sendSuccess(res, { message: 'Seat map fetched', data: await bookingService.seatMap(req.params.id, date) });
+});
+

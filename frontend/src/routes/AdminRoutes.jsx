@@ -15,6 +15,7 @@ import UsersPage from '../pages/admin/Users';
 import Coupons from '../pages/admin/Coupons';
 import Analytics from '../pages/admin/Analytics';
 import SettingsPage from '../pages/admin/Settings';
+import ProfilePage from '../pages/admin/Profile';
 import {
   PaymentsPage,
   NotificationsPage,
@@ -23,8 +24,9 @@ import {
 import { useAuth } from '../context/AuthContext';
 
 function RequireAdmin({ children }) {
-  const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/admin/login" replace />;
+  const { isAuthenticated, isAdmin, loading } = useAuth();
+  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}>Checking session…</div>;
+  if (!isAuthenticated || !isAdmin) return <Navigate to="/admin/login" replace />;
   return children;
 }
 
@@ -72,6 +74,7 @@ export default function AdminRoutes() {
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="content" element={<ContentManagementPage />} />
                 <Route path="settings" element={<SettingsPage />} />
+                <Route path="profile" element={<ProfilePage />} />
 
                 <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
               </Routes>

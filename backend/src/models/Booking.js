@@ -1,0 +1,81 @@
+const mongoose = require('mongoose');
+const { BOOKING_STATUS, PAYMENT_STATUS, PAYMENT_METHODS, BOOKING_CHANNELS, GENDERS } = require('../utils/constants');
+
+const passengerSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    age: { type: Number, required: true, min: 0, max: 120 },
+    gender: { type: String, enum: GENDERS, required: true },
+    seatNo: { type: String, required: true, trim: true, maxlength: 10 },
+  },
+  { _id: false }
+);
+
+const bookingSchema = new mongoose.Schema(
+  {
+    bookingNo: { type: String, required: true },
+    pnr: { type: String, required: true },
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, // set when booked by a registered customer
+    contact: {
+      name: { type: String, required: true, trim: true, maxlength: 80 },
+      phone: { type: String, required: true, trim: true, maxlength: 20 },
+      email: { type: String, trim: true, lowercase: true, maxlength: 254, default: '' },
+    },
+
+    schedule: { type: mongoose.Schema.Types.ObjectId, ref: 'Schedule', required: true },
+    route: { type: mongoose.Schema.Types.ObjectId, ref: 'Route', required: true, index: true },
+    bus: { type: mongoose.Schema.Types.ObjectId, ref: 'Bus', required: true },
+    operator: { type: mongoose.Schema.Types.ObjectId, ref: 'Operator', required: true, index: true },
+    // Snapshot so the ticket stays correct even if the route/bus is edited later.
+    trip: {
+      fromCity: String,
+      toCity: String,
+      operatorName: String,
+      busName: String,
+      busRegNo: String,
+      busType: String,
+      departureTime: String,
+      durationMinutes: Number,
+    },
+    travelDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
+    departureAt: { type: Date, required: true },
+    boardingPoint: { type: String, trim: true, maxlength: 120, default: '' },
+    droppingPoint: { type: String, trim: true, maxlength: 120, default: '' },
+    passengers: { type: [passengerSchema], required: true },
+    seats: { type: [String], required: true },
+
+    fare: {
+      seatFare: { type: Number, required: true },
+      seatTotal: { type: Number, required: true },
+      discount: { type: Number, default: 0 },
+      couponCode: { type: String, default: '' },
+      convenienceFee: { type: Number, default: 0 },
+      gstRate: { type: Number, default: 0 },
+      gst: { type: Number, default: 0 },
+      total: { type: Number, required: true },
+    },
+
+    status: { type: String, enum: BOOKING_STATUS, default: 'confirmed' },
+    paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'paid' },
+    paymentMethod: { type: String, enum: PAYMENT_METHODS, required: true },
+    channel: { type: String, enum: BOOKING_CHANNELS, default: 'online' },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+
+    cancellation: {
+      at: Date,
+      by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      reason: { type: String, trim: true, maxlength: 300 },
+      refundAmount: Number,
+    },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+bookingSchema.index({ bookingNo: 1 }, { unique: true });
+bookingSchema.index({ pnr: 1 }, { unique: true });
+bookingSchema.index({ createdAt: -1 });
+bookingSchema.index({ status: 1, createdAt: -1 });
+bookingSchema.index({ schedule: 1, travelDate: 1 });
+bookingSchema.index({ 'contact.phone': 1 });
+
+module.exports = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);

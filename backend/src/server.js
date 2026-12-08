@@ -1,0 +1,30 @@
+const mongoose = require('mongoose');
+const env = require('./config/env');
+const { connectDB } = require('./config/db');
+const app = require('./app');
+const User = require('./models/User');
+const Otp = require('./models/Otp');
+const Session = require('./models/Session');
+
+async function start() {
+  // Listen first: hosts like Hostinger require listen() within a few seconds.
+  // Mongoose buffers queries until the DB connection below is ready.
+  const server = app.listen(env.port, () => console.log(`[server] LazyBus API listening on port ${env.port} (${env.nodeEnv})`));
+
+  await connectDB(mongoose);
+  console.log('[db] MongoDB connected');
+  await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes()]);
+  console.log('[db] Auth indexes synced');
+
+  const shutdown = (sig) => {
+    console.log(`[server] ${sig} received, shutting down`);
+    server.close(() => mongoose.connection.close(false).then(() => process.exit(0)));
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
+}
+
+start().catch((err) => {
+  console.error('[server] Failed to start:', err.message);
+  process.exit(1);
+});

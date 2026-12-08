@@ -1,0 +1,37 @@
+import { apiRequest } from './axios';
+
+const qs = (params = {}) => {
+  const p = Object.entries(params).filter(([, v]) => v !== undefined && v !== '' && v !== null);
+  return p.length ? `?${new URLSearchParams(p).toString()}` : '';
+};
+
+const crud = (path) => ({
+  list: (params) => apiRequest(`/admin/${path}${qs(params)}`),
+  get: (id) => apiRequest(`/admin/${path}/${id}`),
+  create: (body) => apiRequest(`/admin/${path}`, { method: 'POST', body }),
+  update: (id, body) => apiRequest(`/admin/${path}/${id}`, { method: 'PATCH', body }),
+  remove: (id) => apiRequest(`/admin/${path}/${id}`, { method: 'DELETE' }),
+});
+
+export const operatorsApi = crud('operators');
+export const busesApi = {
+  ...crud('buses'),
+  meta: () => apiRequest('/admin/buses/meta'),
+  uploadImage: (id, file) => {
+    const form = new FormData();
+    form.append('image', file);
+    return apiRequest(`/admin/buses/${id}/image`, { method: 'POST', body: form });
+  },
+  removeImage: (id) => apiRequest(`/admin/buses/${id}/image`, { method: 'DELETE' }),
+};
+export const routesApi = { ...crud('routes'), stops: (params) => apiRequest(`/admin/routes/stops${qs(params)}`) };
+export const schedulesApi = {
+  ...crud('schedules'),
+  seats: (id, date) => apiRequest(`/admin/schedules/${id}/seats${qs({ date })}`),
+};
+export const bookingsApi = {
+  list: (params) => apiRequest(`/admin/bookings${qs(params)}`),
+  get: (id) => apiRequest(`/admin/bookings/${id}`),
+  create: (body) => apiRequest('/admin/bookings', { method: 'POST', body }),
+  cancel: (id, body) => apiRequest(`/admin/bookings/${id}/cancel`, { method: 'POST', body }),
+};

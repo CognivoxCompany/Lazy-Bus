@@ -6,5 +6,9 @@ export default defineConfig({
   server: {
     port: 5173,
     open: false,
+    // Forward API calls to the Node backend in development (no CORS needed).
+    proxy: {
+      '/api': { target: 'http://localhost:5000', changeOrigin: true },
+    },
   },
 })
