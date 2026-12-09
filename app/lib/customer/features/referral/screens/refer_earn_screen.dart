@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -51,12 +53,86 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  /// Copies the invite message (code + link) so it can be pasted in any app.
+  static const _playStore =
+      'https://play.google.com/store/apps/details?id=com.cognivox.lazybus';
+
+  /// Play Store link that also carries the code (install referrer).
+  String get _inviteLink {
+    final code = (_data?['code'] as String?) ?? '';
+    return '$_playStore&referrer=${Uri.encodeComponent('ref=$code')}';
+  }
+
+  /// "Book bus tickets on LazyBus with my code X and get ₹100 after your
+  /// first trip! Download the app: (Play Store link)"
+  String get _inviteText {
+    final code = (_data?['code'] as String?) ?? '';
+    if (code.isEmpty) return '';
+    final friend = ((_data?['reward'] as Map?)?['friendText'] as String?) ?? '';
+    return 'Book bus tickets on LazyBus with my code $code'
+        '${friend.isNotEmpty ? ' and get $friend' : ''} after your first trip! '
+        'Download the app: $_inviteLink';
+  }
+
+  /// Copies the invite message (code + Play Store link).
   void _copyInvite() {
-    final text = (_data?['shareText'] as String?) ?? '';
+    final text = _inviteText;
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
-    _toast(context.l10n.inviteCopied);
+    _toast(context.l10n.inviteLinkCopied);
+  }
+
+  /// Phone's own share sheet (any app).
+  Future<void> _shareMore() async {
+    final text = _inviteText;
+    if (text.isEmpty) return;
+    await SharePlus.instance.share(ShareParams(text: text));
+  }
+
+  /// Opens [app] with the message ready; if it is not there, tries [web],
+  /// else copies the message.
+  Future<void> _openApp(String app, Uri uri, [Uri? web]) async {
+    if (_inviteText.isEmpty) return;
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (web != null) {
+      try {
+        if (await launchUrl(web, mode: LaunchMode.externalApplication)) {
+          return;
+        }
+      } catch (_) {}
+    }
+    Clipboard.setData(ClipboardData(text: _inviteText));
+    if (mounted) _toast(context.l10n.appNotInstalled(app));
+  }
+
+  void _shareWhatsApp() {
+    final t = Uri.encodeComponent(_inviteText);
+    _openApp(
+      'WhatsApp',
+      Uri.parse('whatsapp://send?text=$t'),
+      Uri.parse('https://wa.me/?text=$t'),
+    );
+  }
+
+  void _shareTelegram() {
+    final link = Uri.encodeComponent(_inviteLink);
+    final t = Uri.encodeComponent(
+      _inviteText.replaceFirst(' $_inviteLink', ''),
+    );
+    _openApp(
+      'Telegram',
+      Uri.parse('tg://msg_url?url=$link&text=$t'),
+      Uri.parse('https://t.me/share/url?url=$link&text=$t'),
+    );
+  }
+
+  /// Messages app with the text ready; pick the contact there.
+  void _shareContacts() {
+    _openApp(
+      context.l10n.shareContacts,
+      Uri.parse('sms:?body=${Uri.encodeComponent(_inviteText)}'),
+    );
   }
 
   String _date(String? iso) {
@@ -318,7 +394,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   icon: Icons.share_outlined,
                   height: 46,
                   fontSize: 15,
-                  onTap: _copyInvite,
+                  onTap: _shareMore,
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -328,6 +404,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                         Icons.chat,
                         'WhatsApp',
                         AppColors.green,
+                        _shareWhatsApp,
                       ),
                     ),
                     Expanded(
@@ -335,6 +412,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                         Icons.send,
                         'Telegram',
                         const Color(0xFF0088CC),
+                        _shareTelegram,
                       ),
                     ),
                     Expanded(
@@ -342,6 +420,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                         Icons.link,
                         context.l10n.shareLink,
                         AppColors.primary,
+                        _copyInvite,
                       ),
                     ),
                     Expanded(
@@ -349,6 +428,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                         Icons.person_outline,
                         context.l10n.shareContacts,
                         AppColors.orange,
+                        _shareContacts,
                       ),
                     ),
                     Expanded(
@@ -356,6 +436,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                         Icons.more_horiz,
                         context.l10n.shareMore,
                         AppColors.textGrey,
+                        _shareMore,
                       ),
                     ),
                   ],
@@ -533,9 +614,14 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
     );
   }
 
-  Widget _shareIcon(IconData icon, String label, Color color) {
+  Widget _shareIcon(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
     return InkWell(
-      onTap: _copyInvite,
+      onTap: onTap,
       child: Column(
         children: [
           CircleAvatar(

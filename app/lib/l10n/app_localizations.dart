@@ -4632,6 +4632,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add your address and we will show routes from your area.'**
   String get addAddressForBusesSub;
+
+  /// No description provided for @inviteLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite message with the Play Store link copied.'**
+  String get inviteLinkCopied;
+
+  /// No description provided for @appNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} is not installed. Invite message copied, paste it anywhere.'**
+  String appNotInstalled(String app);
 }
 
 class _AppLocalizationsDelegate

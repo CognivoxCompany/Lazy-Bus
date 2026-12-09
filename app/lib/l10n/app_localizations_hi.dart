@@ -2573,4 +2573,13 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get addAddressForBusesSub =>
       'अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।';
+
+  @override
+  String get inviteLinkCopied =>
+      'Play Store लिंक के साथ आमंत्रण संदेश कॉपी हो गया।';
+
+  @override
+  String appNotInstalled(String app) {
+    return '$app इंस्टॉल नहीं है। आमंत्रण संदेश कॉपी हो गया, कहीं भी पेस्ट करें।';
+  }
 }

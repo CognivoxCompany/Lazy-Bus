@@ -26,7 +26,7 @@ class BrandLogo extends StatefulWidget {
 }
 
 class _BrandLogoState extends State<BrandLogo> with TickerProviderStateMixin {
-  // Intro: swoosh + letters (once). Shine: repeats.
+  // Intro: swoosh + letters. Shine: a light sweep after it. Both loop.
   late final AnimationController _intro = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1100),
@@ -40,11 +40,23 @@ class _BrandLogoState extends State<BrandLogo> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     if (widget.animate) {
-      _intro.forward().whenComplete(() {
-        if (mounted) _shine.repeat();
-      });
+      _loop();
     } else {
       _intro.value = 1;
+    }
+  }
+
+  /// Plays the intro, the shine, then waits ~1.5 s and plays it all again.
+  Future<void> _loop() async {
+    try {
+      while (mounted) {
+        _shine.value = 0;
+        await _intro.forward(from: 0).orCancel;
+        await _shine.animateTo(0.36).orCancel;
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
+      }
+    } on TickerCanceled {
+      // Logo left the screen.
     }
   }
 

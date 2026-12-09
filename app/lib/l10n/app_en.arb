@@ -1431,5 +1431,14 @@
         "type": "String"
       }
     }
+  },
+  "inviteLinkCopied": "Invite message with the Play Store link copied.",
+  "appNotInstalled": "{app} is not installed. Invite message copied, paste it anywhere.",
+  "@appNotInstalled": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
   }
 }

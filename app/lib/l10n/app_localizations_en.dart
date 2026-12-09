@@ -2575,4 +2575,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get addAddressForBusesSub =>
       'Add your address and we will show routes from your area.';
+
+  @override
+  String get inviteLinkCopied =>
+      'Invite message with the Play Store link copied.';
+
+  @override
+  String appNotInstalled(String app) {
+    return '$app is not installed. Invite message copied, paste it anywhere.';
+  }
 }

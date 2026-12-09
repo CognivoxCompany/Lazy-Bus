@@ -754,5 +754,7 @@
   "busesNearPlace": "{place} के पास की बसें",
   "boardAt": "{stop} से बैठें",
   "addAddressForBuses": "अपने पास की बसें देखें",
-  "addAddressForBusesSub": "अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।"
+  "addAddressForBusesSub": "अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।",
+  "inviteLinkCopied": "Play Store लिंक के साथ आमंत्रण संदेश कॉपी हो गया।",
+  "appNotInstalled": "{app} इंस्टॉल नहीं है। आमंत्रण संदेश कॉपी हो गया, कहीं भी पेस्ट करें।"
 }
