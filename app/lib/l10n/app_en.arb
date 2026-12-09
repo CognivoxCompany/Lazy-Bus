@@ -1307,5 +1307,6 @@
   "themeSystem": "Phone setting",
   "themeSystemSub": "Light or dark, same as your phone",
   "themeSaveFailed": "Theme changed on this phone, but it could not be saved to your account.",
-  "errTryLater": "Something went wrong. Please try again in a moment."
+  "errTryLater": "Something went wrong. Please try again in a moment.",
+  "errAdminAccount": "This is a LazyBus admin account. Please log in with a customer account to book tickets."
 }

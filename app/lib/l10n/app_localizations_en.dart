@@ -2382,4 +2382,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errTryLater =>
       'Something went wrong. Please try again in a moment.';
+
+  @override
+  String get errAdminAccount =>
+      'This is a LazyBus admin account. Please log in with a customer account to book tickets.';
 }

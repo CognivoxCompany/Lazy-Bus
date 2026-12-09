@@ -4308,6 +4308,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again in a moment.'**
   String get errTryLater;
+
+  /// No description provided for @errAdminAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a LazyBus admin account. Please log in with a customer account to book tickets.'**
+  String get errAdminAccount;
 }
 
 class _AppLocalizationsDelegate

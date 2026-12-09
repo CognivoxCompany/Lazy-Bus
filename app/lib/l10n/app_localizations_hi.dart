@@ -2378,4 +2378,8 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get errTryLater =>
       'कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर से कोशिश करें।';
+
+  @override
+  String get errAdminAccount =>
+      'यह LazyBus का एडमिन अकाउंट है। टिकट बुक करने के लिए कस्टमर अकाउंट से लॉगिन करें।';
 }

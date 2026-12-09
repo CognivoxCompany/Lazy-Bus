@@ -45,7 +45,12 @@ class Session extends ChangeNotifier {
     _api.token = saved;
     try {
       final data = await _api.get('/auth/me');
-      user = Map<String, dynamic>.from(data['user'] as Map);
+      final u = Map<String, dynamic>.from(data['user'] as Map);
+      if (!_isCustomer(u)) {
+        await logout();
+        return false;
+      }
+      user = u;
       notifyListeners();
       AccountApi.instance.refreshUnread();
       AppPrefs.instance.pullFromAccount();
@@ -181,11 +186,21 @@ class Session extends ChangeNotifier {
     },
   );
 
+  static bool _isCustomer(Map<String, dynamic> u) =>
+      (u['role'] ?? 'customer') == 'customer';
+
   Future<void> _save(Map<String, dynamic> data) async {
     final token = data['token'] as String?;
     if (token == null) throw ApiException(l10nNow.errLoginFailed);
     _api.token = token;
-    user = Map<String, dynamic>.from(data['user'] as Map);
+    final u = Map<String, dynamic>.from(data['user'] as Map);
+    // The app is for customers; an admin account can't book (the server allows
+    // /customer/* only to customers), so end that login straight away.
+    if (!_isCustomer(u)) {
+      await logout();
+      throw ApiException(l10nNow.errAdminAccount);
+    }
+    user = u;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_tokenKey, token);
     notifyListeners();
