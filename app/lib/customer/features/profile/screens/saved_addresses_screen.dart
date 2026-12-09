@@ -114,7 +114,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       subtitle: 'Your usual boarding & dropping locations',
       headerHeight: 180,
       bottomBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
         child: GradientButton(
           label: 'Add Address',
@@ -128,7 +128,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           AppCard(
             child: Column(
               children: [
-                const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textGrey),
+                Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textGrey),
                 const SizedBox(height: 8),
                 Text(_error!, textAlign: TextAlign.center),
                 TextButton.icon(
@@ -145,7 +145,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (list.isEmpty)
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 Icon(Icons.location_on_outlined, size: 40, color: AppColors.textGrey),
@@ -192,7 +192,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                         const SizedBox(height: 2),
                         Text(a.line1, style: const TextStyle(fontSize: 13)),
                         Text(a.details,
-                            style: const TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                            style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                         if (!a.isDefault)
                           TextButton(
                             onPressed: () => _makeDefault(a),
@@ -319,7 +319,7 @@ class _AddressFormState extends State<_AddressForm> {
           margin: const EdgeInsets.only(right: 8),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? AppColors.tint : Colors.white,
+            color: active ? AppColors.tint : AppColors.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active ? AppColors.primary : AppColors.border,

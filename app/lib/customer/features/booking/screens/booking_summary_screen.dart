@@ -151,7 +151,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                           snap.hasError
                               ? '${snap.error}'
                               : 'No offers available right now.',
-                          style: const TextStyle(color: AppColors.textGrey),
+                          style: TextStyle(color: AppColors.textGrey),
                         ),
                       );
                     }
@@ -177,7 +177,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                                               style: const TextStyle(
                                                   fontWeight: FontWeight.w800)),
                                           Text(c.text,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                   fontSize: 12,
                                                   color: AppColors.textGrey)),
                                         ],
@@ -283,7 +283,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.border),
               ),
@@ -481,7 +481,7 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
         ),
         AppCard(
           color: AppColors.greenLight,
-          borderColor: const Color(0xFFBBE7C6),
+          borderColor: AppColors.greenBorder,
           child: Row(
             children: [
               const Icon(Icons.verified_user_outlined,

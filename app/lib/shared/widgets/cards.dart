@@ -5,7 +5,7 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry margin;
-  final Color color;
+  final Color? color; // default: AppColors.surface (follows the theme)
   final Color? borderColor;
   final VoidCallback? onTap;
   final double radius;
@@ -15,7 +15,7 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(14),
     this.margin = const EdgeInsets.only(bottom: 12),
-    this.color = Colors.white,
+    this.color,
     this.borderColor,
     this.onTap,
     this.radius = 16,
@@ -26,7 +26,7 @@ class AppCard extends StatelessWidget {
     return Padding(
       padding: margin,
       child: Material(
-        color: color,
+        color: color ?? AppColors.surface,
         borderRadius: BorderRadius.circular(radius),
         child: InkWell(
           onTap: onTap,
@@ -79,7 +79,7 @@ class SectionCard extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.tint,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
@@ -214,7 +214,7 @@ class MenuTile extends StatelessWidget {
               ),
             ),
             trailing ??
-                const Icon(Icons.chevron_right, color: AppColors.textDark),
+                Icon(Icons.chevron_right, color: AppColors.textDark),
           ],
         ),
       ),
@@ -268,14 +268,14 @@ class StatBox extends StatelessWidget {
 class Pill extends StatelessWidget {
   final String text;
   final Color color;
-  final Color bg;
+  final Color? bg;
   final IconData? icon;
   final double fontSize;
   const Pill(
     this.text, {
     super.key,
     this.color = AppColors.green,
-    this.bg = AppColors.greenLight,
+    this.bg,
     this.icon,
     this.fontSize = 12,
   });
@@ -285,7 +285,7 @@ class Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration:
-          BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+          BoxDecoration(color: bg ?? AppColors.greenLight, borderRadius: BorderRadius.circular(20)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -305,8 +305,8 @@ class Pill extends StatelessWidget {
 }
 
 class DashedDivider extends StatelessWidget {
-  final Color color;
-  const DashedDivider({super.key, this.color = AppColors.border});
+  final Color? color;
+  const DashedDivider({super.key, this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -319,7 +319,7 @@ class DashedDivider extends StatelessWidget {
             child: Container(
               height: 1.2,
               margin: const EdgeInsets.symmetric(horizontal: 2),
-              color: color,
+              color: color ?? AppColors.border,
             ),
           ),
         ),

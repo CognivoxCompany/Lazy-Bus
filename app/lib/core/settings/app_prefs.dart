@@ -10,29 +10,55 @@ class AppPrefs {
   static final AppPrefs instance = AppPrefs._();
 
   static const _fontKey = 'pref_font_size';
+  static const _themeKey = 'pref_theme';
   static const fontSizes = ['small', 'medium', 'large'];
+  static const themes = ['light', 'dark', 'system'];
+
+  /// light | dark | system (follow the phone)
+  final theme = ValueNotifier<String>('light');
+
+  static String themeLabel(String t) => switch (t) {
+    'dark' => 'Dark',
+    'system' => 'Phone setting',
+    _ => 'Light',
+  };
 
   /// small | medium | large
   final fontSize = ValueNotifier<String>('medium');
 
   /// Multiplier on top of the phone's own text size.
   static double scaleFor(String size) => switch (size) {
-        'small' => 0.9,
-        'large' => 1.15,
-        _ => 1.0,
-      };
+    'small' => 0.9,
+    'large' => 1.15,
+    _ => 1.0,
+  };
 
   static String labelFor(String size) => switch (size) {
-        'small' => 'Small',
-        'large' => 'Large',
-        _ => 'Medium',
-      };
+    'small' => 'Small',
+    'large' => 'Large',
+    _ => 'Medium',
+  };
 
   /// Called once in main() before the first frame.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_fontKey);
     if (fontSizes.contains(saved)) fontSize.value = saved!;
+    final t = prefs.getString(_themeKey);
+    if (themes.contains(t)) theme.value = t!;
+  }
+
+  Future<void> _storeTheme(String t) async {
+    theme.value = t;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_themeKey, t);
+  }
+
+  /// Changes the theme now and saves it to the account; throws if the account save fails.
+  Future<void> setTheme(String t) async {
+    if (!themes.contains(t)) return;
+    await _storeTheme(t);
+    await ApiClient.instance.patch('/customer/preferences', {'theme': t});
   }
 
   Future<void> _store(String size) async {
@@ -55,8 +81,14 @@ class AppPrefs {
       final data = await ApiClient.instance.get('/customer/preferences');
       final p = (data['preferences'] as Map?)?.cast<String, dynamic>() ?? {};
       final size = p['fontSize'];
-      if (size is String && fontSizes.contains(size) && size != fontSize.value) {
+      if (size is String &&
+          fontSizes.contains(size) &&
+          size != fontSize.value) {
         await _store(size);
+      }
+      final t = p['theme'];
+      if (t is String && themes.contains(t) && t != theme.value) {
+        await _storeTheme(t);
       }
     } catch (_) {}
   }

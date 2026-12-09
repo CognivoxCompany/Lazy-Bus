@@ -525,7 +525,7 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? AppColors.tint : Colors.white,
+            color: active ? AppColors.tint : AppColors.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active ? AppColors.primary : AppColors.border,

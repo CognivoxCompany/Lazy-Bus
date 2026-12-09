@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+
 import 'core/push/push_service.dart';
 import 'core/settings/app_prefs.dart';
 import 'core/constants/app_constants.dart';
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'customer/features/auth/screens/forgot_password_screen.dart';
 import 'customer/features/auth/screens/login_screen.dart';
@@ -19,6 +21,7 @@ import 'customer/features/bookings/screens/booking_history_screen.dart';
 import 'customer/features/notifications/screens/notifications_screen.dart';
 import 'customer/features/profile/screens/saved_passengers_screen.dart';
 import 'customer/features/profile/screens/saved_addresses_screen.dart';
+import 'customer/features/profile/screens/payment_methods_screen.dart';
 import 'customer/features/referral/screens/refer_earn_screen.dart';
 import 'customer/features/search/screens/available_buses_screen.dart';
 import 'customer/features/search/screens/bus_details_screen.dart';
@@ -29,8 +32,64 @@ import 'customer/features/support/screens/static_page_screen.dart';
 import 'customer/routes/main_shell.dart';
 import 'shared/models/models.dart';
 
-class LazyBusApp extends StatelessWidget {
+class LazyBusApp extends StatefulWidget {
   const LazyBusApp({super.key});
+
+  @override
+  State<LazyBusApp> createState() => _LazyBusAppState();
+}
+
+/// Applies Settings → Theme. Screens read [AppColors] while building, so after a
+/// change every widget is rebuilt once with the new colours.
+class _LazyBusAppState extends State<LazyBusApp> with WidgetsBindingObserver {
+  final _prefs = AppPrefs.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _prefs.theme.addListener(_apply);
+    _setDark();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _prefs.theme.removeListener(_apply);
+    super.dispose();
+  }
+
+  /// "Phone setting" follows the phone's dark mode.
+  @override
+  void didChangePlatformBrightness() {
+    if (_prefs.theme.value == 'system') _apply();
+  }
+
+  bool _setDark() {
+    final t = _prefs.theme.value;
+    final dark =
+        t == 'dark' ||
+        (t == 'system' &&
+            WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark);
+    final changed = dark != AppColors.dark;
+    AppColors.dark = dark;
+    return changed;
+  }
+
+  void _apply() {
+    if (!_setDark()) return;
+    setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      void rebuild(Element e) {
+        e.markNeedsBuild();
+        e.visitChildren(rebuild);
+      }
+
+      final root = WidgetsBinding.instance.rootElement;
+      if (root != null) rebuild(root);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +98,7 @@ class LazyBusApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       navigatorKey: PushService.navigatorKey,
       scaffoldMessengerKey: PushService.messengerKey,
-      theme: AppTheme.light,
+      theme: AppTheme.current,
       // Settings → Font Size, on top of the phone's own text size.
       builder: (context, child) => ValueListenableBuilder<String>(
         valueListenable: AppPrefs.instance.fontSize,
@@ -72,7 +131,9 @@ class LazyBusApp extends StatelessWidget {
             break;
           case '/otp':
             final args = settings.arguments;
-            page = args is OtpArgs ? OtpScreen(args: args) : const LoginScreen();
+            page = args is OtpArgs
+                ? OtpScreen(args: args)
+                : const LoginScreen();
             break;
           case '/home':
             page = const MainShell(initialIndex: 0);
@@ -105,7 +166,9 @@ class LazyBusApp extends StatelessWidget {
             page = const PaymentScreen();
             break;
           case '/booking-success':
-            page = BookingSuccessScreen(booking: settings.arguments as Booking?);
+            page = BookingSuccessScreen(
+              booking: settings.arguments as Booking?,
+            );
             break;
           case '/ticket':
             final b = settings.arguments as Booking?;
@@ -122,6 +185,9 @@ class LazyBusApp extends StatelessWidget {
             break;
           case '/saved-addresses':
             page = const SavedAddressesScreen();
+            break;
+          case '/payment-methods':
+            page = const PaymentMethodsScreen();
             break;
           case '/settings':
             page = const SettingsScreen();

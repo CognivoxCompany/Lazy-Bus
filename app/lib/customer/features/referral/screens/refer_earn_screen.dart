@@ -107,7 +107,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
       headerHeight: 195,
       children: [
         AppCard(
-          color: const Color(0xFFEDE8FC),
+          color: AppColors.purpleLight,
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
@@ -151,7 +151,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Your Referral Code',
+                        Text('Your Referral Code',
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textGrey)),
                         const SizedBox(height: 4),
@@ -199,7 +199,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Your Earnings',
+                        Text('Your Earnings',
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textGrey)),
                         const SizedBox(height: 6),
@@ -248,7 +248,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
                     "Joined with ${(d!['referredBy'] as Map)['name']}'s code",
-                    style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                    style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                   ),
                 ),
               if (_error != null)
@@ -306,7 +306,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
         AppCard(
           padding: EdgeInsets.zero,
           child: history.isEmpty
-              ? const Padding(
+              ? Padding(
                   padding: EdgeInsets.all(16),
                   child: Text('No rewards yet. Invite a friend to get started!',
                       style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
@@ -334,7 +334,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                                     fontWeight: FontWeight.w900,
                                     fontSize: 15)),
                             Text(_date(history[i]['date'] as String?),
-                                style: const TextStyle(
+                                style: TextStyle(
                                     fontSize: 11, color: AppColors.textGrey)),
                           ],
                         ),
@@ -380,7 +380,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   fontSize: 11.5, fontWeight: FontWeight.w800)),
           Text(sub,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
+              style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
         ],
       ),
     );

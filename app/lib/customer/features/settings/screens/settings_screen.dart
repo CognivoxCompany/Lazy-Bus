@@ -76,13 +76,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(msg)));
 
+  /// Settings → Theme: Light / Dark / follow the phone.
+  Future<void> _pickTheme() async {
+    final current = AppPrefs.instance.theme.value;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Theme',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            RadioGroup<String>(
+              groupValue: current,
+              onChanged: (v) => Navigator.pop(ctx, v),
+              child: Column(
+                children: [
+                  for (final t in AppPrefs.themes)
+                    RadioListTile<String>(
+                      value: t,
+                      secondary: Icon(
+                        switch (t) {
+                          'dark' => Icons.dark_mode_outlined,
+                          'system' => Icons.phone_android,
+                          _ => Icons.light_mode_outlined,
+                        },
+                        color: AppColors.primary,
+                      ),
+                      title: Text(
+                        AppPrefs.themeLabel(t),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: t == 'system'
+                          ? const Text('Light or dark, same as your phone')
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current) return;
+    try {
+      await AppPrefs.instance.setTheme(picked);
+    } catch (_) {
+      if (mounted) {
+        _note('Theme changed on this phone, but it could not be saved to your account.');
+      }
+    }
+  }
+
   /// Settings → Font Size: Small / Medium / Large, applied to the whole app.
   Future<void> _pickFontSize() async {
     final current = AppPrefs.instance.fontSize.value;
     final picked = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       builder: (ctx) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -159,7 +220,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 radius: 26,
                 backgroundColor: AppColors.tint,
                 foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
-                child: const Icon(
+                child: Icon(
                   Icons.person,
                   color: AppColors.primaryDark,
                   size: 30,
@@ -202,7 +263,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       _session.email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11.5,
                         color: AppColors.textGrey,
                       ),
@@ -223,7 +284,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SectionTitle(
+        SectionTitle(
           'Account',
           icon: Icons.person_outline,
           iconColor: AppColors.primaryDark,
@@ -264,12 +325,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 iconColor: AppColors.orange,
                 title: 'Payment Methods',
                 subtitle: 'UPI, Cards, Net Banking and Wallets',
-                onTap: () => showComingSoon(context, 'Payment Methods'),
+                onTap: () => Navigator.pushNamed(context, '/payment-methods'),
               ),
             ],
           ),
         ),
-        const SectionTitle(
+        SectionTitle(
           'App Preferences',
           icon: Icons.settings_outlined,
           iconColor: AppColors.primaryDark,
@@ -297,11 +358,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 iconColor: AppColors.orange,
                 title: 'Theme',
                 subtitle: 'Light / Dark mode',
-                trailing: const Text(
-                  'Light >',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                trailing: ValueListenableBuilder<String>(
+                  valueListenable: AppPrefs.instance.theme,
+                  builder: (_, t, _) => Text(
+                    '${AppPrefs.themeLabel(t)} >',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                onTap: () => _note('Dark mode is coming soon.'),
+                onTap: _pickTheme,
               ),
               const Divider(height: 1),
               MenuTile(
@@ -322,7 +386,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SectionTitle(
+        SectionTitle(
           'Notifications',
           icon: Icons.notifications_none,
           iconColor: AppColors.primaryDark,
@@ -369,7 +433,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SectionTitle(
+        SectionTitle(
           'Security',
           icon: Icons.shield_outlined,
           iconColor: AppColors.primaryDark,
@@ -413,7 +477,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ],
           ),
         ),
-        const SectionTitle(
+        SectionTitle(
           'Support & Legal',
           icon: Icons.info_outline,
           iconColor: AppColors.primaryDark,
@@ -463,7 +527,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 iconColor: AppColors.orange,
                 title: 'About ${AppConstants.appName}',
                 subtitle: 'App version and more information',
-                trailing: const Text(
+                trailing: Text(
                   '${AppConstants.version} >',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -490,7 +554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         AppCard(
           padding: EdgeInsets.zero,
           color: AppColors.redLight,
-          borderColor: const Color(0xFFF5C2C0),
+          borderColor: AppColors.redBorder,
           child: MenuTile(
             dense: true,
             icon: Icons.logout_rounded,

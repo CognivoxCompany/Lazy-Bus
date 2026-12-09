@@ -58,7 +58,7 @@ class HeaderScaffold extends StatelessWidget {
             Padding(
               padding: EdgeInsets.only(top: headerHeight + top - 26),
               child: Container(
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.background,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
                 ),

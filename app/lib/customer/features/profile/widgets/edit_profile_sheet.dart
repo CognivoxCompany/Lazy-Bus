@@ -111,7 +111,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           margin: const EdgeInsets.only(right: 8),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? AppColors.tint : Colors.white,
+            color: active ? AppColors.tint : AppColors.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active ? AppColors.primary : AppColors.border,
@@ -203,7 +203,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 ),
                 child: Text(
                   email,
-                  style: const TextStyle(color: AppColors.textGrey),
+                  style: TextStyle(color: AppColors.textGrey),
                 ),
               ),
             ],

@@ -83,7 +83,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
             ),
             Text(
               'PNR ${full.pnr} • Seats ${full.seats}',
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textGrey),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
             ),
             const SizedBox(height: 12),
             Container(

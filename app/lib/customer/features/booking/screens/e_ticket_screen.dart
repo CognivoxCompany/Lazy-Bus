@@ -31,7 +31,7 @@ class ETicketScreen extends StatelessWidget {
             color: Colors.white, bg: AppColors.green, fontSize: 13),
       ),
       bottomBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(
             12, 10, 12, 12 + MediaQuery.of(context).padding.bottom),
         child: Row(
@@ -78,7 +78,7 @@ class ETicketScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      const Text('Booking ID (PNR)',
+                      Text('Booking ID (PNR)',
                           style: TextStyle(
                               fontSize: 11, color: AppColors.textGrey)),
                       Text(b.pnr,
@@ -172,13 +172,13 @@ class ETicketScreen extends StatelessWidget {
                         width: 96,
                         height: 96,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: AppColors.border, width: 1.5),
                         ),
                         padding: const EdgeInsets.all(4),
                         child: b.qrData.isEmpty
-                            ? const Icon(Icons.qr_code_2_rounded,
+                            ? Icon(Icons.qr_code_2_rounded,
                                 size: 82, color: AppColors.textDark)
                             : QrImageView(
                                 data: b.qrData,
@@ -279,7 +279,7 @@ class ETicketScreen extends StatelessWidget {
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 12)),
               Text('$place • $time',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 11.5, color: AppColors.textGrey)),
             ],
           ),

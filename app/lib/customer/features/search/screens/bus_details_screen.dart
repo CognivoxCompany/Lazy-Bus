@@ -111,7 +111,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
               OperatorHeader.bus(
                 bus,
                 badge: !live || bus.popular
-                    ? const Pill(
+                    ? Pill(
                         '👑 Popular',
                         color: AppColors.textDark,
                         bg: AppColors.orangeLight,
@@ -151,7 +151,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Text(
               bus.description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 color: AppColors.textGrey,
                 height: 1.4,
@@ -171,7 +171,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: AppColors.border),
                 ),
@@ -268,7 +268,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             '${bus.boardingPoints.length} boarding · ${bus.droppingPoints.length} dropping points — tap to change',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textGrey,
                             ),
@@ -318,7 +318,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
         title: 'Ratings & Reviews',
         icon: Icons.star_rounded,
         iconColor: AppColors.star,
-        child: const Row(
+        child: Row(
           children: [
             NewBusChip(),
             SizedBox(width: 10),
@@ -369,7 +369,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     '($count Review${count == 1 ? '' : 's'})',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textGrey,
                     ),
@@ -417,7 +417,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                             child: Text(
                               '$p%',
                               textAlign: TextAlign.end,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11.5,
                                 color: AppColors.textGrey,
                               ),
@@ -445,7 +445,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                           backgroundColor: AppColors.tint,
                           child: Text(
                             r.name.isEmpty ? '?' : r.name[0].toUpperCase(),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: AppColors.primaryDark,
                             ),
@@ -484,7 +484,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                               if (r.comment.isNotEmpty)
                                 Text(
                                   r.comment,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     color: AppColors.textGrey,
                                   ),
@@ -553,7 +553,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
               ),
               Text(
                 sub,
-                style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                style: TextStyle(fontSize: 12, color: AppColors.textGrey),
               ),
             ],
           ),

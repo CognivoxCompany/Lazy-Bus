@@ -101,7 +101,7 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
               'Login Activity',
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
-            const Text(
+            Text(
               'Devices that signed in to your account recently',
               style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
             ),

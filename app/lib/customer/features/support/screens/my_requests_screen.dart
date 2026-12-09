@@ -86,7 +86,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
       subtitle: 'Track your support requests',
       headerHeight: 180,
       bottomBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
         child: GradientButton.blue(
           label: 'Raise Request',
@@ -100,7 +100,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           AppCard(
             child: Column(
               children: [
-                const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textGrey),
+                Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textGrey),
                 const SizedBox(height: 8),
                 Text(_error!, textAlign: TextAlign.center),
                 TextButton.icon(
@@ -117,7 +117,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (list.isEmpty)
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 Icon(Icons.support_agent_rounded, size: 40, color: AppColors.textGrey),
@@ -154,7 +154,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           Row(
             children: [
               Text(r.ticketNo,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 12.5, color: AppColors.primaryDark)),
               const Spacer(),
               if (r.awaitingCustomer && !r.closed) ...[
@@ -173,7 +173,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           Text(
             '${r.categoryLabel} • ${supportDateTime(r.updatedAt ?? r.createdAt)}'
             '${r.replies.isEmpty ? '' : ' • ${r.replies.length} repl${r.replies.length == 1 ? 'y' : 'ies'}'}',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
+            style: TextStyle(fontSize: 11.5, color: AppColors.textGrey),
           ),
         ],
       ),
@@ -273,7 +273,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 Text(
                   'Raised ${supportDateTime(r.createdAt)}'
                   '${r.bookingNo.isEmpty ? '' : ' • Booking ${r.bookingNo}'}',
-                  style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textGrey),
                 ),
               ],
             ),
@@ -281,7 +281,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           _bubble(false, r.message, r.createdAt),
           for (final m in r.replies) _bubble(m.fromSupport, m.message, m.at),
           if (r.replies.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text('Our support team will reply here. You will also get a notification.',
                   textAlign: TextAlign.center,
@@ -301,7 +301,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
           decoration: BoxDecoration(
-            color: support ? Colors.white : AppColors.tint,
+            color: support ? AppColors.surface : AppColors.tint,
             border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(14),
@@ -322,7 +322,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
               Text(text, style: const TextStyle(fontSize: 13.5, height: 1.4)),
               const SizedBox(height: 4),
               Text(supportDateTime(at),
-                  style: const TextStyle(fontSize: 10, color: AppColors.textGrey)),
+                  style: TextStyle(fontSize: 10, color: AppColors.textGrey)),
             ],
           ),
         ),
@@ -334,9 +334,9 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     final media = MediaQuery.of(context);
     if (_r.closed) {
       return Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + media.padding.bottom),
-        child: const Text('This request is closed. Raise a new one if you still need help.',
+        child: Text('This request is closed. Raise a new one if you still need help.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
       );
@@ -344,7 +344,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
       child: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(12, 8, 8, 8 + (media.viewInsets.bottom > 0 ? 0 : media.padding.bottom)),
         child: Row(
           children: [

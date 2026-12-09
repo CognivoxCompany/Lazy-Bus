@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 child: CircleAvatar(
                                   radius: 17,
                                   backgroundColor: AppColors.tint,
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.person,
                                     color: AppColors.primaryDark,
                                     size: 22,
@@ -275,7 +275,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 width: 34,
                                 height: 34,
                                 decoration: BoxDecoration(
-                                  color: Colors.white,
+                                  color: AppColors.surface,
                                   shape: BoxShape.circle,
                                   border: Border.all(color: AppColors.border),
                                   boxShadow: [
@@ -316,7 +316,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.calendar_month_outlined,
                                         size: 20,
                                         color: AppColors.textDark,
@@ -327,7 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
+                                            Text(
                                               'Journey Date',
                                               style: TextStyle(
                                                 fontSize: 11,
@@ -475,7 +475,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                             ),
                                             child: Text(
                                               c.code,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 color: AppColors.primaryDark,
                                                 fontWeight: FontWeight.w900,
                                                 fontSize: 12,
@@ -610,11 +610,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     onAction: () => widget.onTabSelect(3),
                   ),
                   AppCard(
-                    color: const Color(0xFFFFF0F3),
-                    borderColor: const Color(0xFFFAD2DC),
+                    color: AppColors.pinkLight,
+                    borderColor: AppColors.pinkBorder,
                     onTap: () => widget.onTabSelect(3),
                     padding: const EdgeInsets.all(12),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.confirmation_number,
@@ -669,7 +669,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.location_on_outlined,
               color: AppColors.textDark,
               size: 20,
@@ -681,7 +681,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       color: AppColors.textGrey,
                     ),

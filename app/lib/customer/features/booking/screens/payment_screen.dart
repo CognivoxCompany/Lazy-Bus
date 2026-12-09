@@ -339,7 +339,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     decoration: BoxDecoration(
                       color: sel
                           ? AppColors.tint.withValues(alpha: 0.4)
-                          : Colors.white,
+                          : AppColors.surface,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(
                         color: sel ? AppColors.primary : AppColors.border,
@@ -370,7 +370,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 ],
                               ),
                               Text(m.$3,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                       fontSize: 12, color: AppColors.textGrey)),
                             ],
                           ),
@@ -415,7 +415,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         ),
         AppCard(
           color: AppColors.greenLight,
-          borderColor: const Color(0xFFBBE7C6),
+          borderColor: AppColors.greenBorder,
           child: const Row(
             children: [
               Icon(Icons.verified_user, color: AppColors.green, size: 28),
@@ -478,7 +478,7 @@ class _SmallLine extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
               child: Text(text,
-                  style: const TextStyle(fontSize: 12, color: AppColors.textDark))),
+                  style: TextStyle(fontSize: 12, color: AppColors.textDark))),
         ],
       ),
     );

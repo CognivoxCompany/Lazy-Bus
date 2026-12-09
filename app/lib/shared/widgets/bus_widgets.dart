@@ -196,7 +196,7 @@ class NewBusChip extends StatelessWidget {
         color: AppColors.tint,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: const Text(
+      child: Text(
         '✨ New',
         style: TextStyle(
           fontWeight: FontWeight.w800,
@@ -242,7 +242,7 @@ class TimeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = TextStyle(fontSize: timeSize, fontWeight: FontWeight.w800);
-    const p = TextStyle(fontSize: 13, color: AppColors.textGrey);
+    final p = TextStyle(fontSize: 13, color: AppColors.textGrey);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -269,7 +269,7 @@ class TimeRow extends StatelessWidget {
               children: [
                 Text(
                   duration,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textGrey,
                   ),
@@ -329,7 +329,7 @@ class TimeRow extends StatelessWidget {
   Widget _dot() => Container(
     width: 8,
     height: 8,
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.textGrey,
       shape: BoxShape.circle,
     ),
@@ -345,7 +345,7 @@ class JourneyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const city = TextStyle(fontSize: 16, fontWeight: FontWeight.w800);
-    const date = TextStyle(fontSize: 12.5, color: AppColors.textGrey);
+    final date = TextStyle(fontSize: 12.5, color: AppColors.textGrey);
     final time = TextStyle(
       fontSize: compact ? 13 : 19,
       fontWeight: FontWeight.w800,
@@ -382,7 +382,7 @@ class JourneyRow extends StatelessWidget {
               Row(
                 children: [
                   const Expanded(child: _Dashes()),
-                  const Icon(
+                  Icon(
                     Icons.directions_bus_rounded,
                     color: AppColors.textDark,
                     size: 24,
@@ -392,7 +392,7 @@ class JourneyRow extends StatelessWidget {
               ),
               Text(
                 b.duration,
-                style: const TextStyle(fontSize: 12, color: AppColors.textGrey),
+                style: TextStyle(fontSize: 12, color: AppColors.textGrey),
               ),
             ],
           ),
@@ -495,7 +495,7 @@ class OperatorHeader extends StatelessWidget {
               ),
               Text(
                 type,
-                style: const TextStyle(fontSize: 14, color: AppColors.textGrey),
+                style: TextStyle(fontSize: 14, color: AppColors.textGrey),
               ),
               if (badge != null)
                 Padding(padding: const EdgeInsets.only(top: 6), child: badge),
@@ -521,8 +521,8 @@ class InfoItem extends StatelessWidget {
   final String label;
   final String value;
   final String? extra;
-  final Color iconColor;
-  final Color valueColor;
+  final Color? iconColor;
+  final Color? valueColor;
   final double valueSize;
 
   const InfoItem({
@@ -531,8 +531,8 @@ class InfoItem extends StatelessWidget {
     required this.label,
     required this.value,
     this.extra,
-    this.iconColor = AppColors.textDark,
-    this.valueColor = AppColors.textDark,
+    this.iconColor,
+    this.valueColor,
     this.valueSize = 16,
   });
 
@@ -541,7 +541,7 @@ class InfoItem extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: iconColor, size: 26),
+        Icon(icon, color: iconColor ?? AppColors.textDark, size: 26),
         const SizedBox(width: 6),
         Flexible(
           child: Column(
@@ -555,13 +555,13 @@ class InfoItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: valueSize,
                   fontWeight: FontWeight.w800,
-                  color: valueColor,
+                  color: valueColor ?? AppColors.textDark,
                 ),
               ),
               if (extra != null)
                 Text(
                   extra!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     color: AppColors.textGrey,
                   ),
@@ -601,7 +601,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (status) {
       case BookingStatus.upcoming:
-        return const _Chip(
+        return _Chip(
           'Upcoming',
           Icons.calendar_today_outlined,
           AppColors.green,
@@ -609,20 +609,20 @@ class StatusChip extends StatelessWidget {
         );
       case BookingStatus.completed:
         return travelledLabel
-            ? const _Chip(
+            ? _Chip(
                 'Travelled',
                 Icons.calendar_today_outlined,
                 AppColors.primary,
                 AppColors.tint,
               )
-            : const _Chip(
+            : _Chip(
                 'Completed',
                 Icons.check_circle,
                 AppColors.green,
                 AppColors.greenLight,
               );
       case BookingStatus.cancelled:
-        return const _Chip(
+        return _Chip(
           'Cancelled',
           Icons.cancel_outlined,
           AppColors.red,
@@ -693,7 +693,7 @@ class BottomPriceBar extends StatelessWidget {
         10 + MediaQuery.of(context).padding.bottom,
       ),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -720,7 +720,7 @@ class BottomPriceBar extends StatelessWidget {
               if (!label.startsWith('Total Fare'))
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     color: AppColors.textGrey,
                   ),

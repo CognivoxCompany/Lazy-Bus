@@ -85,7 +85,7 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.directions_bus_filled_rounded,
+                  child: Icon(Icons.directions_bus_filled_rounded,
                       size: 46, color: AppColors.primaryDark),
                 ),
                 const SizedBox(height: 10),
@@ -168,7 +168,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(
                       20, 18, 20, 16 + MediaQuery.of(context).padding.bottom),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.primaryDark,
                     border: Border(
                         top: BorderSide(color: AppColors.orange, width: 3)),
@@ -210,7 +210,7 @@ class _SplashScreenState extends State<SplashScreen> {
           Text(
             label,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               color: AppColors.textDark,
               fontSize: 12,
               fontWeight: FontWeight.w700,

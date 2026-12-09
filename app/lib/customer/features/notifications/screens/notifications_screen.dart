@@ -208,7 +208,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: active ? AppColors.primary : Colors.white,
+                      color: active ? AppColors.primary : AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
                         color: active ? AppColors.primary : AppColors.border,
@@ -326,10 +326,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     color: n.tab == 'offer' && unread
-                        ? const Color(0xFFFFF4F6)
+                        ? AppColors.pinkLight
                         : unread
                         ? AppColors.greenLight.withValues(alpha: 0.6)
-                        : Colors.white,
+                        : AppColors.surface,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -372,7 +372,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   ),
                                   Text(
                                     _time(n.createdAt),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       color: AppColors.textGrey,
                                     ),
@@ -382,7 +382,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               const SizedBox(height: 3),
                               Text(
                                 n.message,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.textGrey,
                                 ),

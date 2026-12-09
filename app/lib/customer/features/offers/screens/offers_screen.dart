@@ -119,7 +119,7 @@ class _OffersScreenState extends State<OffersScreen> {
                         ),
                         Text(
                           c.text,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textGrey,
                           ),
@@ -127,7 +127,7 @@ class _OffersScreenState extends State<OffersScreen> {
                         if (_terms(c).isNotEmpty)
                           Text(
                             _terms(c),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textGrey,
                             ),
@@ -174,7 +174,7 @@ class _OffersScreenState extends State<OffersScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFEBE7FC),
+            color: AppColors.purpleLight,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -185,7 +185,7 @@ class _OffersScreenState extends State<OffersScreen> {
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 4),
-              const Text(
+              Text(
                 'Invite your friends to LazyBus and earn ₹100 on their first booking.',
                 style: TextStyle(fontSize: 13, color: AppColors.textGrey),
               ),

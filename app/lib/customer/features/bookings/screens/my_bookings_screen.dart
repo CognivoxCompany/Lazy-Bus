@@ -121,7 +121,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       vertical: 9,
                     ),
                     decoration: BoxDecoration(
-                      color: active ? AppColors.primary : Colors.white,
+                      color: active ? AppColors.primary : AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
                       border: Border.all(
                         color: active ? AppColors.primary : AppColors.border,
@@ -197,7 +197,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               children: [
                 StatusChip(b.status),
                 const SizedBox(width: 4),
-                const Icon(
+                Icon(
                   Icons.more_vert,
                   size: 20,
                   color: AppColors.textGrey,

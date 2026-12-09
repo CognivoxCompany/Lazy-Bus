@@ -281,7 +281,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                const Icon(
+                Icon(
                   Icons.directions_bus_outlined,
                   size: 48,
                   color: AppColors.textGrey,
@@ -329,7 +329,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             Text(
               sub,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.textGrey),
+              style: TextStyle(fontSize: 13, color: AppColors.textGrey),
             ),
           ],
           const SizedBox(height: 10),
@@ -354,7 +354,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            color: active ? AppColors.tint : Colors.white,
+            color: active ? AppColors.tint : AppColors.surface,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: active ? AppColors.primary : AppColors.border,
@@ -457,7 +457,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                       b.busName.isEmpty ? b.type : '${b.type} • ${b.busName}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textGrey,
                       ),
@@ -523,7 +523,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Text(
+                    Text(
                       'per seat',
                       style: TextStyle(
                         fontSize: 11.5,
@@ -559,7 +559,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                       ),
                     ),
                     if (b.fillingFast)
-                      const Pill(
+                      Pill(
                         '🔥 Filling Fast',
                         color: AppColors.red,
                         bg: AppColors.redLight,

@@ -89,7 +89,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
       subtitle: 'Manage frequent travellers for faster booking',
       headerHeight: 180,
       bottomBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(
           16,
           10,
@@ -108,7 +108,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
           AppCard(
             child: Column(
               children: [
-                const Icon(
+                Icon(
                   Icons.cloud_off_outlined,
                   size: 40,
                   color: AppColors.textGrey,
@@ -129,7 +129,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (list.isEmpty)
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 Icon(
@@ -185,7 +185,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
                         ),
                         Text(
                           '${p.genderLabel} • ${p.age} years',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textGrey,
                           ),
@@ -298,7 +298,7 @@ class _PassengerFormState extends State<_PassengerForm> {
           margin: const EdgeInsets.only(right: 8),
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: active ? AppColors.tint : Colors.white,
+            color: active ? AppColors.tint : AppColors.surface,
             borderRadius: BorderRadius.circular(10),
             border: Border.all(
               color: active ? AppColors.primary : AppColors.border,

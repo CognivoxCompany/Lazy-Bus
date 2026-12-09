@@ -105,11 +105,11 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(26),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(26),
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                 ),
               ),
@@ -118,7 +118,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: AppColors.border),
               ),
@@ -154,7 +154,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
               value: _count('upcoming'),
               label: 'Upcoming',
               color: AppColors.primary,
-              bg: const Color(0xFFEDF2FD),
+              bg: AppColors.blueLight,
             ),
             StatBox(
               icon: Icons.cancel_outlined,
@@ -203,7 +203,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
           AppCard(
             child: Column(
               children: [
-                const Icon(Icons.history, size: 40, color: AppColors.textGrey),
+                Icon(Icons.history, size: 40, color: AppColors.textGrey),
                 const SizedBox(height: 8),
                 Text(
                   _error ??

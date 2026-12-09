@@ -49,7 +49,7 @@ class _CitySheetState extends State<_CitySheet> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.wifi_off_rounded,
                   color: AppColors.textGrey,
                   size: 36,

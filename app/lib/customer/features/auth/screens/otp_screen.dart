@@ -177,7 +177,7 @@ class _OtpScreenState extends State<OtpScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -196,11 +196,11 @@ class _OtpScreenState extends State<OtpScreen> {
                         Align(
                           alignment: Alignment.topLeft,
                           child: Container(
-                            decoration: const BoxDecoration(
-                                color: Colors.white, shape: BoxShape.circle),
+                            decoration: BoxDecoration(
+                                color: AppColors.surface, shape: BoxShape.circle),
                             child: IconButton(
                               onPressed: () => Navigator.pop(context),
-                              icon: const Icon(Icons.arrow_back,
+                              icon: Icon(Icons.arrow_back,
                                   color: AppColors.primaryDark),
                             ),
                           ),
@@ -227,8 +227,8 @@ class _OtpScreenState extends State<OtpScreen> {
                   Container(
                     width: double.infinity,
                     margin: const EdgeInsets.only(top: 32),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
                       borderRadius:
                           BorderRadius.vertical(top: Radius.circular(28)),
                     ),
@@ -239,7 +239,7 @@ class _OtpScreenState extends State<OtpScreen> {
                             style: TextStyle(
                                 fontSize: 25, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 8),
-                        const Text("We've sent a 6-digit OTP to",
+                        Text("We've sent a 6-digit OTP to",
                             style: TextStyle(
                                 fontSize: 15, color: AppColors.textGrey)),
                         const SizedBox(height: 6),
@@ -264,7 +264,7 @@ class _OtpScreenState extends State<OtpScreen> {
                               onTap: () => Navigator.pop(context),
                               child: Container(
                                 padding: const EdgeInsets.all(5),
-                                decoration: const BoxDecoration(
+                                decoration: BoxDecoration(
                                   color: AppColors.tint,
                                   shape: BoxShape.circle,
                                 ),
@@ -295,7 +295,7 @@ class _OtpScreenState extends State<OtpScreen> {
                                   contentPadding: EdgeInsets.zero,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
-                                    borderSide: const BorderSide(
+                                    borderSide: BorderSide(
                                         color: AppColors.border),
                                   ),
                                 ),
@@ -345,7 +345,7 @@ class _OtpScreenState extends State<OtpScreen> {
                     width: 78,
                     height: 78,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(

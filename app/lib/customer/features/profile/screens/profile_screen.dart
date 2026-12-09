@@ -155,7 +155,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             : NetworkImage(photo),
                         child: _uploading
                             ? const CircularProgressIndicator(strokeWidth: 2)
-                            : const Icon(
+                            : Icon(
                                 Icons.person,
                                 size: 40,
                                 color: AppColors.primaryDark,
@@ -219,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           _session.email,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textGrey,
                           ),
@@ -261,7 +261,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     value: _stat('upcoming'),
                     label: 'Upcoming',
                     color: AppColors.primary,
-                    bg: const Color(0xFFEDF2FD),
+                    bg: AppColors.blueLight,
                   ),
                   StatBox(
                     icon: Icons.cancel_outlined,
@@ -307,7 +307,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Icons.credit_card_outlined,
           'Payment Methods',
           'UPI, Cards, Net Banking and Wallets',
-          () => showComingSoon(context, 'Payment Methods'),
+          () => Navigator.pushNamed(context, '/payment-methods'),
         ),
         _menuCard(
           Icons.settings_outlined,
@@ -333,7 +333,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         AppCard(
           padding: EdgeInsets.zero,
-          color: Colors.white,
+          color: AppColors.surface,
           child: MenuTile(
             icon: Icons.logout_rounded,
             iconColor: AppColors.red,

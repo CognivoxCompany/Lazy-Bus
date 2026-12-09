@@ -87,7 +87,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
       subtitle: 'Select your preferred boarding and dropping points',
       headerHeight: 190,
       bottomBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(
           16,
           10,
@@ -147,7 +147,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
                   'Where will you board the bus?',
@@ -198,7 +198,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
                   'Where will you get down from the bus?',
@@ -254,7 +254,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                   ),
                   Text(
                     p.address,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.textGrey,
                     ),

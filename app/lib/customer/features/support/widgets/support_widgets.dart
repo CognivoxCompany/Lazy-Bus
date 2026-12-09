@@ -33,7 +33,7 @@ class RequestStatusChip extends StatelessWidget {
       'open' => (AppColors.orange, AppColors.orangeLight),
       'in_progress' => (AppColors.primary, AppColors.tint),
       'resolved' => (AppColors.green, AppColors.greenLight),
-      _ => (AppColors.textGrey, const Color(0xFFEDEFF3)),
+      _ => (AppColors.textGrey, AppColors.greyLight),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),

@@ -9,6 +9,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/support_widgets.dart';
+import 'live_chat_screen.dart';
 import 'my_requests_screen.dart';
 
 class HelpSupportScreen extends StatefulWidget {
@@ -78,7 +79,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         'your email app',
       );
 
-  void _liveChat() => supportToast(context, 'Live chat is coming soon. Please WhatsApp or call us meanwhile.');
+  void _liveChat() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const LiveChatScreen()),
+      );
 
   static String _err(Object e) =>
       e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
@@ -131,14 +135,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   }
 
   Widget _faqTile(Faq f) => ExpansionTile(
-        leading: const Icon(Icons.help_outline, color: AppColors.primaryDark),
+        leading: Icon(Icons.help_outline, color: AppColors.primaryDark),
         title: Text(f.question,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         expandedCrossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(f.answer,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
         ],
       );
 
@@ -148,7 +152,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.75,
@@ -177,22 +181,22 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       headerHeight: 190,
       children: [
         AppCard(
-          color: const Color(0xFFEDEFFA),
+          color: AppColors.blueLight,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               Container(
                 width: 60,
                 height: 60,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.support_agent_rounded,
                     color: AppColors.primary, size: 38),
               ),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -218,7 +222,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             _contactTile(Icons.email_outlined, 'Email Us', _email,
                 AppColors.purple, _mail),
             _contactTile(Icons.forum_outlined, 'Live Chat',
-                'Coming soon', AppColors.orange, _liveChat),
+                'Chat now', AppColors.orange, _liveChat),
           ],
         ),
         const SizedBox(height: 12),
@@ -287,14 +291,14 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           ),
         ),
         AppCard(
-          color: const Color(0xFFEDEFFA),
+          color: AppColors.blueLight,
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               const Icon(Icons.assignment_outlined,
                   color: AppColors.primary, size: 36),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -343,7 +347,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
             Text(sub,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 9.5, color: AppColors.textGrey)),
           ],
         ),

@@ -23,7 +23,7 @@ class BookingSuccessScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       bottomNavigationBar: Container(
-        color: Colors.white,
+        color: AppColors.surface,
         padding: EdgeInsets.fromLTRB(
             14, 10, 14, 12 + MediaQuery.of(context).padding.bottom),
         child: Row(
@@ -164,7 +164,7 @@ class BookingSuccessScreen extends StatelessWidget {
                   ),
                   AppCard(
                     color: AppColors.greenLight,
-                    borderColor: const Color(0xFFBBE7C6),
+                    borderColor: AppColors.greenBorder,
                     onTap: () =>
                         Navigator.pushNamed(context, '/ticket', arguments: booking),
                     child: const Row(
@@ -270,7 +270,7 @@ class BookingSuccessScreen extends StatelessWidget {
                   style: const TextStyle(
                       fontWeight: FontWeight.w800, fontSize: 14)),
               Text(sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12, color: AppColors.textGrey)),
             ],
           ),
@@ -303,7 +303,7 @@ class BookingSuccessScreen extends StatelessWidget {
                       fontSize: 11.5, fontWeight: FontWeight.w800)),
               Text(sub,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 10, color: AppColors.textGrey)),
             ],
           ),

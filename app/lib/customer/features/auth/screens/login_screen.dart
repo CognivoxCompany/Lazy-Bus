@@ -119,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
             const Text('Enter Mobile Number',
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('We will send a 6-digit OTP to verify your number',
+            Text('We will send a 6-digit OTP to verify your number',
                 style: TextStyle(color: AppColors.textGrey, fontSize: 13.5)),
             const SizedBox(height: 14),
             TextField(
@@ -190,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: SingleChildScrollView(
         child: Column(
           children: [
@@ -238,8 +238,8 @@ class _LoginScreenState extends State<LoginScreen> {
               offset: const Offset(0, -24),
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
                 ),
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
@@ -267,7 +267,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                               fontSize: 24, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      const Text('Login to book your next journey',
+                      Text('Login to book your next journey',
                           style: TextStyle(
                               color: AppColors.textGrey, fontSize: 15)),
                       const SizedBox(height: 18),
@@ -297,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           style: TextStyle(
                               fontSize: 23, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      const Text('Register to start booking bus tickets',
+                      Text('Register to start booking bus tickets',
                           style: TextStyle(
                               color: AppColors.textGrey, fontSize: 14)),
                       const SizedBox(height: 14),
@@ -358,7 +358,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    const Row(
+                    Row(
                       children: [
                         Expanded(child: Divider()),
                         Padding(
@@ -379,7 +379,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.tint.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.verified_user,
@@ -407,7 +407,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Wrap(
                       alignment: WrapAlignment.center,
                       children: [
-                        const Text('By continuing, you agree to our ',
+                        Text('By continuing, you agree to our ',
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.textGrey)),
                         GestureDetector(
@@ -419,7 +419,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: AppColors.primary,
                                   decoration: TextDecoration.underline)),
                         ),
-                        const Text(' and ',
+                        Text(' and ',
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.textGrey)),
                         GestureDetector(
@@ -491,7 +491,7 @@ class _LoginScreenState extends State<LoginScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconColor, size: 28),
@@ -505,12 +505,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     style: const TextStyle(
                         fontSize: 15.5, fontWeight: FontWeight.w800)),
                 Text(sub,
-                    style: const TextStyle(
+                    style: TextStyle(
                         fontSize: 12.5, color: AppColors.textGrey)),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textDark),
+          Icon(Icons.chevron_right, color: AppColors.textDark),
         ],
       ),
     );

@@ -184,13 +184,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _legend('Available', Colors.white, AppColors.border),
+                _legend('Available', AppColors.surface, AppColors.border),
                 const SizedBox(width: 10),
                 _legend('Selected', AppColors.orange, AppColors.orange),
                 const SizedBox(width: 10),
-                _legend('Booked', const Color(0xFFD5DAE5), const Color(0xFFD5DAE5)),
+                _legend('Booked', AppColors.seatLegendBooked, AppColors.seatLegendBooked),
                 const SizedBox(width: 10),
-                _legend('Ladies', const Color(0xFFFCE4EC), const Color(0xFFE91E63)),
+                _legend('Ladies', AppColors.seatLadies, const Color(0xFFE91E63)),
               ],
             ),
           ),
@@ -204,7 +204,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
           AppCard(
             child: Column(
               children: [
-                const Icon(Icons.event_seat_outlined,
+                Icon(Icons.event_seat_outlined,
                     size: 40, color: AppColors.textGrey),
                 const SizedBox(height: 8),
                 Text(_error ?? 'Seat layout is not available for this bus.',
@@ -253,13 +253,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(deck.label,
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textGrey,
                       fontWeight: FontWeight.w700)),
               Row(
                 children: [
-                  const Text('Front',
+                  Text('Front',
                       style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textGrey,
@@ -272,7 +272,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.border),
                     ),
-                    child: const Icon(Icons.sports_soccer,
+                    child: Icon(Icons.sports_soccer,
                         size: 20, color: AppColors.textGrey),
                   ),
                 ],
@@ -330,17 +330,17 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     final isBooked = seat.taken;
     final isLadies = seat.ladies;
 
-    Color bg = Colors.white;
+    Color bg = AppColors.surface;
     Color border = AppColors.border;
     Color textColor = AppColors.textDark;
 
     if (isBooked && isLadies) {
-      bg = const Color(0xFFFCE4EC);
-      border = const Color(0xFFF8BBD0);
-      textColor = const Color(0xFFC2185B);
+      bg = AppColors.seatLadies;
+      border = AppColors.seatLadiesBorder;
+      textColor = AppColors.seatLadiesText;
     } else if (isBooked) {
-      bg = const Color(0xFFE0E5F0);
-      border = const Color(0xFFC5CDDF);
+      bg = AppColors.seatBooked;
+      border = AppColors.seatBookedBorder;
       textColor = AppColors.textGrey;
     } else if (isSelected) {
       bg = AppColors.orange;

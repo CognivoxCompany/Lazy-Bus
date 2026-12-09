@@ -140,7 +140,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                         width: 42,
                         height: 42,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           shape: BoxShape.circle,
                           border: Border.all(color: AppColors.border),
                           boxShadow: [
@@ -264,7 +264,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: AppColors.textGrey,
                     ),
@@ -279,7 +279,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 ],
               ),
             ),
-            const Icon(Icons.keyboard_arrow_down, color: AppColors.textGrey),
+            Icon(Icons.keyboard_arrow_down, color: AppColors.textGrey),
           ],
         ),
       ),
@@ -309,7 +309,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(
+                Icon(
                   Icons.calendar_today_outlined,
                   size: 14,
                   color: AppColors.primaryDark,

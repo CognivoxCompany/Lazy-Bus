@@ -103,8 +103,8 @@ class _FilterSheetState extends State<FilterSheet> {
   Widget build(BuildContext context) {
     return Container(
       height: MediaQuery.of(context).size.height * 0.82,
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -136,7 +136,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -261,7 +261,7 @@ class _FilterSheetState extends State<FilterSheet> {
                                       decoration: BoxDecoration(
                                         color: sel
                                             ? AppColors.orangeLight
-                                            : Colors.white,
+                                            : AppColors.surface,
                                         borderRadius: BorderRadius.circular(20),
                                         border: Border.all(
                                           color: sel
@@ -443,7 +443,7 @@ class _FilterSheetState extends State<FilterSheet> {
               14,
               12 + MediaQuery.of(context).padding.bottom,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               border: Border(top: BorderSide(color: AppColors.border)),
             ),
             child: Row(

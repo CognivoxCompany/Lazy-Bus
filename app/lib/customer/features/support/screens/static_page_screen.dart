@@ -63,7 +63,7 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text('Last updated ${prettyDate(apiDate(updated))}',
-                      style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
+                      style: TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
                 ),
               const SizedBox(height: 10),
               if (_loading)
@@ -83,7 +83,7 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
   /// Plain text with light markup: "## " / "# " headings, "- " / "• " / "* " bullets,
   /// blank line = paragraph break.
   List<Widget> _render(String text) {
-    const para = TextStyle(fontSize: 14, height: 1.55, color: AppColors.textDark);
+    final para = TextStyle(fontSize: 14, height: 1.55, color: AppColors.textDark);
     final out = <Widget>[];
     for (final raw in text.replaceAll('\r\n', '\n').split('\n')) {
       final line = raw.trimRight();
@@ -102,7 +102,7 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('•  ', style: para),
+              Text('•  ', style: para),
               Expanded(child: Text(t.replaceFirst(RegExp(r'^[-•*]\s+'), ''), style: para)),
             ],
           ),

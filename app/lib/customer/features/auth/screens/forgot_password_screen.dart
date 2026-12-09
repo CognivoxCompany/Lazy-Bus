@@ -32,7 +32,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text(
+              Text(
                 'Enter your registered mobile number or email address to receive an OTP.',
                 style: TextStyle(color: AppColors.textGrey, fontSize: 13.5),
               ),

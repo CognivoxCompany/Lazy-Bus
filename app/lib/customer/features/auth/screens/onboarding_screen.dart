@@ -49,7 +49,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
           Container(
-            color: Colors.white,
+            color: AppColors.surface,
             padding: EdgeInsets.fromLTRB(
                 20, 10, 20, 16 + MediaQuery.of(context).padding.bottom),
             child: _page < 2
@@ -58,7 +58,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       TextButton(
                         onPressed: _goLogin,
-                        child: const Text('Skip',
+                        child: Text('Skip',
                             style: TextStyle(
                                 color: AppColors.textGrey,
                                 fontWeight: FontWeight.w600)),
@@ -73,7 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                             border: Border.all(color: AppColors.border),
                             boxShadow: [
@@ -84,7 +84,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               ),
                             ],
                           ),
-                          child: const Icon(Icons.arrow_forward,
+                          child: Icon(Icons.arrow_forward,
                               color: AppColors.primaryDark),
                         ),
                       ),
@@ -127,12 +127,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Column(
             children: [
               const SizedBox(height: 16),
-              const Icon(Icons.directions_bus_filled_rounded,
+              Icon(Icons.directions_bus_filled_rounded,
                   size: 64, color: AppColors.primaryDark),
               const SizedBox(height: 8),
               const BrandLogo(size: 36, onDark: false, showTagline: true),
               const SizedBox(height: 36),
-              const Text(
+              Text(
                 'Travel Smart\nTravel Better',
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -143,7 +143,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              const Text(
+              Text(
                 'Book Bus Tickets Anytime,\nAnywhere in India',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: AppColors.textDark),
@@ -208,7 +208,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
@@ -220,7 +220,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 const SizedBox(height: 6),
                 const Text('Delhi  →  Jaipur',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                const Text('Sat, 06 Dec 2025',
+                Text('Sat, 06 Dec 2025',
                     style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
                 const SizedBox(height: 10),
                 Container(
@@ -249,7 +249,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         Expanded(
           child: Container(
-            color: Colors.white,
+            color: AppColors.surface,
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
             child: Column(
               children: [
@@ -307,7 +307,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: Column(
             children: [
-              const Text('Your Journey',
+              Text('Your Journey',
                   style: TextStyle(
                       color: AppColors.primaryDark,
                       fontSize: 30,
@@ -319,7 +319,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
               Text('Explore India with ${AppConstants.appName} ❤️',
-                  style: const TextStyle(
+                  style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                       color: AppColors.textDark)),
@@ -339,7 +339,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Expanded(
           child: Container(
             width: double.infinity,
-            color: Colors.white,
+            color: AppColors.surface,
             padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
             child: Column(
               children: [
@@ -358,7 +358,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     style:
                         TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Book your first bus ticket\nand start your journey today.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 15, color: AppColors.textGrey),
