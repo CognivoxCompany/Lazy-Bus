@@ -24,6 +24,48 @@ class SavedPassenger {
   );
 }
 
+/// A place the customer usually boards from or gets off at (`/customer/addresses`).
+class SavedAddress {
+  final String id;
+  final String label; // home | work | other
+  final String name; // own name for "other", e.g. "Hostel"
+  final String line1;
+  final String landmark;
+  final String city;
+  final String state;
+  final String pincode;
+  final bool isDefault;
+  const SavedAddress(this.id, this.label, this.name, this.line1, this.landmark,
+      this.city, this.state, this.pincode, this.isDefault);
+
+  /// "Home" / "Work" / own name / "Other".
+  String get title => label == 'home'
+      ? 'Home'
+      : label == 'work'
+          ? 'Work'
+          : (name.isNotEmpty ? name : 'Other');
+
+  /// "Near City Mall, Patna, Bihar - 800001"
+  String get details => [
+        if (landmark.isNotEmpty) 'Near $landmark',
+        city,
+        if (state.isNotEmpty) state,
+      ].join(', ') +
+      (pincode.isNotEmpty ? ' - $pincode' : '');
+
+  factory SavedAddress.fromJson(Map<String, dynamic> j) => SavedAddress(
+        '${j['_id'] ?? ''}',
+        (j['label'] ?? 'home') as String,
+        (j['name'] ?? '') as String,
+        (j['line1'] ?? '') as String,
+        (j['landmark'] ?? '') as String,
+        (j['city'] ?? '') as String,
+        (j['state'] ?? '') as String,
+        (j['pincode'] ?? '') as String,
+        j['isDefault'] == true,
+      );
+}
+
 /// One message in the Notifications screen.
 class AppNotice {
   final String id;
@@ -130,6 +172,45 @@ class AccountApi {
 
   Future<void> deletePassenger(String id) =>
       _api.delete('/customer/passengers/$id');
+
+  /// The server keeps at most this many.
+  static const addressLimit = 10;
+
+  Future<List<SavedAddress>> addresses() async {
+    final data = await _api.get('/customer/addresses');
+    return ((data['addresses'] as List?) ?? const [])
+        .map((a) => SavedAddress.fromJson((a as Map).cast<String, dynamic>()))
+        .toList();
+  }
+
+  Future<SavedAddress> saveAddress({
+    String id = '',
+    required String label,
+    String name = '',
+    required String line1,
+    String landmark = '',
+    required String city,
+    String state = '',
+    String pincode = '',
+    bool isDefault = false,
+  }) async {
+    final body = {
+      'label': label,
+      'name': label == 'other' ? name.trim() : '',
+      'line1': line1.trim(),
+      'landmark': landmark.trim(),
+      'city': city.trim(),
+      'state': state.trim(),
+      'pincode': pincode.trim(),
+      'isDefault': isDefault,
+    };
+    final data = id.isEmpty
+        ? await _api.post('/customer/addresses', body)
+        : await _api.patch('/customer/addresses/$id', body);
+    return SavedAddress.fromJson((data['address'] as Map).cast<String, dynamic>());
+  }
+
+  Future<void> deleteAddress(String id) => _api.delete('/customer/addresses/$id');
 
   /// Unread notifications, for the red dot on the bell.
   static final unread = ValueNotifier<int>(0);

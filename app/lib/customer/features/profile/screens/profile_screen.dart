@@ -298,7 +298,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _savedAddresses > 0
               ? '$_savedAddresses saved addresses'
               : 'Manage your boarding & dropping locations',
-          () => showComingSoon(context, 'Saved Addresses'),
+          () async {
+            await Navigator.pushNamed(context, '/saved-addresses');
+            _load();
+          },
         ),
         _menuCard(
           Icons.credit_card_outlined,

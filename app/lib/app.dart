@@ -16,6 +16,7 @@ import 'customer/features/booking/screens/seat_selection_screen.dart';
 import 'customer/features/bookings/screens/booking_history_screen.dart';
 import 'customer/features/notifications/screens/notifications_screen.dart';
 import 'customer/features/profile/screens/saved_passengers_screen.dart';
+import 'customer/features/profile/screens/saved_addresses_screen.dart';
 import 'customer/features/referral/screens/refer_earn_screen.dart';
 import 'customer/features/search/screens/available_buses_screen.dart';
 import 'customer/features/search/screens/bus_details_screen.dart';
@@ -100,6 +101,9 @@ class LazyBusApp extends StatelessWidget {
             break;
           case '/saved-passengers':
             page = const SavedPassengersScreen();
+            break;
+          case '/saved-addresses':
+            page = const SavedAddressesScreen();
             break;
           case '/settings':
             page = const SettingsScreen();

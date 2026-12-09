@@ -191,7 +191,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 iconColor: AppColors.green,
                 title: 'Saved Addresses',
                 subtitle: 'Manage your boarding & dropping locations',
-                onTap: () => showComingSoon(context, 'Saved Addresses'),
+                onTap: () => Navigator.pushNamed(context, '/saved-addresses'),
               ),
               const Divider(height: 1),
               MenuTile(
