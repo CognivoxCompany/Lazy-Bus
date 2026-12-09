@@ -204,6 +204,8 @@ class _FilterSheetState extends State<FilterSheet> {
           const Divider(height: 1),
           Expanded(
             child: Row(
+              // Options start at the top, whatever the section.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // Left rail
                 Container(
@@ -247,6 +249,7 @@ class _FilterSheetState extends State<FilterSheet> {
                               Expanded(
                                 child: Text(
                                   filterLabel(context, item.$2),
+                                  maxLines: 2,
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: active
@@ -258,6 +261,15 @@ class _FilterSheetState extends State<FilterSheet> {
                                   ),
                                 ),
                               ),
+                              if (_sectionActive(i))
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: const BoxDecoration(
+                                    color: AppColors.orange,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -274,9 +286,8 @@ class _FilterSheetState extends State<FilterSheet> {
                       children: [
                         if (_section == 0 || _section == 1) ...[
                           _head('Sort By'),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
                             children:
                                 [
                                   'Price: Low to High',
@@ -285,40 +296,48 @@ class _FilterSheetState extends State<FilterSheet> {
                                   'Ratings: High to Low',
                                 ].map((s) {
                                   final sel = _f.sortBy == s;
-                                  return InkWell(
-                                    onTap: () => setState(
-                                      () => _f = _f.copyWith(sortBy: s),
-                                    ),
-                                    borderRadius: BorderRadius.circular(20),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 7,
+                                  return Padding(
+                                    padding: const EdgeInsets.only(bottom: 8),
+                                    child: InkWell(
+                                      onTap: () => setState(
+                                        () => _f = _f.copyWith(sortBy: s),
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: sel
-                                            ? AppColors.orangeLight
-                                            : AppColors.surface,
-                                        borderRadius: BorderRadius.circular(20),
-                                        border: Border.all(
-                                          color: sel
-                                              ? AppColors.orange
-                                              : AppColors.border,
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 11,
                                         ),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          RadioDot(selected: sel),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            filterLabel(context, s),
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                        decoration: BoxDecoration(
+                                          color: sel
+                                              ? AppColors.orangeLight
+                                              : AppColors.surface,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
-                                        ],
+                                          border: Border.all(
+                                            color: sel
+                                                ? AppColors.orange
+                                                : AppColors.border,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            RadioDot(selected: sel),
+                                            const SizedBox(width: 10),
+                                            Expanded(
+                                              child: Text(
+                                                filterLabel(context, s),
+                                                style: TextStyle(
+                                                  fontSize: 13,
+                                                  fontWeight: sel
+                                                      ? FontWeight.w800
+                                                      : FontWeight.w600,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );
@@ -331,8 +350,8 @@ class _FilterSheetState extends State<FilterSheet> {
                             _section == 3) ...[
                           _head('Bus & Seat Type'),
                           Wrap(
-                            spacing: 10,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [
                               _check(
                                 'AC',
@@ -386,36 +405,16 @@ class _FilterSheetState extends State<FilterSheet> {
                         if (_section == 0 || _section == 6) ...[
                           _head('Ratings'),
                           Wrap(
-                            spacing: 10,
+                            spacing: 8,
+                            runSpacing: 8,
                             children: [4.5, 4.0, 3.5].map((r) {
                               final sel = _f.minRating == r;
-                              return InkWell(
-                                onTap: () => setState(
-                                  () =>
-                                      _f = _f.copyWith(minRating: sel ? 0 : r),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Checkbox(
-                                      value: sel,
-                                      onChanged: (_) => setState(
-                                        () => _f = _f.copyWith(
-                                          minRating: sel ? 0 : r,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.star,
-                                      color: AppColors.star,
-                                      size: 16,
-                                    ),
-                                    Text(
-                                      '$r+',
-                                      style: const TextStyle(fontSize: 12.5),
-                                    ),
-                                  ],
-                                ),
+                              return _check(
+                                '$r+',
+                                sel,
+                                (_) => _f = _f.copyWith(minRating: sel ? 0 : r),
+                                icon: Icons.star_rounded,
+                                iconColor: AppColors.star,
                               );
                             }).toList(),
                           ),
@@ -424,8 +423,8 @@ class _FilterSheetState extends State<FilterSheet> {
                         if (_section == 0 || _section == 4) ...[
                           _head('Amenities'),
                           Wrap(
-                            spacing: 10,
-                            runSpacing: 6,
+                            spacing: 8,
+                            runSpacing: 8,
                             children:
                                 [
                                   'Wi-Fi',
@@ -511,25 +510,68 @@ class _FilterSheetState extends State<FilterSheet> {
   }
 
   Widget _head(String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 10, top: 2),
     child: Text(
       filterLabel(context, text),
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
     ),
   );
 
-  Widget _check(String label, bool val, Function(bool) onChanged) {
+  /// Whether a rail section has something chosen (shows a dot).
+  bool _sectionActive(int i) => switch (i) {
+    2 => _f.acOnly || _f.nonAcOnly,
+    3 => _f.sleeperOnly || _f.seaterOnly,
+    4 => _f.amenities.isNotEmpty,
+    5 => _f.minPrice > 300 || _f.maxPrice < 2000,
+    6 => _f.minRating > 0,
+    7 => _f.depSlots.isNotEmpty,
+    _ => false,
+  };
+
+  /// Selectable chip (tick when chosen), same look for every filter.
+  Widget _check(
+    String label,
+    bool val,
+    Function(bool) onChanged, {
+    IconData? icon,
+    Color? iconColor,
+  }) {
     return InkWell(
       onTap: () => setState(() => onChanged(!val)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Checkbox(value: val, onChanged: (v) => setState(() => onChanged(v!))),
-          Text(
-            filterLabel(context, label),
-            style: const TextStyle(fontSize: 12.5),
-          ),
-        ],
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: val ? AppColors.orangeLight : AppColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: val ? AppColors.orange : AppColors.border),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (val) ...[
+              const Icon(
+                Icons.check_rounded,
+                size: 15,
+                color: AppColors.orange,
+              ),
+              const SizedBox(width: 4),
+            ],
+            if (icon != null) ...[
+              Icon(icon, size: 15, color: iconColor),
+              const SizedBox(width: 3),
+            ],
+            Text(
+              filterLabel(context, label),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: val ? FontWeight.w800 : FontWeight.w600,
+                color: val ? AppColors.orange : AppColors.textDark,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

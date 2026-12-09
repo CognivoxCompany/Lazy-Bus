@@ -1308,5 +1308,94 @@
   "themeSystemSub": "Light or dark, same as your phone",
   "themeSaveFailed": "Theme changed on this phone, but it could not be saved to your account.",
   "errTryLater": "Something went wrong. Please try again in a moment.",
-  "errAdminAccount": "This is a LazyBus admin account. Please log in with a customer account to book tickets."
+  "errAdminAccount": "This is a LazyBus admin account. Please log in with a customer account to book tickets.",
+  "searchCity": "Search city",
+  "noCityFound": "No city found. Try another name.",
+  "selectCity": "Select city",
+  "pickFromTo": "Please choose both From and To cities.",
+  "rewardPercentOf": "{pct}% of the first trip",
+  "@rewardPercentOf": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "rewardUpTo": " (up to ₹{max})",
+  "@rewardUpTo": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "referGetPerFriend": "Get {reward} for every friend who completes their first bus trip.",
+  "@referGetPerFriend": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "referFriendGets": "Your friend gets {reward} after their first trip.",
+  "@referFriendGets": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "youGetReward": "You get {reward}",
+  "@youGetReward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "referEarnReward": "Refer & Earn {reward}",
+  "@referEarnReward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteFriendsDescReward": "Invite your friends to LazyBus and earn {reward} on their first trip.",
+  "@inviteFriendsDescReward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "referPaused": "Refer & Earn is paused right now. Rewards already promised will still be given.",
+  "referTerms": "Terms & Conditions",
+  "referMinTrip": "The first trip must cost at least ₹{amount}.",
+  "@referMinTrip": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "pressBackToExit": "Press back again to exit",
+  "loginToBook": "Please login first to book your ticket.",
+  "loginToContinue": "Please login first to continue.",
+  "loginToSeeBookings": "Please login first to see your bookings.",
+  "loginToSeeProfile": "Please login first to see your profile.",
+  "loginMethodsTitle": "Choose how to continue",
+  "loginSkipHint": "You can browse buses without logging in.",
+  "useMyLocation": "Use my current location",
+  "useMyLocationSub": "Fill the address automatically",
+  "locating": "Finding your location…",
+  "locationOff": "Please turn on location (GPS) and try again.",
+  "locationDenied": "Location permission is needed to fill the address. You can also type it.",
+  "locationBlocked": "Location is blocked for LazyBus. Allow it in phone settings.",
+  "locationFilled": "Address filled from your location. Please check it once.",
+  "locationFailed": "Could not find your address. Please type it.",
+  "openPhoneSettings": "Settings",
+  "logoutConfirmTitle": "Log out?",
+  "logoutConfirmBody": "Are you sure you want to log out?",
+  "yesLogout": "Yes, log out"
 }

@@ -62,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final picked = await pickCity(
       context,
       isFrom: isFrom,
-      from: isFrom ? null : _draft.from,
+      from: isFrom || _draft.from.isEmpty ? null : _draft.from,
     );
     if (picked != null) {
       setState(() {
@@ -73,6 +73,21 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       });
     }
+  }
+
+  void _searchBuses() {
+    final msg = _draft.from.isEmpty || _draft.to.isEmpty
+        ? context.l10n.pickFromTo
+        : _draft.from == _draft.to
+        ? context.l10n.fromToDifferent
+        : null;
+    if (msg != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg)));
+      return;
+    }
+    Navigator.pushNamed(context, '/buses');
   }
 
   Future<void> _pickDate() async {
@@ -345,8 +360,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 icon: Icons.search,
                                 height: 48,
                                 fontSize: 14.5,
-                                onTap: () =>
-                                    Navigator.pushNamed(context, '/buses'),
+                                onTap: _searchBuses,
                               ),
                             ),
                           ],
@@ -376,12 +390,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         AppColors.primary,
                         () => Navigator.pushNamed(context, '/help'),
                       ),
-                      _quickTile(
-                        Icons.groups_outlined,
-                        context.l10n.referEarn,
-                        const Color(0xFFE91E63),
-                        () => Navigator.pushNamed(context, '/refer'),
-                      ),
+                      if (CatalogApi.instance.referral.value.enabled)
+                        _quickTile(
+                          Icons.groups_outlined,
+                          context.l10n.referEarn,
+                          const Color(0xFFE91E63),
+                          () => Navigator.pushNamed(context, '/refer'),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -417,7 +432,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                             color: Colors.white,
                                           ),
                                           children: [
-                                            TextSpan(text: context.l10n.flatPrefix),
+                                            TextSpan(
+                                              text: context.l10n.flatPrefix,
+                                            ),
                                             TextSpan(
                                               text: c.title.replaceFirst(
                                                 context.l10n.flatPrefix,
@@ -511,10 +528,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       context.l10n.popularRoutes,
                       icon: Icons.local_fire_department_rounded,
                       action: context.l10n.viewAll,
-                      onAction: () => Navigator.pushNamed(context, '/buses'),
+                      onAction: () => widget.onTabSelect(1),
                     ),
                     SizedBox(
-                      height: 142,
+                      height: 152,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         itemCount: _popular.length,
@@ -535,20 +552,39 @@ class _HomeScreenState extends State<HomeScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Container(
-                                    height: 64,
-                                    decoration: BoxDecoration(
-                                      color: art.$2.withValues(alpha: 0.16),
-                                      borderRadius: const BorderRadius.vertical(
-                                        top: Radius.circular(15),
-                                      ),
+                                  // The route's bus photo (admin → Buses); the icon while it loads or if there is none.
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(15),
                                     ),
-                                    child: Center(
-                                      child: Icon(
-                                        art.$1,
-                                        color: art.$2,
-                                        size: 38,
-                                      ),
+                                    child: Container(
+                                      height: 84,
+                                      width: double.infinity,
+                                      color: art.$2.withValues(alpha: 0.16),
+                                      child: r.imageUrl == null
+                                          ? Icon(
+                                              art.$1,
+                                              color: art.$2,
+                                              size: 38,
+                                            )
+                                          : Image.network(
+                                              r.imageUrl!,
+                                              fit: BoxFit.cover,
+                                              cacheWidth: 400,
+                                              loadingBuilder: (_, child, p) =>
+                                                  p == null
+                                                  ? child
+                                                  : Icon(
+                                                      art.$1,
+                                                      color: art.$2,
+                                                      size: 38,
+                                                    ),
+                                              errorBuilder: (_, _, _) => Icon(
+                                                art.$1,
+                                                color: art.$2,
+                                                size: 38,
+                                              ),
+                                            ),
                                     ),
                                   ),
                                   Padding(
@@ -568,7 +604,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          context.l10n.fareOnwards(rupee(r.fromFare)),
+                                          context.l10n.fareOnwards(
+                                            rupee(r.fromFare),
+                                          ),
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
@@ -667,18 +705,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: AppColors.textGrey,
-                    ),
+                    style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                   ),
                   Text(
-                    value,
+                    value.isEmpty ? context.l10n.selectCity : value,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: value.isEmpty
+                          ? FontWeight.w600
+                          : FontWeight.w800,
+                      color: value.isEmpty ? AppColors.textGrey : null,
                     ),
                   ),
                 ],

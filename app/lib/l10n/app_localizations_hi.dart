@@ -2382,4 +2382,125 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get errAdminAccount =>
       'यह LazyBus का एडमिन अकाउंट है। टिकट बुक करने के लिए कस्टमर अकाउंट से लॉगिन करें।';
+
+  @override
+  String get searchCity => 'शहर खोजें';
+
+  @override
+  String get noCityFound => 'कोई शहर नहीं मिला। दूसरा नाम लिखकर देखें।';
+
+  @override
+  String get selectCity => 'शहर चुनें';
+
+  @override
+  String get pickFromTo => 'कृपया From और To दोनों शहर चुनें।';
+
+  @override
+  String rewardPercentOf(String pct) {
+    return 'पहली यात्रा का $pct%';
+  }
+
+  @override
+  String rewardUpTo(String max) {
+    return ' (अधिकतम ₹$max)';
+  }
+
+  @override
+  String referGetPerFriend(String reward) {
+    return 'हर उस दोस्त के लिए $reward पाएँ जो अपनी पहली बस यात्रा पूरी करे।';
+  }
+
+  @override
+  String referFriendGets(String reward) {
+    return 'आपके दोस्त को पहली यात्रा के बाद $reward मिलेंगे।';
+  }
+
+  @override
+  String youGetReward(String reward) {
+    return 'आपको $reward';
+  }
+
+  @override
+  String referEarnReward(String reward) {
+    return 'रेफ़र करें और $reward कमाएँ';
+  }
+
+  @override
+  String inviteFriendsDescReward(String reward) {
+    return 'दोस्तों को LazyBus पर बुलाएँ और उनकी पहली यात्रा पर $reward कमाएँ।';
+  }
+
+  @override
+  String get referPaused =>
+      'रेफ़र एंड अर्न अभी बंद है। जो रिवॉर्ड पहले से तय हैं, वो मिलते रहेंगे।';
+
+  @override
+  String get referTerms => 'नियम और शर्तें';
+
+  @override
+  String referMinTrip(String amount) {
+    return 'पहली यात्रा कम से कम ₹$amount की होनी चाहिए।';
+  }
+
+  @override
+  String get pressBackToExit => 'बाहर निकलने के लिए फिर से बैक दबाएँ';
+
+  @override
+  String get loginToBook => 'टिकट बुक करने के लिए पहले लॉगिन करें।';
+
+  @override
+  String get loginToContinue => 'आगे बढ़ने के लिए पहले लॉगिन करें।';
+
+  @override
+  String get loginToSeeBookings => 'अपनी बुकिंग देखने के लिए पहले लॉगिन करें।';
+
+  @override
+  String get loginToSeeProfile =>
+      'अपनी प्रोफ़ाइल देखने के लिए पहले लॉगिन करें।';
+
+  @override
+  String get loginMethodsTitle => 'आगे बढ़ने का तरीका चुनें';
+
+  @override
+  String get loginSkipHint => 'आप बिना लॉगिन किए भी बसें देख सकते हैं।';
+
+  @override
+  String get useMyLocation => 'मेरी मौजूदा लोकेशन लें';
+
+  @override
+  String get useMyLocationSub => 'पता अपने आप भर जाएगा';
+
+  @override
+  String get locating => 'आपकी लोकेशन ढूँढ रहे हैं…';
+
+  @override
+  String get locationOff =>
+      'कृपया लोकेशन (GPS) चालू करें और फिर से कोशिश करें।';
+
+  @override
+  String get locationDenied =>
+      'पता भरने के लिए लोकेशन की अनुमति चाहिए। आप इसे खुद भी लिख सकते हैं।';
+
+  @override
+  String get locationBlocked =>
+      'LazyBus के लिए लोकेशन बंद है। फ़ोन की सेटिंग में अनुमति दें।';
+
+  @override
+  String get locationFilled =>
+      'आपकी लोकेशन से पता भर दिया गया है। एक बार जाँच लें।';
+
+  @override
+  String get locationFailed => 'आपका पता नहीं मिल सका। कृपया खुद लिखें।';
+
+  @override
+  String get openPhoneSettings => 'सेटिंग';
+
+  @override
+  String get logoutConfirmTitle => 'लॉग आउट करें?';
+
+  @override
+  String get logoutConfirmBody => 'क्या आप सच में लॉग आउट करना चाहते हैं?';
+
+  @override
+  String get yesLogout => 'हाँ, लॉग आउट';
 }

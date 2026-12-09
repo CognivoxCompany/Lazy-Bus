@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'core/auth/login_gate.dart';
+import 'core/auth/session.dart';
 import 'core/push/push_service.dart';
 import 'core/settings/app_prefs.dart';
 import 'core/constants/app_constants.dart';
@@ -136,7 +138,7 @@ class _LazyBusAppState extends State<LazyBusApp> with WidgetsBindingObserver {
             page = const OnboardingScreen();
             break;
           case '/login':
-            page = const LoginScreen();
+            page = LoginScreen(prompt: settings.arguments as LoginPrompt?);
             break;
           case '/forgot-password':
             page = const ForgotPasswordScreen();
@@ -217,8 +219,67 @@ class _LazyBusAppState extends State<LazyBusApp> with WidgetsBindingObserver {
           default:
             page = const SplashScreen();
         }
+        // Pages that need an account: a guest is asked to log in first, then lands there.
+        if (_needsLogin.contains(settings.name) &&
+            !Session.instance.isLoggedIn) {
+          page = _LoginFirst(next: settings);
+        }
         return MaterialPageRoute(settings: settings, builder: (_) => page);
       },
     );
   }
+}
+
+const _needsLogin = {
+  '/notifications',
+  '/refer',
+  '/history',
+  '/saved-passengers',
+  '/saved-addresses',
+  '/payment-methods',
+  '/passenger-details',
+  '/summary',
+  '/payment',
+  '/ticket',
+};
+
+/// Opens login (with a note) for a guest; after login replaces itself with the page asked for.
+class _LoginFirst extends StatefulWidget {
+  const _LoginFirst({required this.next});
+  final RouteSettings next;
+
+  @override
+  State<_LoginFirst> createState() => _LoginFirstState();
+}
+
+class _LoginFirstState extends State<_LoginFirst> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final booking = const {
+        '/passenger-details',
+        '/summary',
+        '/payment',
+      }.contains(widget.next.name);
+      final ok = await LoginGate.ensure(
+        context,
+        booking ? context.l10n.loginToBook : context.l10n.loginToContinue,
+      );
+      if (!mounted) return;
+      if (ok) {
+        Navigator.pushReplacementNamed(
+          context,
+          widget.next.name!,
+          arguments: widget.next.arguments,
+        );
+      } else {
+        Navigator.pop(context);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      Scaffold(backgroundColor: AppColors.background);
 }

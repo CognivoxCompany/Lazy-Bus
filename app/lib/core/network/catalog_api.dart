@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../l10n/l10n.dart';
 import '../../shared/models/models.dart';
 import 'api_client.dart';
@@ -28,6 +30,26 @@ class CityList {
   );
 }
 
+/// Refer & Earn as set by admin: on/off and the rewards ({type, value, maxAmount}).
+class ReferralInfo {
+  final bool enabled;
+  final Map<String, dynamic> you;
+  final Map<String, dynamic> friend;
+  const ReferralInfo(this.enabled, this.you, this.friend);
+
+  static const fallback = ReferralInfo(
+    true,
+    {'type': 'flat', 'value': 100},
+    {'type': 'flat', 'value': 100},
+  );
+
+  factory ReferralInfo.fromJson(Map<String, dynamic> m) => ReferralInfo(
+    m['enabled'] != false,
+    (m['you'] as Map?)?.cast<String, dynamic>() ?? fallback.you,
+    (m['friend'] as Map?)?.cast<String, dynamic>() ?? fallback.friend,
+  );
+}
+
 /// What the Home screen shows, from `GET /public/home`.
 class HomeData {
   final CityList cities;
@@ -41,12 +63,16 @@ class PopularRouteInfo {
   final String to;
   final int fromFare;
   final int durationMinutes;
+
+  /// Photo of a bus on this route, or null.
+  final String? imageUrl;
   const PopularRouteInfo(
     this.from,
     this.to,
     this.fromFare,
-    this.durationMinutes,
-  );
+    this.durationMinutes, [
+    this.imageUrl,
+  ]);
 }
 
 /// Result of a bus search.
@@ -62,6 +88,9 @@ class CatalogApi {
   CatalogApi._();
   static final CatalogApi instance = CatalogApi._();
   final _api = ApiClient.instance;
+
+  /// Latest Refer & Earn settings (updated with every Home load).
+  final referral = ValueNotifier<ReferralInfo>(ReferralInfo.fallback);
 
   CityList _cities = CityList.empty;
   DateTime? _citiesAt;
@@ -94,6 +123,9 @@ class CatalogApi {
         (m['to'] ?? '') as String,
         ((m['fromFare'] ?? 0) as num).round(),
         ((m['durationMinutes'] ?? 0) as num).toInt(),
+        (m['imageUrl'] as String?)?.isNotEmpty == true
+            ? m['imageUrl'] as String
+            : null,
       );
     }).toList();
     final offers = ((data['offers'] as List?) ?? const []).map((o) {
@@ -110,6 +142,11 @@ class CatalogApi {
         value,
       );
     }).toList();
+    if (data['referral'] is Map) {
+      referral.value = ReferralInfo.fromJson(
+        (data['referral'] as Map).cast<String, dynamic>(),
+      );
+    }
     return HomeData(cities, popular, offers);
   }
 

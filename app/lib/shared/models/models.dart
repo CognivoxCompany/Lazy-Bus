@@ -452,8 +452,9 @@ class BookingDraft {
   BookingDraft._();
   static final BookingDraft instance = BookingDraft._();
 
-  String from = 'Delhi';
-  String to = 'Jalandhar';
+  // Empty until the customer picks a city (Home / Search).
+  String from = '';
+  String to = '';
   DateTime date = DateTime.now();
   int passengerCount = 1;
   Bus? bus;

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../../../core/network/account_api.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -45,9 +47,15 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       _toast(context.l10n.addressLimit('${AccountApi.addressLimit}'));
       return;
     }
-    final saved = await showAddressForm(context, a, first: (_list?.isEmpty ?? true));
+    final saved = await showAddressForm(
+      context,
+      a,
+      first: (_list?.isEmpty ?? true),
+    );
     if (saved != null && mounted) {
-      _toast(a == null ? context.l10n.addressSaved : context.l10n.addressUpdated);
+      _toast(
+        a == null ? context.l10n.addressSaved : context.l10n.addressUpdated,
+      );
       _load();
     }
   }
@@ -81,7 +89,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         title: Text(context.l10n.removeAddressQ),
         content: Text(context.l10n.removeAddressBody(a.title, a.line1)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.keep)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(context.l10n.keep),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.red),
@@ -102,10 +113,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   }
 
   IconData _icon(String label) => switch (label) {
-        'home' => Icons.home_outlined,
-        'work' => Icons.work_outline,
-        _ => Icons.location_on_outlined,
-      };
+    'home' => Icons.home_outlined,
+    'work' => Icons.work_outline,
+    _ => Icons.location_on_outlined,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +127,12 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
       headerHeight: 180,
       bottomBar: Container(
         color: AppColors.surface,
-        padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          10,
+          16,
+          12 + MediaQuery.of(context).padding.bottom,
+        ),
         child: GradientButton(
           label: context.l10n.addAddress,
           icon: Icons.add_location_alt_outlined,
@@ -129,7 +145,11 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           AppCard(
             child: Column(
               children: [
-                Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.textGrey),
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 40,
+                  color: AppColors.textGrey,
+                ),
                 const SizedBox(height: 8),
                 Text(_error!, textAlign: TextAlign.center),
                 TextButton.icon(
@@ -149,7 +169,11 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
           AppCard(
             child: Column(
               children: [
-                Icon(Icons.location_on_outlined, size: 40, color: AppColors.textGrey),
+                Icon(
+                  Icons.location_on_outlined,
+                  size: 40,
+                  color: AppColors.textGrey,
+                ),
                 SizedBox(height: 8),
                 Text(
                   context.l10n.noSavedAddresses,
@@ -179,10 +203,15 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                         Row(
                           children: [
                             Flexible(
-                              child: Text(a.title,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800)),
+                              child: Text(
+                                a.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 15.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             if (a.isDefault) ...[
                               const SizedBox(width: 6),
@@ -192,8 +221,13 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(a.line1, style: const TextStyle(fontSize: 13)),
-                        Text(a.details,
-                            style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
+                        Text(
+                          a.details,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
                         if (!a.isDefault)
                           TextButton(
                             onPressed: () => _makeDefault(a),
@@ -202,7 +236,10 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                               minimumSize: const Size(0, 32),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: Text(context.l10n.setAsDefault, style: TextStyle(fontSize: 12.5)),
+                            child: Text(
+                              context.l10n.setAsDefault,
+                              style: TextStyle(fontSize: 12.5),
+                            ),
                           )
                         else
                           const SizedBox(height: 6),
@@ -211,11 +248,17 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                   ),
                   IconButton(
                     onPressed: () => _edit(a),
-                    icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                    icon: const Icon(
+                      Icons.edit_outlined,
+                      color: AppColors.primary,
+                    ),
                   ),
                   IconButton(
                     onPressed: () => _delete(a),
-                    icon: const Icon(Icons.delete_outline, color: AppColors.red),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                      color: AppColors.red,
+                    ),
                   ),
                 ],
               ),
@@ -228,15 +271,18 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
 /// Add / edit a saved address. Returns the saved address, or null.
 /// [first]: the first address always becomes the default.
-Future<SavedAddress?> showAddressForm(BuildContext context, SavedAddress? a, {bool first = false}) =>
-    showModalBottomSheet<SavedAddress>(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => _AddressForm(a, first),
-    );
+Future<SavedAddress?> showAddressForm(
+  BuildContext context,
+  SavedAddress? a, {
+  bool first = false,
+}) => showModalBottomSheet<SavedAddress>(
+  context: context,
+  isScrollControlled: true,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+  ),
+  builder: (_) => _AddressForm(a, first),
+);
 
 class _AddressForm extends StatefulWidget {
   final SavedAddress? a;
@@ -310,6 +356,163 @@ class _AddressFormState extends State<_AddressForm> {
     }
   }
 
+  bool _locating = false;
+
+  void _snack(String msg, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg), action: action));
+  }
+
+  /// Asks for location permission, reads the phone's position and fills the form from it.
+  Future<void> _useMyLocation() async {
+    if (_locating) return;
+    final t = context.l10n;
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        _snack(
+          t.locationOff,
+          action: SnackBarAction(
+            label: t.openPhoneSettings,
+            onPressed: Geolocator.openLocationSettings,
+          ),
+        );
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.deniedForever) {
+        _snack(
+          t.locationBlocked,
+          action: SnackBarAction(
+            label: t.openPhoneSettings,
+            onPressed: Geolocator.openAppSettings,
+          ),
+        );
+        return;
+      }
+      if (perm == LocationPermission.denied) {
+        _snack(t.locationDenied);
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      final places = await Geocoding(locale: const Locale('en', 'IN'))
+          .placemarkFromCoordinates(pos.latitude, pos.longitude);
+      if (!mounted) return;
+      if (places.isEmpty) {
+        _snack(t.locationFailed);
+        return;
+      }
+      final p = places.first;
+      String clean(String? v) => (v ?? '').trim();
+      // House / street / area, without repeats (e.g. name == street).
+      final parts = <String>[];
+      for (final v in [p.name, p.street, p.thoroughfare, p.subLocality]) {
+        final x = clean(v);
+        // Skip empty parts and plus codes like "7JWX+5C".
+        if (x.isEmpty || RegExp(r'^[A-Z0-9]{4}\+[A-Z0-9]{2,}').hasMatch(x)) {
+          continue;
+        }
+        if (parts.any((e) => e.toLowerCase().contains(x.toLowerCase()))) {
+          continue;
+        }
+        parts.removeWhere((e) => x.toLowerCase().contains(e.toLowerCase()));
+        parts.add(x);
+      }
+      setState(() {
+        if (parts.isNotEmpty) _line1.text = parts.join(', ');
+        final city = clean(p.locality).isNotEmpty
+            ? clean(p.locality)
+            : clean(p.subAdministrativeArea);
+        if (city.isNotEmpty) _city.text = city;
+        if (clean(p.administrativeArea).isNotEmpty) {
+          _state.text = clean(p.administrativeArea);
+        }
+        final pin = clean(p.postalCode);
+        if (RegExp(r'^\d{6}$').hasMatch(pin)) _pincode.text = pin;
+      });
+      _snack(t.locationFilled);
+    } catch (_) {
+      if (mounted) _snack(t.locationFailed);
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
+  }
+
+  Widget _locationButton() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: _locating ? null : _useMyLocation,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: _locating
+                      ? const Padding(
+                          padding: EdgeInsets.all(2),
+                          child: CircularProgressIndicator(strokeWidth: 2.4),
+                        )
+                      : const Icon(
+                          Icons.my_location_rounded,
+                          color: AppColors.primary,
+                        ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _locating
+                            ? context.l10n.locating
+                            : context.l10n.useMyLocation,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      Text(
+                        context.l10n.useMyLocationSub,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_right, color: AppColors.primary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _labelBtn(String value, String text, IconData icon) {
     final active = _label == value;
     return Expanded(
@@ -330,12 +533,19 @@ class _AddressFormState extends State<_AddressForm> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 18, color: active ? AppColors.primary : AppColors.textGrey),
+              Icon(
+                icon,
+                size: 18,
+                color: active ? AppColors.primary : AppColors.textGrey,
+              ),
               const SizedBox(width: 4),
-              Text(text,
-                  style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: active ? AppColors.primary : AppColors.textDark)),
+              Text(
+                text,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: active ? AppColors.primary : AppColors.textDark,
+                ),
+              ),
             ],
           ),
         ),
@@ -343,8 +553,13 @@ class _AddressFormState extends State<_AddressForm> {
     );
   }
 
-  Widget _field(String label, TextEditingController c,
-      {TextInputType? keyboard, int? maxLength, TextCapitalization caps = TextCapitalization.words}) {
+  Widget _field(
+    String label,
+    TextEditingController c, {
+    TextInputType? keyboard,
+    int? maxLength,
+    TextCapitalization caps = TextCapitalization.words,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Column(
@@ -368,49 +583,90 @@ class _AddressFormState extends State<_AddressForm> {
   Widget build(BuildContext context) {
     final lockedDefault = widget.first || (widget.a?.isDefault ?? false);
     return Padding(
-      padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        16 + MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.a == null ? context.l10n.addAddress : context.l10n.editAddress,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            Text(
+              widget.a == null
+                  ? context.l10n.addAddress
+                  : context.l10n.editAddress,
+              style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
             const SizedBox(height: 12),
             Row(
               children: [
-                _labelBtn('home', context.l10n.addressHome, Icons.home_outlined),
+                _labelBtn(
+                  'home',
+                  context.l10n.addressHome,
+                  Icons.home_outlined,
+                ),
                 _labelBtn('work', context.l10n.addressWork, Icons.work_outline),
-                _labelBtn('other', context.l10n.addressOther, Icons.location_on_outlined),
+                _labelBtn(
+                  'other',
+                  context.l10n.addressOther,
+                  Icons.location_on_outlined,
+                ),
               ],
             ),
             const SizedBox(height: 12),
-            if (_label == 'other') _field(context.l10n.addressNameField, _name, maxLength: 60),
-            _field(context.l10n.addressLineField, _line1, maxLength: 200, caps: TextCapitalization.sentences),
+            _locationButton(),
+            if (_label == 'other')
+              _field(context.l10n.addressNameField, _name, maxLength: 60),
+            _field(
+              context.l10n.addressLineField,
+              _line1,
+              maxLength: 200,
+              caps: TextCapitalization.sentences,
+            ),
             _field(context.l10n.landmark, _landmark, maxLength: 120),
             Row(
               children: [
-                Expanded(child: _field(context.l10n.cityReq, _city, maxLength: 100)),
+                Expanded(
+                  child: _field(context.l10n.cityReq, _city, maxLength: 100),
+                ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _field(context.l10n.pinCode, _pincode,
-                      keyboard: TextInputType.number, maxLength: 6, caps: TextCapitalization.none),
+                  child: _field(
+                    context.l10n.pinCode,
+                    _pincode,
+                    keyboard: TextInputType.number,
+                    maxLength: 6,
+                    caps: TextCapitalization.none,
+                  ),
                 ),
               ],
             ),
             _field(context.l10n.state, _state, maxLength: 100),
             CheckboxListTile(
               value: _isDefault,
-              onChanged: lockedDefault ? null : (v) => setState(() => _isDefault = v ?? false),
+              onChanged: lockedDefault
+                  ? null
+                  : (v) => setState(() => _isDefault = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: Text(context.l10n.makeDefaultAddress, style: TextStyle(fontSize: 14)),
+              title: Text(
+                context.l10n.makeDefaultAddress,
+                style: TextStyle(fontSize: 14),
+              ),
             ),
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!,
-                    style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(
+                    color: AppColors.red,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             GradientButton(
               label: _saving ? context.l10n.saving : context.l10n.saveAddress,

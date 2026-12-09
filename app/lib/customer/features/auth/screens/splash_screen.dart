@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/auth/session.dart';
+import '../../../../core/auth/login_gate.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_logo.dart';
@@ -26,7 +28,10 @@ class _SplashScreenState extends State<SplashScreen> {
       Future.delayed(const Duration(milliseconds: 2200), () => true),
     ]);
     if (!mounted || _left) return;
-    _go(results[0] ? '/home' : '/onboarding');
+    // Logged in, or skipped login before → Home; first time → Onboarding.
+    final guest = !results[0] && await LoginGate.skipped();
+    if (!mounted || _left) return;
+    _go(results[0] || guest ? '/home' : '/onboarding');
   }
 
   bool _left = false;
@@ -66,8 +71,11 @@ class _SplashScreenState extends State<SplashScreen> {
                   alignment: Alignment.topRight,
                   child: Padding(
                     padding: const EdgeInsets.only(right: 26),
-                    child: Icon(Icons.location_on,
-                        color: Colors.white.withValues(alpha: 0.9), size: 30),
+                    child: Icon(
+                      Icons.location_on,
+                      color: Colors.white.withValues(alpha: 0.9),
+                      size: 30,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -86,8 +94,11 @@ class _SplashScreenState extends State<SplashScreen> {
                       ),
                     ],
                   ),
-                  child: Icon(Icons.directions_bus_filled_rounded,
-                      size: 46, color: AppColors.primaryDark),
+                  child: Icon(
+                    Icons.directions_bus_filled_rounded,
+                    size: 46,
+                    color: AppColors.primaryDark,
+                  ),
                 ),
                 const SizedBox(height: 10),
                 const BrandLogo(size: 40, onDark: false, showTagline: true),
@@ -97,13 +108,25 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
-                        _highlight(Icons.bolt_rounded, context.l10n.splashFastBooking),
+                        _highlight(
+                          Icons.bolt_rounded,
+                          context.l10n.splashFastBooking,
+                        ),
                         _vLine(),
-                        _highlight(Icons.verified_user_rounded, context.l10n.splashSecurePayments),
+                        _highlight(
+                          Icons.verified_user_rounded,
+                          context.l10n.splashSecurePayments,
+                        ),
                         _vLine(),
-                        _highlight(Icons.discount_rounded, context.l10n.splashExcitingOffers),
+                        _highlight(
+                          Icons.discount_rounded,
+                          context.l10n.splashExcitingOffers,
+                        ),
                         _vLine(),
-                        _highlight(Icons.headset_mic_rounded, context.l10n.splashSupport),
+                        _highlight(
+                          Icons.headset_mic_rounded,
+                          context.l10n.splashSupport,
+                        ),
                       ],
                     ),
                   ),
@@ -112,8 +135,10 @@ class _SplashScreenState extends State<SplashScreen> {
                 // Highway & bus card visual
                 Container(
                   margin: const EdgeInsets.symmetric(horizontal: 28),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 18,
+                  ),
                   decoration: BoxDecoration(
                     gradient: AppColors.headerGradient,
                     borderRadius: BorderRadius.circular(24),
@@ -128,21 +153,31 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.directions_bus_rounded,
-                          color: Colors.white, size: 64),
+                      const Icon(
+                        Icons.directions_bus_rounded,
+                        color: Colors.white,
+                        size: 64,
+                      ),
                       const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(AppConstants.appName,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  fontStyle: FontStyle.italic)),
-                          Text(context.l10n.splashCoaches,
-                              style: TextStyle(
-                                  color: Colors.white70, fontSize: 12)),
+                          Text(
+                            AppConstants.appName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                          Text(
+                            context.l10n.splashCoaches,
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
                         ],
                       ),
                     ],
@@ -158,23 +193,32 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                Text(context.l10n.loading,
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600)),
+                Text(
+                  context.l10n.loading,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const Spacer(),
                 // Bottom skyline wave
                 Container(
                   width: double.infinity,
                   padding: EdgeInsets.fromLTRB(
-                      20, 18, 20, 16 + MediaQuery.of(context).padding.bottom),
+                    20,
+                    18,
+                    20,
+                    16 + MediaQuery.of(context).padding.bottom,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.primaryDark,
                     border: Border(
-                        top: BorderSide(color: AppColors.orange, width: 3)),
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(28)),
+                      top: BorderSide(color: AppColors.orange, width: 3),
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
                   ),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -185,9 +229,10 @@ class _SplashScreenState extends State<SplashScreen> {
                         child: Text(
                           AppConstants.company,
                           style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600),
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                       Expanded(child: Divider(color: Colors.white38)),
@@ -224,8 +269,8 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   Widget _vLine() => Container(
-        width: 1,
-        margin: const EdgeInsets.symmetric(vertical: 6),
-        color: AppColors.primaryDark.withValues(alpha: 0.2),
-      );
+    width: 1,
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    color: AppColors.primaryDark.withValues(alpha: 0.2),
+  );
 }

@@ -24,7 +24,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
     final picked = await pickCity(
       context,
       isFrom: isFrom,
-      from: isFrom ? null : _draft.from,
+      from: isFrom || _draft.from.isEmpty ? null : _draft.from,
     );
     if (picked != null) {
       setState(() {
@@ -194,12 +194,15 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 label: context.l10n.searchBuses,
                 icon: Icons.search,
                 onTap: () {
-                  if (_draft.from == _draft.to) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(context.l10n.fromToDifferent),
-                      ),
-                    );
+                  final msg = _draft.from.isEmpty || _draft.to.isEmpty
+                      ? context.l10n.pickFromTo
+                      : _draft.from == _draft.to
+                      ? context.l10n.fromToDifferent
+                      : null;
+                  if (msg != null) {
+                    ScaffoldMessenger.of(context)
+                      ..hideCurrentSnackBar()
+                      ..showSnackBar(SnackBar(content: Text(msg)));
                     return;
                   }
                   Navigator.pushNamed(context, '/buses');
@@ -250,16 +253,16 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textGrey,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                   ),
                   Text(
-                    value,
-                    style: const TextStyle(
+                    value.isEmpty ? context.l10n.selectCity : value,
+                    style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: value.isEmpty
+                          ? FontWeight.w600
+                          : FontWeight.w800,
+                      color: value.isEmpty ? AppColors.textGrey : null,
                     ),
                   ),
                 ],

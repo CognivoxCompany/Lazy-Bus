@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../core/auth/login_gate.dart';
+import '../../core/auth/session.dart';
 import '../../core/push/push_service.dart';
 import '../features/bookings/screens/my_bookings_screen.dart';
 import '../features/home/screens/home_screen.dart';
@@ -30,23 +33,77 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _switchTab(int i) => setState(() => _index = i);
+  /// Bumped after a login from here, so the tabs reload with the account.
+  int _gen = 0;
+
+  Future<void> _switchTab(int i) async {
+    if ((i == 2 || i == 4) && !Session.instance.isLoggedIn) {
+      final ok = await LoginGate.ensure(
+        context,
+        i == 2
+            ? context.l10n.loginToSeeBookings
+            : context.l10n.loginToSeeProfile,
+      );
+      if (!ok || !mounted) return;
+      setState(() {
+        _gen++;
+        _index = i;
+      });
+      return;
+    }
+    setState(() => _index = i);
+  }
+
+  DateTime? _lastBack;
+
+  /// Android back on the tabs: other tab → Home; on Home, press twice to leave.
+  void _onBack() {
+    if (_index != 0) {
+      _switchTab(0);
+      return;
+    }
+    final now = DateTime.now();
+    if (_lastBack != null &&
+        now.difference(_lastBack!) < const Duration(seconds: 2)) {
+      SystemNavigator.pop();
+      return;
+    }
+    _lastBack = now;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.pressBackToExit),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomeScreen(onTabSelect: _switchTab),
+      HomeScreen(key: ValueKey('home$_gen'), onTabSelect: _switchTab),
       const SearchBusesScreen(inShell: true),
-      const MyBookingsScreen(inShell: true),
+      Session.instance.isLoggedIn
+          ? MyBookingsScreen(key: ValueKey('bk$_gen'), inShell: true)
+          : const SizedBox.shrink(),
       const OffersScreen(),
-      ProfileScreen(onTabSelect: _switchTab),
+      Session.instance.isLoggedIn
+          ? ProfileScreen(key: ValueKey('pr$_gen'), onTabSelect: _switchTab)
+          : const SizedBox.shrink(),
     ];
 
-    return Scaffold(
-      body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: CustomerBottomNav(
-        currentIndex: _index,
-        onTap: _switchTab,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onBack();
+      },
+      child: Scaffold(
+        body: IndexedStack(index: _index, children: pages),
+        bottomNavigationBar: CustomerBottomNav(
+          currentIndex: _index,
+          onTap: _switchTab,
+        ),
       ),
     );
   }

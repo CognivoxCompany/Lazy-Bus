@@ -4314,6 +4314,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This is a LazyBus admin account. Please log in with a customer account to book tickets.'**
   String get errAdminAccount;
+
+  /// No description provided for @searchCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Search city'**
+  String get searchCity;
+
+  /// No description provided for @noCityFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No city found. Try another name.'**
+  String get noCityFound;
+
+  /// No description provided for @selectCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Select city'**
+  String get selectCity;
+
+  /// No description provided for @pickFromTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Please choose both From and To cities.'**
+  String get pickFromTo;
+
+  /// No description provided for @rewardPercentOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct}% of the first trip'**
+  String rewardPercentOf(String pct);
+
+  /// No description provided for @rewardUpTo.
+  ///
+  /// In en, this message translates to:
+  /// **' (up to ₹{max})'**
+  String rewardUpTo(String max);
+
+  /// No description provided for @referGetPerFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Get {reward} for every friend who completes their first bus trip.'**
+  String referGetPerFriend(String reward);
+
+  /// No description provided for @referFriendGets.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend gets {reward} after their first trip.'**
+  String referFriendGets(String reward);
+
+  /// No description provided for @youGetReward.
+  ///
+  /// In en, this message translates to:
+  /// **'You get {reward}'**
+  String youGetReward(String reward);
+
+  /// No description provided for @referEarnReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Refer & Earn {reward}'**
+  String referEarnReward(String reward);
+
+  /// No description provided for @inviteFriendsDescReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite your friends to LazyBus and earn {reward} on their first trip.'**
+  String inviteFriendsDescReward(String reward);
+
+  /// No description provided for @referPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Refer & Earn is paused right now. Rewards already promised will still be given.'**
+  String get referPaused;
+
+  /// No description provided for @referTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms & Conditions'**
+  String get referTerms;
+
+  /// No description provided for @referMinTrip.
+  ///
+  /// In en, this message translates to:
+  /// **'The first trip must cost at least ₹{amount}.'**
+  String referMinTrip(String amount);
+
+  /// No description provided for @pressBackToExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Press back again to exit'**
+  String get pressBackToExit;
+
+  /// No description provided for @loginToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Please login first to book your ticket.'**
+  String get loginToBook;
+
+  /// No description provided for @loginToContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Please login first to continue.'**
+  String get loginToContinue;
+
+  /// No description provided for @loginToSeeBookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Please login first to see your bookings.'**
+  String get loginToSeeBookings;
+
+  /// No description provided for @loginToSeeProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Please login first to see your profile.'**
+  String get loginToSeeProfile;
+
+  /// No description provided for @loginMethodsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how to continue'**
+  String get loginMethodsTitle;
+
+  /// No description provided for @loginSkipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'You can browse buses without logging in.'**
+  String get loginSkipHint;
+
+  /// No description provided for @useMyLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my current location'**
+  String get useMyLocation;
+
+  /// No description provided for @useMyLocationSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill the address automatically'**
+  String get useMyLocationSub;
+
+  /// No description provided for @locating.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your location…'**
+  String get locating;
+
+  /// No description provided for @locationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Please turn on location (GPS) and try again.'**
+  String get locationOff;
+
+  /// No description provided for @locationDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Location permission is needed to fill the address. You can also type it.'**
+  String get locationDenied;
+
+  /// No description provided for @locationBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Location is blocked for LazyBus. Allow it in phone settings.'**
+  String get locationBlocked;
+
+  /// No description provided for @locationFilled.
+  ///
+  /// In en, this message translates to:
+  /// **'Address filled from your location. Please check it once.'**
+  String get locationFilled;
+
+  /// No description provided for @locationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not find your address. Please type it.'**
+  String get locationFailed;
+
+  /// No description provided for @openPhoneSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get openPhoneSettings;
+
+  /// No description provided for @logoutConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Log out?'**
+  String get logoutConfirmTitle;
+
+  /// No description provided for @logoutConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to log out?'**
+  String get logoutConfirmBody;
+
+  /// No description provided for @yesLogout.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, log out'**
+  String get yesLogout;
 }
 
 class _AppLocalizationsDelegate

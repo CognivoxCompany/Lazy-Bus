@@ -34,6 +34,18 @@ String genderName(String gender) => switch (gender.toLowerCase()) {
   _ => gender,
 };
 
+/// A Refer & Earn reward ({type, value, maxAmount}) as text: "₹20" or "10% of the first trip (up to ₹50)".
+String referralRewardText(BuildContext context, Map? rule) {
+  final t = context.l10n;
+  final value = (rule?['value'] as num?)?.round() ?? 0;
+  if (value <= 0) return '₹0';
+  if (rule?['type'] == 'percent') {
+    final max = (rule?['maxAmount'] as num?)?.round() ?? 0;
+    return t.rewardPercentOf('$value') + (max > 0 ? t.rewardUpTo('$max') : '');
+  }
+  return '₹$value';
+}
+
 /// Theme choice ("light" / "dark" / "system") in the app's language.
 String themeName(BuildContext context, String theme) => switch (theme) {
   'dark' => context.l10n.themeDark,

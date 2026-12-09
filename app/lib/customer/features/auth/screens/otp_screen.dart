@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/auth/login_gate.dart';
 import '../../../../core/auth/session.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -68,7 +69,7 @@ class _OtpScreenState extends State<OtpScreen> {
     try {
       await Session.instance.loginWithPhoneCredential(credential);
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+      LoginGate.done(context);
     } catch (e) {
       _toast(_message(e));
       if (mounted) setState(() => _busy = false);
@@ -152,7 +153,7 @@ class _OtpScreenState extends State<OtpScreen> {
         await Session.instance.verifyEmailOtp(widget.args.email, code, register: widget.args.register);
       }
       if (!mounted) return;
-      Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+      LoginGate.done(context);
     } catch (e) {
       _toast(_message(e));
       if (mounted) setState(() => _busy = false);

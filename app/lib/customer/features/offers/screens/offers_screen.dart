@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/network/booking_api.dart';
+import '../../../../core/network/catalog_api.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
@@ -42,9 +43,9 @@ class _OffersScreenState extends State<OffersScreen> {
 
   String _terms(OfferInfo c) => [
     if (c.offerText.isNotEmpty && c.offerText != c.text) c.offerText,
-    if (c.minBookingAmount > 0) context.l10n.minBooking(rupee(c.minBookingAmount)),
-    if (c.validTo.isNotEmpty)
-      context.l10n.validTill(dayMonthYear(c.validTo)),
+    if (c.minBookingAmount > 0)
+      context.l10n.minBooking(rupee(c.minBookingAmount)),
+    if (c.validTo.isNotEmpty) context.l10n.validTill(dayMonthYear(c.validTo)),
     if (c.newUsersOnly) context.l10n.newUsersOnly,
   ].join(' • ');
 
@@ -83,10 +84,7 @@ class _OffersScreenState extends State<OffersScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (offers.isEmpty)
-          _status(
-            Icons.local_offer_outlined,
-            context.l10n.noOffersCheckBack,
-          )
+          _status(Icons.local_offer_outlined, context.l10n.noOffersCheckBack)
         else
           ...offers.map(
             (c) => AppCard(
@@ -159,7 +157,9 @@ class _OffersScreenState extends State<OffersScreen> {
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: c.code));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(context.l10n.couponCopied(c.code))),
+                        SnackBar(
+                          content: Text(context.l10n.couponCopied(c.code)),
+                        ),
                       );
                     },
                     icon: const Icon(
@@ -171,35 +171,52 @@ class _OffersScreenState extends State<OffersScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 6),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: AppColors.purpleLight,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                context.l10n.referEarn100,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                context.l10n.inviteFriendsDesc,
-                style: TextStyle(fontSize: 13, color: AppColors.textGrey),
-              ),
-              const SizedBox(height: 12),
-              GradientButton.blue(
-                label: context.l10n.inviteFriendsNow,
-                icon: Icons.share_outlined,
-                height: 44,
-                fontSize: 14.5,
-                onTap: () => Navigator.pushNamed(context, '/refer'),
-              ),
-            ],
-          ),
+        ValueListenableBuilder<ReferralInfo>(
+          valueListenable: CatalogApi.instance.referral,
+          builder: (context, ref, _) => !ref.enabled
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.purpleLight,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.referEarnReward(
+                            referralRewardText(context, ref.you),
+                          ),
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          context.l10n.inviteFriendsDescReward(
+                            referralRewardText(context, ref.you),
+                          ),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        GradientButton.blue(
+                          label: context.l10n.inviteFriendsNow,
+                          icon: Icons.share_outlined,
+                          height: 44,
+                          fontSize: 14.5,
+                          onTap: () => Navigator.pushNamed(context, '/refer'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
         ),
       ],
     );

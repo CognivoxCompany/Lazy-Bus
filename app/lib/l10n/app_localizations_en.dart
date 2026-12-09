@@ -2386,4 +2386,123 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errAdminAccount =>
       'This is a LazyBus admin account. Please log in with a customer account to book tickets.';
+
+  @override
+  String get searchCity => 'Search city';
+
+  @override
+  String get noCityFound => 'No city found. Try another name.';
+
+  @override
+  String get selectCity => 'Select city';
+
+  @override
+  String get pickFromTo => 'Please choose both From and To cities.';
+
+  @override
+  String rewardPercentOf(String pct) {
+    return '$pct% of the first trip';
+  }
+
+  @override
+  String rewardUpTo(String max) {
+    return ' (up to ₹$max)';
+  }
+
+  @override
+  String referGetPerFriend(String reward) {
+    return 'Get $reward for every friend who completes their first bus trip.';
+  }
+
+  @override
+  String referFriendGets(String reward) {
+    return 'Your friend gets $reward after their first trip.';
+  }
+
+  @override
+  String youGetReward(String reward) {
+    return 'You get $reward';
+  }
+
+  @override
+  String referEarnReward(String reward) {
+    return 'Refer & Earn $reward';
+  }
+
+  @override
+  String inviteFriendsDescReward(String reward) {
+    return 'Invite your friends to LazyBus and earn $reward on their first trip.';
+  }
+
+  @override
+  String get referPaused =>
+      'Refer & Earn is paused right now. Rewards already promised will still be given.';
+
+  @override
+  String get referTerms => 'Terms & Conditions';
+
+  @override
+  String referMinTrip(String amount) {
+    return 'The first trip must cost at least ₹$amount.';
+  }
+
+  @override
+  String get pressBackToExit => 'Press back again to exit';
+
+  @override
+  String get loginToBook => 'Please login first to book your ticket.';
+
+  @override
+  String get loginToContinue => 'Please login first to continue.';
+
+  @override
+  String get loginToSeeBookings => 'Please login first to see your bookings.';
+
+  @override
+  String get loginToSeeProfile => 'Please login first to see your profile.';
+
+  @override
+  String get loginMethodsTitle => 'Choose how to continue';
+
+  @override
+  String get loginSkipHint => 'You can browse buses without logging in.';
+
+  @override
+  String get useMyLocation => 'Use my current location';
+
+  @override
+  String get useMyLocationSub => 'Fill the address automatically';
+
+  @override
+  String get locating => 'Finding your location…';
+
+  @override
+  String get locationOff => 'Please turn on location (GPS) and try again.';
+
+  @override
+  String get locationDenied =>
+      'Location permission is needed to fill the address. You can also type it.';
+
+  @override
+  String get locationBlocked =>
+      'Location is blocked for LazyBus. Allow it in phone settings.';
+
+  @override
+  String get locationFilled =>
+      'Address filled from your location. Please check it once.';
+
+  @override
+  String get locationFailed => 'Could not find your address. Please type it.';
+
+  @override
+  String get openPhoneSettings => 'Settings';
+
+  @override
+  String get logoutConfirmTitle => 'Log out?';
+
+  @override
+  String get logoutConfirmBody => 'Are you sure you want to log out?';
+
+  @override
+  String get yesLogout => 'Yes, log out';
 }

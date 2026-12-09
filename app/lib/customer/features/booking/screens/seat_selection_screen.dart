@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../core/auth/session.dart';
+import '../../../../core/auth/login_gate.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -127,11 +127,8 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     }
     final b = _bus;
     if (b == null || !_live) return;
-    if (!Session.instance.isLoggedIn) {
-      _toast(context.l10n.loginToBookSeats);
-      Navigator.pushNamed(context, '/login');
-      return;
-    }
+    // Guests log in here; after login the booking carries on from this step.
+    if (!await LoginGate.ensure(context, context.l10n.loginToBook) || !mounted) return;
     setState(() => _busy = true);
     try {
       final seats = _sortedSeats;

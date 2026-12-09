@@ -98,7 +98,15 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
     final d = _data;
     final code = (d?['code'] as String?) ?? (_error != null ? '—' : '…');
     final stats = (d?['stats'] as Map?) ?? const {};
-    final reward = (d?['rewardPerReferral'] as num?)?.toInt() ?? 100;
+    final rw = (d?['reward'] as Map?) ?? const {};
+    final you = referralRewardText(
+      context,
+      (rw['you'] as Map?) ?? {'type': 'flat', 'value': d?['rewardPerReferral'] ?? 100},
+    );
+    final friend = rw['friend'] is Map ? referralRewardText(context, rw['friend'] as Map) : null;
+    final enabled = d?['enabled'] != false;
+    final terms = ((d?['terms'] as String?) ?? '').trim();
+    final minTrip = (d?['minTripAmount'] as num?)?.round() ?? 0;
     final earned = '₹${(stats['totalEarned'] as num?)?.toInt() ?? 0}';
     final history = ((d?['history'] as List?) ?? const []).cast<Map>();
     return HeaderScaffold(
@@ -120,9 +128,16 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                             fontSize: 20, fontWeight: FontWeight.w900)),
                     SizedBox(height: 6),
                     Text(
-                      context.l10n.get100PerFriend,
+                      context.l10n.referGetPerFriend(you),
                       style: TextStyle(fontSize: 12.5),
                     ),
+                    if (friend != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        context.l10n.referFriendGets(friend),
+                        style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -140,6 +155,23 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
             ],
           ),
         ),
+        if (d != null && !enabled)
+          AppCard(
+            color: AppColors.orangeLight,
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const Icon(Icons.pause_circle_outline, color: AppColors.orange),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    context.l10n.referPaused,
+                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
         AppCard(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -220,6 +252,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   ),
                 ],
               ),
+              if (enabled) ...[
               const SizedBox(height: 14),
               GradientButton.blue(
                 label: context.l10n.inviteFriendsNow,
@@ -238,6 +271,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   Expanded(child: _shareIcon(Icons.more_horiz, context.l10n.shareMore, AppColors.textGrey)),
                 ],
               ),
+              ],
               if (d?['canApplyCode'] == true)
                 TextButton(
                   onPressed: _enterCode,
@@ -271,7 +305,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   context.l10n.stepFriendBooksDesc, AppColors.primary),
               const Icon(Icons.arrow_forward, size: 16),
               _step(Icons.card_giftcard_outlined, context.l10n.stepEarn,
-                  context.l10n.bothGetReward('$reward'), AppColors.green),
+                  context.l10n.youGetReward(you), AppColors.green),
             ],
           ),
         ),
@@ -301,6 +335,14 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
             ),
           ],
         ),
+        if (minTrip > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.l10n.referMinTrip('$minTrip'),
+              style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+            ),
+          ),
         const SizedBox(height: 10),
         SectionTitle(context.l10n.rewardsHistory),
         AppCard(
@@ -343,6 +385,16 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                   ],
                 ),
         ),
+        if (terms.isNotEmpty) ...[
+          SectionTitle(context.l10n.referTerms),
+          AppCard(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              terms,
+              style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.textGrey),
+            ),
+          ),
+        ],
       ],
     );
   }

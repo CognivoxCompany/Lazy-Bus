@@ -23,8 +23,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _push = true;
   bool _email = true;
   bool _sms = true;
-  bool _changePwd = true;
-  bool _biometric = false;
   final _session = Session.instance;
 
   @override
@@ -93,7 +91,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                 context.l10n.theme,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             RadioGroup<String>(
@@ -104,14 +105,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   for (final t in AppPrefs.themes)
                     RadioListTile<String>(
                       value: t,
-                      secondary: Icon(
-                        switch (t) {
-                          'dark' => Icons.dark_mode_outlined,
-                          'system' => Icons.phone_android,
-                          _ => Icons.light_mode_outlined,
-                        },
-                        color: AppColors.primary,
-                      ),
+                      secondary: Icon(switch (t) {
+                        'dark' => Icons.dark_mode_outlined,
+                        'system' => Icons.phone_android,
+                        _ => Icons.light_mode_outlined,
+                      }, color: AppColors.primary),
                       title: Text(
                         themeName(context, t),
                         style: const TextStyle(fontWeight: FontWeight.w700),
@@ -190,18 +188,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await AppPrefs.instance.setFontSize(picked);
     } catch (_) {
       if (mounted) {
-        _note(
-          context.l10n.fontNotSaved,
-        );
+        _note(context.l10n.fontNotSaved);
       }
     }
   }
 
   String _fontLabel(String size) => switch (size) {
-        'small' => context.l10n.fontSmall,
-        'large' => context.l10n.fontLarge,
-        _ => context.l10n.fontMedium,
-      };
+    'small' => context.l10n.fontSmall,
+    'large' => context.l10n.fontLarge,
+    _ => context.l10n.fontMedium,
+  };
 
   /// Settings → Language: English / हिन्दी, applied to the whole app at once.
   Future<void> _pickLanguage() async {
@@ -219,7 +215,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
                 context.l10n.language,
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
             RadioGroup<String>(
@@ -502,30 +501,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               MenuTile(
                 dense: true,
-                icon: Icons.lock_outline,
-                iconColor: AppColors.primary,
-                title: context.l10n.changePassword,
-                subtitle: context.l10n.changePasswordSub,
-                trailing: Switch(
-                  value: _changePwd,
-                  onChanged: (v) => setState(() => _changePwd = v),
-                ),
-              ),
-              const Divider(height: 1),
-              MenuTile(
-                dense: true,
-                icon: Icons.fingerprint,
-                iconColor: AppColors.purple,
-                title: context.l10n.biometricLogin,
-                subtitle: context.l10n.biometricLoginSub,
-                trailing: Switch(
-                  value: _biometric,
-                  onChanged: (v) => setState(() => _biometric = v),
-                ),
-              ),
-              const Divider(height: 1),
-              MenuTile(
-                dense: true,
                 icon: Icons.history,
                 iconColor: AppColors.green,
                 title: context.l10n.loginActivity,
@@ -621,6 +596,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: context.l10n.logout,
             subtitle: context.l10n.logoutSub,
             onTap: () async {
+              final yes = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(ctx.l10n.logoutConfirmTitle),
+                  content: Text(ctx.l10n.logoutConfirmBody),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(ctx.l10n.cancel),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.red,
+                      ),
+                      child: Text(ctx.l10n.yesLogout),
+                    ),
+                  ],
+                ),
+              );
+              if (yes != true) return;
               await Session.instance.logout();
               if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(

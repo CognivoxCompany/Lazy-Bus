@@ -342,6 +342,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: context.l10n.logout,
             subtitle: context.l10n.logoutSub,
             onTap: () async {
+              final yes = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text(ctx.l10n.logoutConfirmTitle),
+                  content: Text(ctx.l10n.logoutConfirmBody),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: Text(ctx.l10n.cancel),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.red,
+                      ),
+                      child: Text(ctx.l10n.yesLogout),
+                    ),
+                  ],
+                ),
+              );
+              if (yes != true) return;
               await Session.instance.logout();
               if (context.mounted) {
                 Navigator.pushNamedAndRemoveUntil(
