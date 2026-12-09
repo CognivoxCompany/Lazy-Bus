@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/account_api.dart';
 import '../network/api_client.dart';
+import '../push/push_service.dart';
 import '../settings/app_prefs.dart';
 
 /// The signed-in customer. The token is kept on the phone; the user is always re-read from the backend.
@@ -43,6 +44,7 @@ class Session extends ChangeNotifier {
       notifyListeners();
       AccountApi.instance.refreshUnread();
       AppPrefs.instance.pullFromAccount();
+      PushService.instance.register();
       return true;
     } on ApiException catch (e) {
       if (e.status == 401 || e.status == 403) await _clear();
@@ -81,6 +83,7 @@ class Session extends ChangeNotifier {
     notifyListeners();
     AccountApi.instance.refreshUnread();
     AppPrefs.instance.pullFromAccount();
+    PushService.instance.register();
   }
 
   /// Profile screen: fresh user, booking stats and saved counts.

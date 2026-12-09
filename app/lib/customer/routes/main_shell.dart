@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../../../core/theme/app_colors.dart';
+import '../../core/push/push_service.dart';
 import '../features/bookings/screens/my_bookings_screen.dart';
 import '../features/home/screens/home_screen.dart';
 import '../features/offers/screens/offers_screen.dart';
@@ -21,6 +23,10 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     _index = widget.initialIndex;
+    // A notification tap that launched the app opens its ticket now.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => PushService.instance.openPending(),
+    );
   }
 
   void _switchTab(int i) => setState(() => _index = i);
@@ -59,8 +65,11 @@ class CustomerBottomNav extends StatelessWidget {
     final items = [
       (Icons.home_rounded, Icons.home_outlined, 'Home'),
       (Icons.search_rounded, Icons.search_rounded, 'Search'),
-      (Icons.confirmation_number_rounded, Icons.confirmation_number_outlined,
-          'My Bookings'),
+      (
+        Icons.confirmation_number_rounded,
+        Icons.confirmation_number_outlined,
+        'My Bookings',
+      ),
       (Icons.local_offer_rounded, Icons.local_offer_outlined, 'Offers'),
       (Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
     ];
@@ -129,8 +138,9 @@ class CustomerBottomNav extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight:
-                                active ? FontWeight.w800 : FontWeight.w500,
+                            fontWeight: active
+                                ? FontWeight.w800
+                                : FontWeight.w500,
                             color: active
                                 ? AppColors.primary
                                 : AppColors.textDark,

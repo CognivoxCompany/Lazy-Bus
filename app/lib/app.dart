@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/push/push_service.dart';
 import 'core/settings/app_prefs.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
@@ -36,6 +37,8 @@ class LazyBusApp extends StatelessWidget {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
+      navigatorKey: PushService.navigatorKey,
+      scaffoldMessengerKey: PushService.messengerKey,
       theme: AppTheme.light,
       // Settings → Font Size, on top of the phone's own text size.
       builder: (context, child) => ValueListenableBuilder<String>(

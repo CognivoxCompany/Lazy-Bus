@@ -9,6 +9,8 @@ const Coupon = require('../models/Coupon');
 const ApiError = require('../utils/ApiError');
 const { pagination, pageResult, searchFilter, enumFilter, escapeRegex } = require('../utils/query');
 const { todayIST } = require('../utils/time');
+const push = require('./push.service');
+const PushToken = require('../models/PushToken');
 
 const ALERT_TTL_DAYS = 90;
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -102,9 +104,14 @@ async function notifyCustomer(user, { type, title, message, booking = null }) {
   const userId = user?._id || user;
   if (!userId) return;
   try {
-    await Notification.create({
+    const n = await Notification.create({
       kind: 'customer', user: userId, type, title, message, booking,
       expiresAt: new Date(Date.now() + CUSTOMER_TTL_DAYS * 86400 * 1000),
+    });
+    // Phone notification too; not awaited so the booking action is not slowed down.
+    push.sendToUsers([userId], {
+      title, body: message,
+      data: { notificationId: n._id, type, tab: tabOf(type), bookingId: booking || '' },
     });
   } catch (e) {
     console.error('[notification] customer message failed:', e.message);
@@ -199,6 +206,13 @@ async function broadcast(input, adminId) {
     audience: { type: audience, ...(audience === 'route' && { route: input.route }) },
     recipients, createdBy: adminId, readBy: [adminId],
   });
+  // Phones: everyone with the app, or customers with an upcoming trip on the route. Not awaited.
+  const users = audience === 'route'
+    ? Booking.distinct('user', { route: input.route, status: 'confirmed', travelDate: { $gte: todayIST() } })
+    : PushToken.distinct('user');
+  users.then((ids) => push.sendToUsers(ids.filter(Boolean), {
+    title: n.title, body: n.message, data: { notificationId: n._id, type: n.type, tab: tabOf(n.type) },
+  })).catch((e) => console.error('[push] broadcast failed:', e.message));
   const full = await Notification.findById(n._id).populate('createdBy', 'firstName lastName').populate('audience.route', 'code fromCity toCity').lean();
   return shape(full, adminId);
 }

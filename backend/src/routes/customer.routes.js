@@ -59,6 +59,9 @@ router.delete('/addresses/:id', accountCtrl.addresses.remove);
 // Notifications: own booking messages + admin broadcasts
 router.get('/notifications', accountCtrl.listNotifications);
 router.post('/notifications/read', validate(av.markReadSchema), accountCtrl.markNotificationsRead);
+// Push notifications: the phone's Firebase token for this login (removed on logout)
+router.post('/push-token', validate(av.pushTokenSchema), accountCtrl.registerPushToken);
+router.post('/push-token/remove', validate(av.pushTokenRemoveSchema), accountCtrl.removePushToken);
 
 
 // Seat hold while booking (released automatically after a few minutes)

@@ -159,6 +159,8 @@ async function loginWithEmailOtp(email, otp, meta, profile = {}) {
 
 async function logout(sessionId) {
   await Session.updateOne({ _id: sessionId, revokedAt: null }, { $set: { revokedAt: new Date() } });
+  // This phone stops getting push notifications (lazy require: push.service loads firebase-admin).
+  await require('./push.service').forgetSessions([sessionId]);
 }
 
 module.exports = { loginWithFirebase, sendEmailOtp, loginWithEmailOtp, logout, issueSession, firebaseAuth, normalizePhone };

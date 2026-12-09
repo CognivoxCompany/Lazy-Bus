@@ -13,6 +13,8 @@ const userService = require('./user.service');
 const { normalizePhone } = require('./auth.service');
 const { stats } = require('./myBookings.service');
 const { customerUnreadCount } = require('./notification.service');
+const PushToken = require('../models/PushToken');
+const push = require('./push.service');
 
 /* Customer app: Profile, Personal Information, App Preferences, Login Activity, Saved Passengers / Addresses. */
 
@@ -99,11 +101,14 @@ async function revokeSession(user, id, currentSessionId) {
   if (String(id) === String(currentSessionId)) throw ApiError.badRequest('This is the device you are using. Use Logout instead.');
   const r = await Session.updateOne({ _id: id, user: user._id, revokedAt: null }, { $set: { revokedAt: new Date() } });
   if (!r.matchedCount && !(await Session.exists({ _id: id, user: user._id }))) throw ApiError.notFound('Session not found.');
+  await push.forgetSessions([id]);
   return { revoked: r.modifiedCount };
 }
 
 /** "Log out of all other devices". */
 async function revokeOtherSessions(user, currentSessionId) {
+  const others = await Session.find({ user: user._id, _id: { $ne: currentSessionId }, revokedAt: null }).distinct('_id');
+  await push.forgetSessions(others);
   const r = await Session.updateMany(
     { user: user._id, _id: { $ne: currentSessionId }, revokedAt: null, expiresAt: { $gt: new Date() } },
     { $set: { revokedAt: new Date() } }
@@ -192,6 +197,7 @@ async function deleteAccount(user) {
     SavedPassenger.deleteMany({ user: fresh._id }),
     SavedAddress.deleteMany({ user: fresh._id }),
     Notification.deleteMany({ user: fresh._id }),
+    PushToken.deleteMany({ user: fresh._id }),
   ]);
   await destroyImage(photo);
   return { deleted: true };

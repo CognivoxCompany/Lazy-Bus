@@ -3,6 +3,7 @@ const { sendSuccess } = require('../../utils/ApiResponse');
 const account = require('../../services/account.service');
 const notifications = require('../../services/notification.service');
 const ApiError = require('../../utils/ApiError');
+const push = require('../../services/push.service');
 
 exports.summary = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Profile summary fetched', data: await account.summary(req.user) });
@@ -56,4 +57,12 @@ exports.markNotificationsRead = asyncHandler(async (req, res) => {
 exports.deleteAccount = asyncHandler(async (req, res) => {
   if (req.body?.confirm !== 'DELETE') throw ApiError.badRequest('Type DELETE to confirm.');
   sendSuccess(res, { message: 'Your account has been deleted.', data: await account.deleteAccount(req.user) });
+});
+
+exports.registerPushToken = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Push notifications on for this phone', data: await push.register(req.user, req.auth.sessionId, req.body) });
+});
+
+exports.removePushToken = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Push notifications off for this phone', data: await push.unregister(req.user, req.body) });
 });

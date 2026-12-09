@@ -55,7 +55,15 @@ const markReadSchema = r.schema({
   all: r.optional(r.bool('All')),
 });
 
+const pushTokenSchema = r.schema({
+  token: r.text('Device token', 4096),
+  platform: r.optional(r.oneOf('Platform', ['android', 'ios', 'web'])),
+});
+const pushTokenRemoveSchema = r.schema({ token: r.text('Device token', 4096) });
+
 module.exports = {
+  pushTokenSchema,
+  pushTokenRemoveSchema,
   profileSchema,
   preferencesSchema,
   passengerCreateSchema: r.schema(passengerRules),
