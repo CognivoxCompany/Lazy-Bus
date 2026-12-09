@@ -16,7 +16,7 @@ export function BrandLogo({ compact = false, darkBg = true }) {
         }}
       >
         <img
-          src="/logo.jpeg"
+          src="/logo-small.jpg"
           alt="LazyBus"
           style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
         />

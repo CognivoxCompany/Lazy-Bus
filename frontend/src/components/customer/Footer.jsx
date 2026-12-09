@@ -19,7 +19,6 @@ export default function Footer({ settings = {}, popular = [] }) {
             <h4>Company</h4>
             <Link to="/about">About us</Link>
             <Link to="/contact">Contact</Link>
-            <Link to="/offers">Offers</Link>
           </div>
           <div>
             <h4>Help</h4>
