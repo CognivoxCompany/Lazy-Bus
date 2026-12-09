@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/auth/session.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/account_api.dart';
+import '../../../../core/settings/app_prefs.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
@@ -68,6 +69,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       apply(!on);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  void _note(String msg) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(msg)));
+
+  /// Settings → Font Size: Small / Medium / Large, applied to the whole app.
+  Future<void> _pickFontSize() async {
+    final current = AppPrefs.instance.fontSize.value;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.white,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                'Font Size',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            RadioGroup<String>(
+              groupValue: current,
+              onChanged: (v) => Navigator.pop(ctx, v),
+              child: Column(
+                children: [
+                  for (final size in AppPrefs.fontSizes)
+                    RadioListTile<String>(
+                      value: size,
+                      title: Text(
+                        AppPrefs.labelFor(size),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        'Book your bus ticket in a few taps',
+                        // Preview of this size next to the current one.
+                        textScaler: TextScaler.linear(
+                          AppPrefs.scaleFor(size) / AppPrefs.scaleFor(current),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current) return;
+    try {
+      await AppPrefs.instance.setFontSize(picked);
+    } catch (_) {
+      if (mounted) {
+        _note(
+          'Font size changed on this phone, but it could not be saved to your account.',
+        );
+      }
     }
   }
 
@@ -224,7 +288,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'English >',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-                onTap: () => showComingSoon(context, 'Language selection'),
+                onTap: () => _note('Hindi and more languages are coming soon.'),
               ),
               const Divider(height: 1),
               MenuTile(
@@ -237,7 +301,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'Light >',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
-                onTap: () => showComingSoon(context, 'Dark theme'),
+                onTap: () => _note('Dark mode is coming soon.'),
               ),
               const Divider(height: 1),
               MenuTile(
@@ -246,11 +310,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 iconColor: AppColors.primary,
                 title: 'Font Size',
                 subtitle: 'Adjust text size for better readability',
-                trailing: const Text(
-                  'Medium >',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                trailing: ValueListenableBuilder<String>(
+                  valueListenable: AppPrefs.instance.fontSize,
+                  builder: (_, size, _) => Text(
+                    '${AppPrefs.labelFor(size)} >',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                onTap: () => showComingSoon(context, 'Font size'),
+                onTap: _pickFontSize,
               ),
             ],
           ),

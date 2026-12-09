@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'core/settings/app_prefs.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'customer/features/auth/screens/forgot_password_screen.dart';
@@ -36,6 +37,20 @@ class LazyBusApp extends StatelessWidget {
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      // Settings → Font Size, on top of the phone's own text size.
+      builder: (context, child) => ValueListenableBuilder<String>(
+        valueListenable: AppPrefs.instance.fontSize,
+        builder: (context, size, _) {
+          final media = MediaQuery.of(context);
+          final phone = media.textScaler.scale(1);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: TextScaler.linear(phone * AppPrefs.scaleFor(size)),
+            ),
+            child: child!,
+          );
+        },
+      ),
       initialRoute: '/',
       onGenerateRoute: (settings) {
         Widget page;
