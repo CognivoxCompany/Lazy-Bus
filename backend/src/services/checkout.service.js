@@ -363,7 +363,10 @@ async function customerBooking(user, id) {
     amounts: b.amounts,
     cancellation: b.cancellation?.at ? { at: b.cancellation.at, reason: b.cancellation.reason, refundAmount: b.cancellation.refundAmount } : null,
     whatsappUpdates: b.whatsappUpdates || false, gstDetails: b.gstDetails?.gstin ? b.gstDetails : null,
-    actions: { canCancel: b.actions.canCancel, cancelCutoffAt: b.actions.cancelCutoffAt, refundIfCancelledNow: b.actions.policyRefund },
+    cancelRequest: b.cancelRequest?.status && b.cancelRequest.status !== 'withdrawn'
+      ? { status: b.cancelRequest.status, at: b.cancelRequest.at, reason: b.cancelRequest.reason, refundEstimate: b.cancelRequest.refundEstimate || 0, note: b.cancelRequest.note || '', decidedAt: b.cancelRequest.decidedAt || null }
+      : null,
+    actions: { canCancel: b.actions.canCancel && new Date() <= new Date(b.actions.cancelCutoffAt) && b.cancelRequest?.status !== 'pending', cancelCutoffAt: b.actions.cancelCutoffAt, refundIfCancelledNow: b.actions.policyRefund },
     ticket: { qrData: b.status === 'confirmed' ? qrData(b) : null, instructions: INSTRUCTIONS(settings.cancellationCutoffHours) },
     createdAt: b.createdAt,
   };

@@ -38,8 +38,12 @@ exports.listBookings = asyncHandler(async (req, res) => {
 
 exports.cancelBooking = asyncHandler(async (req, res) => {
   const r = await myBookings.cancel(req.user, req.params.id, req.body);
-  sendSuccess(res, {
-    message: r.refundAmount > 0 ? `Booking cancelled. ₹${r.refundAmount} will be refunded to your original payment method in 5–7 working days.` : 'Booking cancelled.',
-    data: r,
+  return sendSuccess(res, {
+    message: 'Cancellation request sent. We will tell you as soon as it is approved.',
+    data: { booking: r.booking, refundAmount: r.refundEstimate, refundEstimate: r.refundEstimate, requested: true },
   });
+});
+
+exports.withdrawCancel = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Cancellation request withdrawn. Your ticket stays confirmed.', data: await myBookings.withdrawCancel(req.user, req.params.id) });
 });

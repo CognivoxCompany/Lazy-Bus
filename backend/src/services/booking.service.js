@@ -392,6 +392,11 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
       await Payment.create([{ booking: booking._id, kind: 'refund', amount: refund, method: booking.paymentMethod, reference: refundReference, createdBy: admin._id }], { session });
     }
   });
+  // An open customer request is answered by this cancellation.
+  await Booking.updateOne(
+    { _id: booking._id, 'cancelRequest.status': 'pending' },
+    { $set: { 'cancelRequest.status': 'approved', 'cancelRequest.decidedAt': new Date(), 'cancelRequest.decidedBy': admin._id } }
+  );
   const result = await getBooking(booking._id);
   await bookingAlerts.cancelled(result, refund, admin._id);
   await customerAlerts.cancelled(result, refund);

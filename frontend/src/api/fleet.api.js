@@ -36,6 +36,9 @@ export const bookingsApi = {
   quote: (body) => apiRequest('/admin/bookings/quote', { method: 'POST', body }),
   cancel: (id, body) => apiRequest(`/admin/bookings/${id}/cancel`, { method: 'POST', body }),
   reschedule: (id, body) => apiRequest(`/admin/bookings/${id}/reschedule`, { method: 'POST', body }),
+  cancelRequests: (params) => apiRequest(`/admin/cancel-requests${qs(params)}`),
+  approveCancel: (id, body) => apiRequest(`/admin/cancel-requests/${id}/approve`, { method: 'POST', body }),
+  rejectCancel: (id, body) => apiRequest(`/admin/cancel-requests/${id}/reject`, { method: 'POST', body }),
 };
 export const tripsApi = { search: (params) => apiRequest(`/admin/trips${qs(params)}`) };
 export const paymentsApi = { list: (params) => apiRequest(`/admin/payments${qs(params)}`) };

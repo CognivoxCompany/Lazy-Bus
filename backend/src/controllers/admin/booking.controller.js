@@ -2,6 +2,7 @@ const asyncHandler = require('../../utils/asyncHandler');
 const { sendSuccess } = require('../../utils/ApiResponse');
 const ApiError = require('../../utils/ApiError');
 const bookingService = require('../../services/booking.service');
+const cancelRequests = require('../../services/cancelRequest.service');
 
 exports.list = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Bookings fetched', data: await bookingService.listBookings(req.query) });
@@ -44,3 +45,16 @@ exports.seatMap = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Seat map fetched', data: await bookingService.seatMap(req.params.id, date) });
 });
 
+
+exports.cancelRequests = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Cancel requests fetched', data: await cancelRequests.list(req.query) });
+});
+
+exports.approveCancel = asyncHandler(async (req, res) => {
+  const item = await cancelRequests.approve(req.params.id, req.body, req.user);
+  sendSuccess(res, { message: item.refundAmount > 0 ? `Approved. Booking cancelled and ₹${item.refundAmount} refunded.` : 'Approved. Booking cancelled.', data: { item } });
+});
+
+exports.rejectCancel = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Request rejected. The ticket stays confirmed.', data: { item: await cancelRequests.reject(req.params.id, req.body, req.user) } });
+});

@@ -30,6 +30,7 @@ import {
   Gift,
   Settings2,
   Share2,
+  Inbox,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
@@ -48,6 +49,7 @@ const NAV_GROUPS = [
     children: [
       { label: 'All Bookings', path: '/admin/bookings', icon: Plus },
       { label: 'Add New Booking', path: '/admin/bookings/new', icon: Plus },
+      { label: 'Cancel Requests', path: '/admin/bookings/cancel-requests', icon: Inbox },
       { label: 'Cancellations', path: '/admin/bookings/cancellations', icon: RotateCcw },
       { label: 'Refunds', path: '/admin/bookings/refunds', icon: Wallet },
       { label: 'Reschedules', path: '/admin/bookings/reschedules', icon: RefreshCw },

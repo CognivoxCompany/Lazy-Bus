@@ -4,8 +4,7 @@ const ApiError = require('../utils/ApiError');
 const { pagination, searchFilter, enumFilter, pageResult } = require('../utils/query');
 const { addDays } = require('../utils/time');
 const { getSettingsDoc } = require('./settings.service');
-const { cancelBooking } = require('./booking.service');
-const { customerBooking } = require('./checkout.service');
+const cancelRequests = require('./cancelRequest.service');
 const { rateWindow, ratingsFor } = require('./rating.service');
 
 /* Customer app: My Bookings tabs, Booking History and cancelling a ticket. Only the customer's own bookings. */
@@ -21,6 +20,13 @@ function viewFilter(view, now) {
 }
 
 const hhmm = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+
+/** The customer's cancel request, if any (withdrawn ones are not shown). */
+const requestCard = (b) => {
+  const r = b.cancelRequest;
+  if (!r?.status || r.status === 'withdrawn') return null;
+  return { status: r.status, at: r.at, reason: r.reason, refundEstimate: r.refundEstimate || 0, note: r.note || '', decidedAt: r.decidedAt || null };
+};
 
 /** One card in My Bookings / Booking History. */
 function card(b, now, cutoffHours, ratings = new Map()) {
@@ -38,7 +44,8 @@ function card(b, now, cutoffHours, ratings = new Map()) {
     arrivalDate: addDays(b.travelDate, Math.floor(arr / 1440)), arrivalTime: hhmm(arr), durationMinutes: b.trip.durationMinutes || 0,
     seats: b.seats, passengers: b.passengers.length,
     amount: b.fare.total, refundAmount: b.cancellation?.refundAmount || 0,
-    canCancel: b.status === 'confirmed' && !departed && now <= cutoffAt,
+    canCancel: b.status === 'confirmed' && !departed && now <= cutoffAt && b.cancelRequest?.status !== 'pending',
+    cancelRequest: requestCard(b),
     myRating: ratings.get(String(b._id)) || null,
     canRate: rateWindow(b, now).open,
     createdAt: b.createdAt,
@@ -87,21 +94,10 @@ async function stats(userId, now = new Date()) {
 }
 
 /**
- * Customer cancels their own ticket. Allowed only before the cancellation cut-off; refund = policy refund
- * (amount paid minus the convenience fee). Online payments are refunded to the original method via Razorpay.
+ * Customer asks to cancel their own ticket. An admin approves it (booking cancelled, money refunded
+ * to the original payment method) or rejects it. Allowed only before the cancellation cut-off.
  */
-async function cancel(user, id, { reason } = {}) {
-  if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
-  const b = await Booking.findOne({ _id: id, user: user._id }).select('status departureAt').lean();
-  if (!b) throw ApiError.notFound('Booking not found.');
-  if (b.status !== 'confirmed') throw ApiError.badRequest('This booking is already cancelled.');
-  const settings = await getSettingsDoc();
-  const cutoffAt = new Date(new Date(b.departureAt).getTime() - settings.cancellationCutoffHours * 3600 * 1000);
-  if (new Date() > cutoffAt) {
-    throw ApiError.badRequest(`Cancellation closes ${settings.cancellationCutoffHours} hours before departure. Please contact support.`);
-  }
-  const r = await cancelBooking(id, { reason: (reason || '').trim() || 'Cancelled by customer' }, user);
-  return { booking: await customerBooking(user, id), refundAmount: r.policyRefund };
-}
+const cancel = (user, id, body = {}) => cancelRequests.request(user, id, body);
+const withdrawCancel = (user, id) => cancelRequests.withdraw(user, id);
 
-module.exports = { list, cancel, stats };
+module.exports = { list, cancel, withdrawCancel, stats, requestCard };

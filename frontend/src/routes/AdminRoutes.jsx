@@ -4,6 +4,7 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import AdminLogin from '../pages/admin/Login';
 import Dashboard from '../pages/admin/Dashboard';
 import Bookings from '../pages/admin/Bookings';
+import CancelRequests from '../pages/admin/CancelRequests';
 import Buses from '../pages/admin/Buses';
 import RoutesPage from '../pages/admin/Routes';
 import Schedules from '../pages/admin/Schedules';
@@ -44,6 +45,7 @@ export default function AdminRoutes() {
                 <Route path="dashboard" element={<Dashboard />} />
                 <Route path="bookings" element={<Bookings mode="list" />} />
                 <Route path="bookings/new" element={<Bookings mode="new" />} />
+                <Route path="bookings/cancel-requests" element={<CancelRequests />} />
                 <Route path="bookings/cancellations" element={<Bookings mode="cancellations" />} />
                 <Route path="bookings/refunds" element={<Bookings mode="refunds" />} />
                 <Route path="bookings/reschedules" element={<Bookings mode="reschedules" />} />

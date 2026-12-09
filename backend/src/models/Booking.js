@@ -83,6 +83,17 @@ const bookingSchema = new mongoose.Schema(
       refundReference: { type: String, default: '' }, // Razorpay refund id for online payments
     },
 
+    // Customer asked to cancel; an admin approves (then the booking is cancelled and refunded) or rejects it.
+    cancelRequest: {
+      status: { type: String, enum: ['pending', 'approved', 'rejected', 'withdrawn'], default: undefined },
+      at: Date,
+      reason: { type: String, trim: true, maxlength: 300 },
+      refundEstimate: Number, // policy refund when the customer asked
+      decidedAt: Date,
+      decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      note: { type: String, trim: true, maxlength: 300 }, // admin's note to the customer
+    },
+
     // Every change of trip/date/seats, oldest first.
     reschedules: [
       new mongoose.Schema(
@@ -108,6 +119,7 @@ bookingSchema.index({ status: 1, createdAt: -1 });
 bookingSchema.index({ schedule: 1, travelDate: 1 });
 bookingSchema.index({ 'contact.phone': 1 });
 
+bookingSchema.index({ 'cancelRequest.status': 1, 'cancelRequest.at': -1 }, { partialFilterExpression: { 'cancelRequest.status': { $type: 'string' } } });
 bookingSchema.index({ 'fare.coupon': 1, createdAt: -1 }, { partialFilterExpression: { 'fare.coupon': { $type: 'objectId' } } });
 
 module.exports = mongoose.models.Booking || mongoose.model('Booking', bookingSchema);

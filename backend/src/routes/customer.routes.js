@@ -77,7 +77,8 @@ router.post('/checkouts/:id/abandon', bookingCtrl.abandon);
 router.post('/checkouts/:id/verify-payment', validate(tv.verifyPaymentSchema), bookingCtrl.verifyPayment);
 router.get('/bookings', bookingCtrl.listBookings);
 router.get('/bookings/:id', bookingCtrl.getBooking);
-router.post('/bookings/:id/cancel', validate(tv.cancelSchema), bookingCtrl.cancelBooking);
+router.post('/bookings/:id/cancel', validate(tv.cancelSchema), bookingCtrl.cancelBooking); // sends a cancel request
+router.delete('/bookings/:id/cancel-request', bookingCtrl.withdrawCancel);
 router.get('/bookings/:id/rating', engageCtrl.getBookingRating);
 router.post('/bookings/:id/rating', validate(ev.rateSchema), engageCtrl.rateBooking);
 

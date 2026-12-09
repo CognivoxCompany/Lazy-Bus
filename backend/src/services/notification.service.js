@@ -35,6 +35,11 @@ const bookingAlerts = {
     title: `New booking ${b.bookingNo}`,
     message: `${b.contact?.name} • ${route(b)} on ${b.travelDate} • ${b.seats.length} seat(s) • ${inr(b.fare?.total)}${b.fare?.couponCode ? ` (coupon ${b.fare.couponCode})` : ''}`,
   }),
+  cancelRequested: (b) => alert({
+    type: 'cancel_request', booking: b._id, link: `/admin/bookings/cancel-requests?search=${b.bookingNo}`,
+    title: `Cancel request for ${b.bookingNo}`,
+    message: `${b.contact?.name} • ${route(b)} on ${b.travelDate} • refund ${inr(b.cancelRequest?.refundEstimate)}${b.cancelRequest?.reason ? ` • "${b.cancelRequest.reason}"` : ''}`,
+  }),
   cancelled: (b, refund, by) => alert({
     type: 'booking_cancelled', by, booking: b._id, link: `/admin/bookings?id=${b._id}`,
     title: `Booking ${b.bookingNo} cancelled`,
@@ -93,7 +98,7 @@ async function remove(id) {
 const CUSTOMER_TTL_DAYS = 180;
 const FEED_DAYS = 60;
 const TABS = {
-  booking: ['booking_confirmed', 'booking_cancelled', 'booking_rescheduled'],
+  booking: ['booking_confirmed', 'cancel_requested', 'cancel_rejected', 'booking_cancelled', 'booking_rescheduled'],
   offer: ['offer', 'referral_reward'],
   update: ['announcement', 'service_update', 'support_update'],
 };
@@ -123,6 +128,14 @@ const customerAlerts = {
   confirmed: (b) => notifyCustomer(b.user, {
     type: 'booking_confirmed', booking: b._id, title: 'Booking confirmed ✅',
     message: `Your ticket ${trip(b)} is confirmed. PNR ${b.pnr}, seat(s) ${b.seats.join(', ')}.`,
+  }),
+  cancelRequested: (b) => notifyCustomer(b.user, {
+    type: 'cancel_requested', booking: b._id, title: `Cancellation requested for ${b.bookingNo}`,
+    message: `We got your request to cancel ${trip(b)}. You will be told as soon as it is approved.`,
+  }),
+  cancelRejected: (b) => notifyCustomer(b.user, {
+    type: 'cancel_rejected', booking: b._id, title: `Cancellation not approved for ${b.bookingNo}`,
+    message: `Your ticket ${trip(b)} is still confirmed.${b.cancelRequest?.note ? ` Reason: ${b.cancelRequest.note}` : ''}`,
   }),
   cancelled: (b, refund) => notifyCustomer(b.user, {
     type: 'booking_cancelled', booking: b._id, title: `Booking ${b.bookingNo} cancelled`,

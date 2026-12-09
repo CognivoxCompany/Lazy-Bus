@@ -41,6 +41,13 @@ module.exports = {
     paymentMethod: r.optional(r.oneOf('Payment method', C.PAYMENT_METHODS)),
     paymentReference: r.optional(r.text('Payment reference', 100, { min: 0 })),
   }),
+  approveCancelSchema: r.schema({
+    refundAmount: r.optional(r.number('Refund amount', 0, 1_000_000)),
+    note: r.optional(r.text('Note', 300, { min: 0 })),
+  }),
+  rejectCancelSchema: r.schema({
+    note: r.text('Reason for the customer', 300, { min: 3 }),
+  }),
   cancelBookingSchema: r.schema({
     reason: r.text('Cancellation reason', 300, { min: 3 }),
     refundAmount: r.optional(r.number('Refund amount', 0, 1_000_000)),
