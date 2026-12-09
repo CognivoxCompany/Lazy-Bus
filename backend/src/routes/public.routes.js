@@ -23,6 +23,13 @@ router.get('/popular-routes', asyncHandler(async (req, res) => {
 }));
 
 
+// "Recommended for you": routes near the customer's saved address (?places=city,area,landmark,state).
+router.get('/recommended-routes', asyncHandler(async (req, res) => {
+  cache(res);
+  const places = String(req.query.places || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8).map((s) => s.slice(0, 80));
+  sendSuccess(res, { message: 'Recommended routes fetched', data: { items: await pub.recommendedRoutes(places) } });
+}));
+
 // App home screen in one call: settings, search cities, popular routes, banners and top offers.
 router.get('/home', asyncHandler(async (req, res) => {
   cache(res);

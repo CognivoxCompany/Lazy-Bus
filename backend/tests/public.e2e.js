@@ -121,6 +121,28 @@ async function main() {
     return `${items.length} routes (test route not in top 6)`;
   });
 
+  await test('Recommended routes: by city, by boarding stop / landmark, nothing for unknown places', async () => {
+    const stopRoute = await makeRoute('S', `Foxtrot${RUN}`, `Golf${RUN}`);
+    await Route.updateOne({ _id: stopRoute._id }, { $set: { stops: [
+      { name: `Hotel${RUN} Chowk`, city: `Midway${RUN}`, type: 'boarding', offsetMinutes: 60 },
+      { name: `Dropzone${RUN}`, city: `Golf${RUN}`, type: 'dropping', offsetMinutes: 300 },
+    ] } });
+    await schedule(stopRoute, { baseFare: 400 });
+    const q = async (places) => (await call('GET', `/public/recommended-routes?places=${encodeURIComponent(places)}`)).body.data.items;
+    const byCity = await q(`${A.toLowerCase()},Some State`);
+    expect(byCity.some((x) => x.from === A && x.to === B && x.nearStop === A), JSON.stringify(byCity));
+    expect(!byCity.some((x) => x.from === C), 'dead route recommended');
+    byCity.forEach((it) => expect(!('bookings' in it) && !('_route' in it) && !('score' in it), 'private fields exposed'));
+    const byStopCity = await q(`Midway${RUN}`);
+    expect(byStopCity.length === 1 && byStopCity[0].nearStop === `Hotel${RUN} Chowk` && byStopCity[0].fromFare === 400, JSON.stringify(byStopCity));
+    const byLandmark = await q(`Some Street,Hotel${RUN} Chowk`);
+    expect(byLandmark.some((x) => x.from === `Foxtrot${RUN}`), 'landmark match');
+    expect((await q(`Dropzone${RUN}`)).length === 0, 'dropping stop must not count');
+    expect((await q(`Nowhere${RUN}`)).length === 0, 'unknown place');
+    expectStatus(await call('GET', '/public/recommended-routes'), 200);
+    return `${byCity.length} by city`;
+  });
+
   await test('Public settings, content and pages work without login', async () => {
     const [s, c, p] = await Promise.all([call('GET', '/settings/public'), call('GET', '/content/public'), call('GET', '/content/pages/not-a-page')]);
     expectStatus(s, 200); expectStatus(c, 200); expectStatus(p, 404);
