@@ -45,6 +45,13 @@ function signatureValid(orderId, paymentId, signature) {
   return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
 }
 
+/** Razorpay webhook signature: HMAC_SHA256(raw request body, webhook secret), hex, in X-Razorpay-Signature. */
+function webhookSignatureValid(rawBody, signature) {
+  if (!env.razorpay.webhookSecret || typeof signature !== 'string' || !/^[a-f0-9]{64}$/.test(signature)) return false;
+  const expected = crypto.createHmac('sha256', env.razorpay.webhookSecret).update(rawBody).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(signature, 'hex'));
+}
+
 /** Loads the payment from Razorpay and makes sure the money is really captured for this order and amount. */
 async function confirmPayment(paymentId, { orderId, amount }) {
   let p = await rp('GET', `/payments/${encodeURIComponent(paymentId)}`);
@@ -61,4 +68,4 @@ async function refund(paymentId, amount, notes = {}) {
   return rp('POST', `/payments/${encodeURIComponent(paymentId)}/refund`, { amount: paise(amount), speed: 'normal', notes });
 }
 
-module.exports = { razorpayConfigured, createOrder, signatureValid, confirmPayment, refund, paise };
+module.exports = { razorpayConfigured, createOrder, signatureValid, webhookSignatureValid, confirmPayment, refund, paise };

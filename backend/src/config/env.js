@@ -53,6 +53,8 @@ const env = {
   razorpay: {
     keyId: process.env.RAZORPAY_KEY_ID || '',
     keySecret: process.env.RAZORPAY_KEY_SECRET || '',
+    // Secret typed in Razorpay Dashboard → Webhooks. Without it the webhook endpoint answers 503.
+    webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET || '',
   },
   smtp: {
     host: process.env.SMTP_HOST || 'smtp.gmail.com',

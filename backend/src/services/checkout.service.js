@@ -8,6 +8,7 @@ const Booking = require('../models/Booking');
 const Seat = require('../models/Seat');
 const SeatHold = require('../models/SeatHold');
 const Payment = require('../models/Payment');
+const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { getSettingsDoc } = require('./settings.service');
 const { priceSchedule } = require('./pricing.service');
@@ -188,7 +189,10 @@ async function abandon(user, id) {
   return shapeCheckout(await Checkout.findById(c._id).lean());
 }
 
-/** Turns a paid checkout into a confirmed Booking (same _id) inside one transaction. */
+/**
+ * Turns a paid checkout into a confirmed Booking (same _id) inside one transaction.
+ * Returns 'created' when this call made the booking, 'existing' when another call (app or webhook) already did.
+ */
 async function confirm(c, paymentId, method, user) {
   const { schedule, route, bus, operator, departureAt } = await loadTrip(c.schedule, c.travelDate).catch(async () => {
     // Trip details may have changed (e.g. bus switched off) but the money is taken: book it on the stored schedule.
@@ -225,9 +229,9 @@ async function confirm(c, paymentId, method, user) {
           booking: c._id, kind: 'payment', amount: c.fare.total, method: payMethod, reference: paymentId, createdBy: user._id,
         }], { session });
       });
-      return true;
+      return 'created';
     } catch (e) {
-      if (e.message === 'ALREADY') return Boolean(await Booking.exists({ _id: c._id }));
+      if (e.message === 'ALREADY') return (await Booking.exists({ _id: c._id })) ? 'existing' : false;
       if (e.code === 11000 && /bookingNo|pnr/.test(e.message) && attempt < 2) continue;
       if (e.code === 11000) {
         // Seats were taken by someone else after this checkout expired: money must go back.
@@ -255,13 +259,65 @@ async function verifyPayment(user, id, body) {
     throw ApiError.badRequest('Payment verification failed. If money was deducted, it will be refunded automatically.');
   }
   const paid = await payments.confirmPayment(body.razorpay_payment_id, { orderId: c.razorpay.orderId, amount: c.fare.total });
-  await confirm(c, paid.id, paid.method, user);
+  const result = await confirm(c, paid.id, paid.method, user);
+  if (result !== 'created') return { booking: await customerBooking(user, c._id), alreadyConfirmed: true };
+  return { booking: await afterConfirmed(user, c), alreadyConfirmed: false };
+}
+
+/** A new booking was just made: admin + customer notifications, coupon limit check, ticket email. Runs once per booking. */
+async function afterConfirmed(user, c) {
   const booking = await customerBooking(user, c._id);
   await bookingAlerts.created(booking, null);
   await customerAlerts.confirmed({ ...booking, user: user._id });
   if (c.fare?.coupon) await couponLimitCheck(c.fare.coupon).catch(() => {});
   sendTicketEmail(booking).catch((e) => console.error('[ticket-email]', e.message));
-  return { booking, alreadyConfirmed: false };
+  return booking;
+}
+
+/**
+ * Razorpay webhook (signature already checked by the controller).
+ * payment.captured / order.paid: confirms the booking even when the app closed before calling verify-payment.
+ * refund.failed: tells the admins to retry the refund.
+ * Throws only for temporary failures (5xx), so Razorpay retries; everything else is answered and logged.
+ */
+async function handleWebhook(event) {
+  const type = event?.event;
+  if (type === 'payment.captured' || type === 'order.paid') {
+    const p = event.payload?.payment?.entity;
+    if (!p?.id || !p.order_id) return { result: 'ignored', reason: 'no payment in event' };
+    const c = await Checkout.findOne({ 'razorpay.orderId': p.order_id });
+    if (!c) return { result: 'ignored', reason: 'unknown order' };
+    if (c.status === 'paid' || c.status === 'refund_due') return { result: 'existing' };
+    const user = (await User.findById(c.user)) || { _id: c.user };
+    try {
+      // Read the payment back from Razorpay (never trust the event body for money) and capture it if needed.
+      const paid = await payments.confirmPayment(p.id, { orderId: c.razorpay.orderId, amount: c.fare.total });
+      const result = await confirm(c, paid.id, paid.method, user);
+      if (result === 'created') await afterConfirmed(user, c);
+      return { result: result || 'failed' };
+    } catch (e) {
+      if (!e.statusCode || e.statusCode >= 500) throw e;
+      if (e.statusCode !== 409) {
+        // e.g. amount mismatch: money is with Razorpay but no booking was made. A person must look at it.
+        await alert({
+          type: 'system', title: 'Payment received but booking not confirmed',
+          message: `Razorpay payment ${p.id} for checkout ${c._id} (${c.contact.name}, ${c.travelDate}) could not be confirmed: ${e.message} Check it in Razorpay and refund if needed.`,
+          link: '/admin/bookings/refunds',
+        });
+      }
+      return { result: e.statusCode === 409 ? 'refund_due' : 'rejected' };
+    }
+  }
+  if (type === 'refund.failed') {
+    const r = event.payload?.refund?.entity || {};
+    await alert({
+      type: 'system', title: 'Razorpay refund failed',
+      message: `Refund ${r.id || ''} of ₹${(r.amount || 0) / 100} for payment ${r.payment_id || ''}${r.notes?.booking ? ` (booking ${r.notes.booking})` : ''} failed. Retry it from the Razorpay dashboard.`,
+      link: '/admin/bookings/refunds',
+    });
+    return { result: 'alerted' };
+  }
+  return { result: 'ignored', reason: 'event not used' };
 }
 
 /* ------------------------------ Ticket ------------------------------ */
@@ -335,4 +391,4 @@ async function sendTicketEmail(b) {
   });
 }
 
-module.exports = { quote, createCheckout, getCheckout, abandon, verifyPayment, expireStale, customerBooking, qrData, PAY_MINUTES };
+module.exports = { quote, createCheckout, getCheckout, abandon, verifyPayment, handleWebhook, expireStale, customerBooking, qrData, PAY_MINUTES };

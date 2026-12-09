@@ -4,6 +4,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 const env = require('./config/env');
 const routes = require('./routes');
+const webhooks = require('./controllers/webhook.controller');
 const { globalLimiter } = require('./middlewares/rateLimit.middleware');
 const { notFound, errorHandler } = require('./middlewares/error.middleware');
 
@@ -29,6 +30,8 @@ app.use(
   })
 );
 app.get('/', (req, res) => res.json({ success: true, message: 'LazyBus API is running' }));
+// Razorpay webhook: needs the raw body to check its signature, so it is mounted before express.json.
+app.post('/api/payments/razorpay/webhook', express.raw({ type: '*/*', limit: '100kb' }), webhooks.razorpay);
 // Legal pages can be long; only that one admin route accepts a bigger body.
 app.use('/api/admin/content/pages', express.json({ limit: '200kb' }));
 app.use(express.json({ limit: '20kb' }));

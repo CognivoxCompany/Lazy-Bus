@@ -8,6 +8,7 @@
 process.env.NODE_ENV = process.env.NODE_ENV === 'production' ? 'production' : 'development';
 process.env.RAZORPAY_KEY_ID = 'rzp_test_e2e';
 process.env.RAZORPAY_KEY_SECRET = 'e2e_secret_not_real';
+process.env.RAZORPAY_WEBHOOK_SECRET = 'e2e_webhook_secret_not_real';
 
 const crypto = require('crypto');
 const mongoose = require('mongoose');
@@ -252,6 +253,64 @@ async function main() {
     expect((await Checkout.findById(c._id).lean()).status === 'refund_due', 'refund_due');
     expect(await Notification.exists({ title: /Refund needed/, message: new RegExp(payId) }), 'admin alert');
     return 'refund flagged';
+  });
+
+  const hook = async (event, signature) => {
+    const raw = JSON.stringify(event);
+    const sig = signature || crypto.createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET).update(raw).digest('hex');
+    const res = await fetch(`${BASE}/payments/razorpay/webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Razorpay-Signature': sig }, body: raw });
+    return { status: res.status, body: await res.json().catch(() => null) };
+  };
+  const captureEvent = (orderId, paymentId) => ({ event: 'payment.captured', payload: { payment: { entity: { id: paymentId, order_id: orderId, status: 'captured' } } } });
+
+  await test('Webhook: bad signature refused, unknown order ignored', async () => {
+    expectStatus(await hook(captureEvent('order_X', 'pay_X'), 'b'.repeat(64)), 400);
+    const r = await hook(captureEvent(`order_NONE${RUN}`, `pay_NONE${RUN}`));
+    expectStatus(r, 200);
+    expect(r.body.data.result === 'ignored', 'ignored');
+    return '400 / ignored';
+  });
+
+  await test('Webhook confirms a paid checkout the app never verified; app verify after it is a no-op', async () => {
+    expectStatus(await hold(B, ['8']), 200);
+    const r = await call('POST', '/customer/checkouts', { token: B.token, body: body(['8']) });
+    const c = r.body.data.checkout; const p = r.body.data.payment;
+    const payId = `pay_HOOK${RUN}`;
+    captured.set(payId, { orderId: p.orderId, amountPaise: p.amount, method: 'upi' });
+    const w = await hook(captureEvent(p.orderId, payId));
+    expectStatus(w, 200);
+    expect(w.body.data.result === 'created', `result ${w.body.data.result}`);
+    const db = await Booking.findById(c._id).lean();
+    expect(db && db.status === 'confirmed' && db.paymentStatus === 'paid', 'booking confirmed');
+    const notes = await Notification.countDocuments({ booking: c._id });
+    const v = await call('POST', `/customer/checkouts/${c._id}/verify-payment`, { token: B.token, body: { razorpay_order_id: p.orderId, razorpay_payment_id: payId, razorpay_signature: sign(p.orderId, payId) } });
+    expectStatus(v, 200);
+    expect(v.body.data.alreadyConfirmed === true, 'app sees already confirmed');
+    const again = await hook({ ...captureEvent(p.orderId, payId), event: 'order.paid' });
+    expect(again.body.data.result === 'existing', 'repeat event');
+    expect((await Payment.countDocuments({ booking: c._id })) === 1, 'one ledger row');
+    expect((await Notification.countDocuments({ booking: c._id })) === notes, 'no duplicate notifications');
+    return `${db.bookingNo}, ${notes} notifications once`;
+  });
+
+  await test('Webhook: amount mismatch makes no booking and alerts admins', async () => {
+    expectStatus(await hold(B, ['10']), 200);
+    const r = await call('POST', '/customer/checkouts', { token: B.token, body: body(['10']) });
+    const c = r.body.data.checkout; const p = r.body.data.payment;
+    const payId = `pay_LOW${RUN}`;
+    captured.set(payId, { orderId: p.orderId, amountPaise: p.amount - 500, method: 'upi' });
+    const w = await hook(captureEvent(p.orderId, payId));
+    expectStatus(w, 200);
+    expect(w.body.data.result === 'rejected' && !(await Booking.exists({ _id: c._id })), 'no booking');
+    expect(await Notification.exists({ title: /not confirmed/, message: new RegExp(payId) }), 'admin alert');
+    return 'rejected + alert';
+  });
+
+  await test('Webhook: refund.failed alerts admins', async () => {
+    const w = await hook({ event: 'refund.failed', payload: { refund: { entity: { id: `rfnd_${RUN}`, payment_id: 'pay_R1', amount: 45000, notes: { booking: 'LBTEST' } } } } });
+    expectStatus(w, 200);
+    expect(await Notification.exists({ title: 'Razorpay refund failed', message: new RegExp(RUN) }), 'alert');
+    return '₹450 alert';
   });
 
   await test('Maintenance mode blocks new checkouts', async () => {
