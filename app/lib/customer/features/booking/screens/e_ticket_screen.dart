@@ -49,7 +49,7 @@ class ETicketScreen extends StatelessWidget {
             Expanded(
               flex: 2,
               child: GradientButton(
-                label: context.l10n.goToMyBookings,
+                label: context.l10n.navMyBookings,
                 trailingIcon: Icons.arrow_forward,
                 height: 48,
                 fontSize: 13.5,

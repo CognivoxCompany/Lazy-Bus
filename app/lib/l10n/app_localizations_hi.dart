@@ -2374,4 +2374,8 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get themeSaveFailed =>
       'थीम इस फ़ोन पर बदल गई, लेकिन आपके अकाउंट में सेव नहीं हो सकी।';
+
+  @override
+  String get errTryLater =>
+      'कुछ गड़बड़ हो गई। थोड़ी देर बाद फिर से कोशिश करें।';
 }

@@ -269,10 +269,7 @@ class TimeRow extends StatelessWidget {
               children: [
                 Text(
                   duration,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textGrey,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -554,7 +551,12 @@ class InfoItem extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: const TextStyle(fontSize: 12.5)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5),
+              ),
               Text(
                 value,
                 maxLines: 1,
@@ -568,10 +570,7 @@ class InfoItem extends StatelessWidget {
               if (extra != null)
                 Text(
                   extra!,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.textGrey,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
             ],
           ),
@@ -719,8 +718,7 @@ class BottomPriceBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (labelOnTop)
-                Text(label, style: const TextStyle(fontSize: 13)),
+              if (labelOnTop) Text(label, style: const TextStyle(fontSize: 13)),
               Text(
                 amount,
                 style: const TextStyle(
@@ -731,10 +729,7 @@ class BottomPriceBar extends StatelessWidget {
               if (!labelOnTop)
                 Text(
                   label,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textGrey,
-                  ),
+                  style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                 ),
             ],
           ),

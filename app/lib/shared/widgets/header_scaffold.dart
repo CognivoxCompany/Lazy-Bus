@@ -153,20 +153,28 @@ class AppHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
+                Padding(
+                  padding: const EdgeInsets.only(right: 56),
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
+                    ),
                   ),
                 ),
                 if (subtitle != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 2, right: 110),
+                    padding: const EdgeInsets.only(top: 4, right: 72),
                     child: Text(
                       subtitle!,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 13,
+                        height: 1.35,
+                      ),
                     ),
                   ),
                 ?subtitleWidget,
@@ -242,26 +250,17 @@ class HeaderArt extends StatelessWidget {
             ),
           ),
         ),
+        // A large, faint bus as a watermark: brand feel without crowding the title.
         if (showBus)
           Positioned(
-            right: 14,
-            bottom: 30,
-            child: Icon(
-              Icons.directions_bus_filled_rounded,
-              size: 92,
-              color: Colors.white.withValues(alpha: 0.9),
-            ),
-          ),
-        if (showBus)
-          Positioned(
-            right: 10,
-            bottom: 34,
-            child: Container(
-              width: 100,
-              height: 3,
-              decoration: BoxDecoration(
-                color: AppColors.orange,
-                borderRadius: BorderRadius.circular(3),
+            right: -22,
+            bottom: 18,
+            child: Transform.rotate(
+              angle: -0.12,
+              child: Icon(
+                Icons.directions_bus_filled_rounded,
+                size: 132,
+                color: Colors.white.withValues(alpha: 0.10),
               ),
             ),
           ),

@@ -4302,6 +4302,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Theme changed on this phone, but it could not be saved to your account.'**
   String get themeSaveFailed;
+
+  /// No description provided for @errTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again in a moment.'**
+  String get errTryLater;
 }
 
 class _AppLocalizationsDelegate

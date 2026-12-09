@@ -2378,4 +2378,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get themeSaveFailed =>
       'Theme changed on this phone, but it could not be saved to your account.';
+
+  @override
+  String get errTryLater =>
+      'Something went wrong. Please try again in a moment.';
 }

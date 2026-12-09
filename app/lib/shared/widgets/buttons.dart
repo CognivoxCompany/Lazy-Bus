@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class GradientButton extends StatelessWidget {
@@ -45,36 +46,47 @@ class GradientButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(height / 2),
             boxShadow: [
               BoxShadow(
-                color: gradient.colors.last.withValues(alpha: 0.35),
-                blurRadius: 12,
-                offset: const Offset(0, 5),
+                color: gradient.colors.last.withValues(alpha: 0.22),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) ...[
-                Icon(icon, color: Colors.white, size: fontSize + 5),
-                const SizedBox(width: 8),
-              ],
-              Flexible(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: fontSize,
-                    fontWeight: FontWeight.w700,
-                  ),
+          // Shrinks a long label (e.g. Hindi) to fit instead of cutting it off.
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(icon, color: Colors.white, size: fontSize + 4),
+                      const SizedBox(width: 8),
+                    ],
+                    Text(
+                      label,
+                      maxLines: 1,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: fontSize,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.1,
+                      ),
+                    ),
+                    if (trailingIcon != null) ...[
+                      const SizedBox(width: 8),
+                      Icon(
+                        trailingIcon,
+                        color: Colors.white,
+                        size: fontSize + 3,
+                      ),
+                    ],
+                  ],
                 ),
               ),
-              if (trailingIcon != null) ...[
-                const SizedBox(width: 8),
-                Icon(trailingIcon, color: Colors.white, size: fontSize + 4),
-              ],
-            ],
+            ),
           ),
         ),
       ),
@@ -111,7 +123,8 @@ class OutlineBtn extends StatelessWidget {
           side: BorderSide(color: color, width: 1.3),
           padding: const EdgeInsets.symmetric(horizontal: 8),
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(height / 2)),
+            borderRadius: BorderRadius.circular(height / 2),
+          ),
         ),
         child: FittedBox(
           fit: BoxFit.scaleDown,
@@ -122,9 +135,13 @@ class OutlineBtn extends StatelessWidget {
                 Icon(icon, size: fontSize + 5),
                 const SizedBox(width: 6),
               ],
-              Text(label,
-                  style: TextStyle(
-                      fontSize: fontSize, fontWeight: FontWeight.w600)),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: fontSize,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),

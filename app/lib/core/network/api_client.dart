@@ -118,7 +118,7 @@ class ApiClient {
       final msg = details is Map && details.isNotEmpty
           ? details.values.join(' ')
           : (json['message'] as String?) ??
-                l10nNow.errSomethingWrongCode('${res.statusCode}');
+                l10nNow.errTryLater;
       throw ApiException(msg, status: res.statusCode, body: json);
     }
     final data = json['data'];
