@@ -32,6 +32,21 @@ class _LoginScreenState extends State<LoginScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  Future<void> _google() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final ok = await Session.instance.signInWithGoogle();
+      if (ok && mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+      }
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// Sends the email OTP and opens the OTP screen. `register` = Register tab fields.
   Future<bool> _sendEmailOtp(String email, {Map<String, String>? register}) async {
     if (!_emailRe.hasMatch(email)) {
@@ -251,8 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         iconColor: AppColors.red,
                         title: 'Continue with Google',
                         sub: 'Quick & Secure Login',
-                        onTap: () => _toast(
-                            'Google login is coming soon. Please use Email for now.'),
+                        onTap: _google,
                       ),
                     ] else ...[
                       const Text('Create Account',

@@ -1,4 +1,6 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../network/account_api.dart';
@@ -73,6 +75,49 @@ class Session extends ChangeNotifier {
     await _save(data);
   }
 
+  bool _googleReady = false;
+
+  /// Continue with Google: Google account → Firebase → `/auth/firebase`.
+  /// Returns false when the person closed the account picker.
+  Future<bool> signInWithGoogle() async {
+    try {
+      final google = GoogleSignIn.instance;
+      if (!_googleReady) {
+        await google
+            .initialize(); // web client id comes from google-services.json
+        _googleReady = true;
+      }
+      final account = await google.authenticate();
+      final googleIdToken = account.authentication.idToken;
+      if (googleIdToken == null) {
+        throw ApiException(
+          'Google did not return your account. Please try again.',
+        );
+      }
+      final cred = await FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: googleIdToken),
+      );
+      final idToken = await cred.user?.getIdToken();
+      if (idToken == null) {
+        throw ApiException('Google login failed. Please try again.');
+      }
+      final data = await _api.post('/auth/firebase', {
+        'idToken': idToken,
+      }, false);
+      await _save(data);
+      return true;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) return false;
+      debugPrint('[google] ${e.code}: ${e.description}');
+      throw ApiException(
+        'Google login is not available right now. Please use Email.',
+      );
+    } on FirebaseAuthException catch (e) {
+      debugPrint('[google] firebase ${e.code}: ${e.message}');
+      throw ApiException('Google login failed. Please try again or use Email.');
+    }
+  }
+
   Future<void> _save(Map<String, dynamic> data) async {
     final token = data['token'] as String?;
     if (token == null) throw ApiException('Login failed. Please try again.');
@@ -145,6 +190,11 @@ class Session extends ChangeNotifier {
 
   Future<void> _clear() async {
     _api.token = null;
+    // Google: show the account picker again next time.
+    try {
+      await FirebaseAuth.instance.signOut();
+      if (_googleReady) await GoogleSignIn.instance.signOut();
+    } catch (_) {}
     user = null;
     AccountApi.unread.value = 0;
     final prefs = await SharedPreferences.getInstance();
