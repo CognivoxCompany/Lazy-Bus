@@ -13,7 +13,8 @@ module.exports = {
   requestSchema: r.schema({
     category: r.oneOf('Category', Feedback.CATEGORIES),
     subject: r.text('Subject', 120, { min: 5 }),
-    message: r.text('Message', 2000, { min: 10 }),
+    // Live Chat in the app opens a request with the customer's first message, which can be short ("hi").
+    message: r.text('Message', 2000, { min: 2 }),
     bookingId: r.optional(r.objectId('Booking')),
   }),
   replySchema: r.schema({ message: r.text('Message', 2000, { min: 2 }) }),

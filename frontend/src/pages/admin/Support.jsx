@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { LifeBuoy, Search, Inbox, Clock, CheckCircle2, Archive, MessageSquare, Loader2, Send, Star } from 'lucide-react';
+import { LifeBuoy, Search, Inbox, Clock, CheckCircle2, Archive, MessageSquare, MessagesSquare, Loader2, Send, Star } from 'lucide-react';
 import { StatCard } from '../../components/admin/StatCard';
 import { Modal } from '../../components/common/Modal';
 import { Pager, ErrorBox, EmptyRow } from '../../components/admin/Pager';
@@ -41,9 +41,24 @@ function RequestModal({ id, onClose, onChanged }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
 
+  const busyRef = useRef('');
+  busyRef.current = busy;
+  const thread = useRef(null);
   useEffect(() => {
-    supportApi.get(id).then((r) => setItem(r.data.item)).catch((e) => setError(e.message));
+    let alive = true;
+    const load = (first) => supportApi.get(id)
+      .then((r) => { if (alive && (first || !busyRef.current)) setItem(r.data.item); })
+      .catch((e) => { if (alive && first) setError(e.message); });
+    load(true);
+    // New customer messages show up without reopening (Live Chat waits on this).
+    const t = setInterval(() => load(false), 5000);
+    return () => { alive = false; clearInterval(t); };
   }, [id]);
+
+  const msgCount = item ? item.replies.length : 0;
+  useEffect(() => {
+    if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
+  }, [msgCount]);
 
   const act = async (key, fn, msg) => {
     setBusy(key);
@@ -70,7 +85,7 @@ function RequestModal({ id, onClose, onChanged }) {
   const closed = item?.status === 'closed';
   return (
     <Modal open onClose={() => !busy && onClose()} maxWidth={720}
-      title={item ? `${item.ticketNo} · ${item.subject}` : 'Support request'}
+      title={item ? `${item.liveChat ? '💬 ' : ''}${item.ticketNo} · ${item.subject}` : 'Support request'}
       subtitle={item ? `${catLabel(item.category)} · raised ${fmtDateTime(item.createdAt)}` : ''}>
       <ErrorBox>{error}</ErrorBox>
       {!item ? (
@@ -84,7 +99,7 @@ function RequestModal({ id, onClose, onChanged }) {
             <div><div style={{ color: '#94a3b8', fontSize: 11.5 }}>Status</div><StatusPill status={item.status} /></div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 340, overflowY: 'auto', paddingRight: 4 }}>
+          <div ref={thread} style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 340, overflowY: 'auto', paddingRight: 4 }}>
             <Bubble mine={false} who={item.customer?.name || 'Customer'} at={item.createdAt} text={item.message} />
             {item.replies.map((r, i) => (
               <Bubble key={i} mine={r.fromSupport} who={r.fromSupport ? (r.by?.name || 'Support') : (item.customer?.name || 'Customer')} at={r.at} text={r.message} />
@@ -95,7 +110,9 @@ function RequestModal({ id, onClose, onChanged }) {
             <div style={{ fontSize: 12.8, color: '#64748b' }}>Ye request band hai. Customer ko nayi request raise karni hogi.</div>
           ) : (
             <form onSubmit={send} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <textarea className="form-control" rows={3} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Customer ko jawab likho…" />
+              <textarea className="form-control" rows={3} maxLength={2000} value={reply} onChange={(e) => setReply(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && item.liveChat) { e.preventDefault(); send(e); } }}
+                placeholder={item.liveChat ? 'Live chat: likho aur Enter dabao (nayi line: Shift+Enter)…' : 'Customer ko jawab likho…'} />
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                 <select className="form-control" style={{ width: 'auto' }} value={nextStatus} onChange={(e) => setNextStatus(e.target.value)}>
                   <option value="">Status: {item.status === 'open' ? 'In progress (auto)' : 'same rahe'}</option>
@@ -141,7 +158,15 @@ function Requests() {
   const [params, setParams] = useSearchParams();
   const [status, setStatus] = useState('');
   const [category, setCategory] = useState('');
-  const list = useServerList(supportApi.list, { filters: { kind: 'request', status, category } });
+  const [channel, setChannel] = useState('');
+  const list = useServerList(supportApi.list, { filters: { kind: 'request', status, category, channel } });
+  // Keep the inbox fresh so new live chats and customer replies show up.
+  const reloadRef = useRef(list.reload);
+  reloadRef.current = list.reload;
+  useEffect(() => {
+    const t = setInterval(() => reloadRef.current(), 15000);
+    return () => clearInterval(t);
+  }, []);
   const openId = params.get('id');
   const s = list.summary || {};
   const open = (id) => setParams((p) => { p.set('id', id); return p; });
@@ -154,12 +179,18 @@ function Requests() {
         <StatCard label="In Progress" value={s.in_progress ?? '—'} tone="blue" icon={Clock} />
         <StatCard label="Resolved" value={s.resolved ?? '—'} tone="green" icon={CheckCircle2} />
         <StatCard label="Closed" value={s.closed ?? '—'} tone="purple" icon={Archive} />
+        <StatCard label="Live Chats" value={s.liveChats ?? '—'} sub="chal rahi hain" tone="blue" icon={MessagesSquare} />
       </div>
       <div className="card">
         <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
           <div className="card-title">Support Requests</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <div className="filter-input-wrap" style={{ minWidth: 220 }}><Search size={15} color="#64748b" /><input placeholder="Ticket no, subject, message…" value={list.search} onChange={(e) => list.setSearch(e.target.value)} /></div>
+            <select className="form-control" style={{ width: 'auto' }} value={channel} onChange={(e) => setChannel(e.target.value)}>
+              <option value="">Chats + Requests</option>
+              <option value="chat">💬 Live chats{s.liveChats ? ` (${s.liveChats} chalu)` : ''}</option>
+              <option value="request">Requests only</option>
+            </select>
             <select className="form-control" style={{ width: 'auto' }} value={status} onChange={(e) => setStatus(e.target.value)}>
               <option value="">All status</option>{STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
@@ -173,10 +204,13 @@ function Requests() {
           <table className="admin-table">
             <thead><tr><th>Ticket</th><th>Customer</th><th>Category</th><th>Subject</th><th>Replies</th><th>Status</th><th>Raised</th></tr></thead>
             <tbody>
-              {!list.items.length && <EmptyRow colSpan={7} loading={list.loading}>Koi support request nahi. Customer app me "Raise Request" se yahan aayegi.</EmptyRow>}
+              {!list.items.length && <EmptyRow colSpan={7} loading={list.loading}>Koi support request nahi. Customer app me "Raise Request" ya "Live Chat" se yahan aayegi.</EmptyRow>}
               {list.items.map((f) => (
                 <tr key={f._id} onClick={() => open(f._id)} style={{ cursor: 'pointer' }}>
-                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{f.ticketNo}</td>
+                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
+                    {f.ticketNo}
+                    {f.liveChat && <div><span className="status-badge badge-info" style={{ marginTop: 4 }}>💬 Live chat</span></div>}
+                  </td>
                   <td style={{ fontSize: 12.8 }}><div style={{ fontWeight: 600 }}>{f.customer?.name || '—'}</div><div style={{ color: '#64748b' }}>{f.customer?.email || f.customer?.phone || ''}</div></td>
                   <td><span className="status-badge badge-info">{catLabel(f.category)}</span></td>
                   <td style={{ maxWidth: 300 }}><div style={{ fontWeight: 600 }}>{f.subject}</div><div style={{ fontSize: 12, color: '#64748b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.message}</div></td>
@@ -235,7 +269,7 @@ export default function SupportPage() {
           <div className="page-title-icon"><LifeBuoy size={22} /></div>
           <div>
             <h1 className="page-title">Customer Support</h1>
-            <p className="page-subtitle">App se aayi support requests ka jawab do aur status badlo. Har reply par customer ko notification jaata hai.</p>
+            <p className="page-subtitle">App se aayi support requests aur live chats ka jawab do aur status badlo. Har reply par customer ko notification jaata hai; chat khuli ho to customer ko turant dikhta hai.</p>
           </div>
         </div>
       </div>

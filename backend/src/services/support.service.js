@@ -114,29 +114,40 @@ const adminPopulate = [
   { path: 'replies.by', select: 'firstName lastName' },
 ];
 
-/** GET /admin/support?kind=request|feedback&status=&category=&search= */
+// The customer app's Live Chat is a request with this subject (app: LiveChatScreen.subject).
+const LIVE_CHAT = 'Live chat';
+
+/** GET /admin/support?kind=request|feedback&channel=chat|request&status=&category=&search= */
 async function adminList(q) {
   const page = pagination(q);
   const kind = enumFilter(q.kind, ['request', 'feedback'], 'kind') || 'request';
   const status = enumFilter(q.status, Feedback.STATUSES, 'status');
   const category = enumFilter(q.category, Feedback.CATEGORIES, 'category');
-  const filter = { kind, ...(status && { status }), ...(category && { category }), ...searchFilter(q.search, ['ticketNo', 'subject', 'message']) };
-  const [items, total, counts] = await Promise.all([
-    Feedback.find(filter).sort({ createdAt: -1 }).skip(page.skip).limit(page.limit).populate(adminPopulate).lean(),
+  const channel = enumFilter(q.channel, ['chat', 'request'], 'channel');
+  const filter = {
+    kind, ...(status && { status }), ...(category && { category }),
+    ...(channel && { subject: channel === 'chat' ? LIVE_CHAT : { $ne: LIVE_CHAT } }),
+    ...searchFilter(q.search, ['ticketNo', 'subject', 'message']),
+  };
+  // Live chats waiting on the team come first, newest message on top.
+  const sort = channel === 'chat' ? { lastReplyAt: -1, createdAt: -1 } : { createdAt: -1 };
+  const [items, total, counts, liveChats] = await Promise.all([
+    Feedback.find(filter).sort(sort).skip(page.skip).limit(page.limit).populate(adminPopulate).lean(),
     Feedback.countDocuments(filter),
     Feedback.aggregate([{ $match: { kind: 'request' } }, { $group: { _id: '$status', n: { $sum: 1 } } }]),
+    Feedback.countDocuments({ kind: 'request', subject: LIVE_CHAT, status: { $in: ['open', 'in_progress'] } }),
   ]);
   const by = Object.fromEntries(counts.map((c) => [c._id, c.n]));
   return {
-    ...pageResult(items.map((f) => shape(f, { forAdmin: true })), total, page),
-    summary: { open: by.open || 0, in_progress: by.in_progress || 0, resolved: by.resolved || 0, closed: by.closed || 0 },
+    ...pageResult(items.map((f) => ({ ...shape(f, { forAdmin: true }), liveChat: f.subject === LIVE_CHAT })), total, page),
+    summary: { open: by.open || 0, in_progress: by.in_progress || 0, resolved: by.resolved || 0, closed: by.closed || 0, liveChats },
   };
 }
 
 async function adminGet(id) {
   const f = mongoose.isValidObjectId(id) ? await Feedback.findById(id).populate(adminPopulate).lean() : null;
   if (!f) throw ApiError.notFound('Support request not found.');
-  return shape(f, { forAdmin: true });
+  return { ...shape(f, { forAdmin: true }), liveChat: f.subject === LIVE_CHAT };
 }
 
 /** POST /admin/support/:id/reply { message, status? } — the customer gets a notification. */
