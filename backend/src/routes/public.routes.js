@@ -26,7 +26,11 @@ router.get('/popular-routes', asyncHandler(async (req, res) => {
 // "Recommended for you": routes near the customer's saved address (?places=city,area,landmark,state).
 router.get('/recommended-routes', asyncHandler(async (req, res) => {
   cache(res);
-  const places = String(req.query.places || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 8).map((s) => s.slice(0, 80));
+  // Skip numbers, PIN codes and "India"; keep up to 12 places.
+  const places = String(req.query.places || '').split(',')
+    .map((s) => s.replace(/\b\d{6}\b/g, '').trim().slice(0, 80))
+    .filter((s) => /[a-z]{3}/i.test(s) && s.toLowerCase() !== 'india')
+    .slice(0, 12);
   sendSuccess(res, { message: 'Recommended routes fetched', data: { items: await pub.recommendedRoutes(places) } });
 }));
 

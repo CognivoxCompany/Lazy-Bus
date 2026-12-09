@@ -84,8 +84,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final routes = await CatalogApi.instance.recommended([
         a.city,
         a.landmark,
-        ...a.line1.split(','),
         a.state,
+        ...a.line1.split(','),
       ]);
       if (!mounted) return;
       setState(() {

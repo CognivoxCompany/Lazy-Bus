@@ -126,14 +126,20 @@ class CatalogApi {
 
   /// Routes near the customer's address (city, area, landmark, state).
   Future<List<PopularRouteInfo>> recommended(List<String> places) async {
-    final q = Uri(
-      queryParameters: {
-        'places': places
-            .where((p) => p.trim().isNotEmpty)
-            .map((p) => p.replaceAll(',', ' ').trim())
-            .join(','),
-      },
-    ).query;
+    // Most useful first (city, landmark, state), then the rest; drop repeats,
+    // numbers, PIN codes and "India". The server reads only the first few.
+    final seen = <String>{};
+    final clean = <String>[];
+    for (final raw in places) {
+      final p = raw
+          .replaceAll(',', ' ')
+          .replaceAll(RegExp(r'\b\d{6}\b'), '')
+          .trim();
+      final k = p.toLowerCase();
+      if (k == 'india' || !RegExp(r'[a-zA-Z]{3}').hasMatch(p)) continue;
+      if (seen.add(k)) clean.add(p);
+    }
+    final q = Uri(queryParameters: {'places': clean.take(10).join(',')}).query;
     final data = await _api.get('/public/recommended-routes?$q', auth: false);
     return ((data['items'] as List?) ?? const [])
         .map(
