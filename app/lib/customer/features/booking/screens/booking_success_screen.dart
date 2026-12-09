@@ -6,6 +6,7 @@ import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
+import '../../bookings/widgets/ticket_tools.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
@@ -195,8 +196,7 @@ class BookingSuccessScreen extends StatelessWidget {
                         child: OutlineBtn(
                           label: 'Download Ticket (PDF)',
                           icon: Icons.download_rounded,
-                          onTap: () => Navigator.pushNamed(context, '/ticket',
-                              arguments: booking),
+                          onTap: () => downloadTicketPdf(context, booking),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -205,7 +205,7 @@ class BookingSuccessScreen extends StatelessWidget {
                           label: 'Share on WhatsApp',
                           icon: Icons.chat_outlined,
                           color: AppColors.green,
-                          onTap: () => showComingSoon(context, 'WhatsApp share'),
+                          onTap: () => shareOnWhatsApp(context, booking),
                         ),
                       ),
                     ],

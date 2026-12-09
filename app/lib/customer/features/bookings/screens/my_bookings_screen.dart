@@ -8,6 +8,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/booking_actions.dart';
+import '../widgets/ticket_tools.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   final bool inShell;
@@ -321,7 +322,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       icon: Icons.download_rounded,
                       height: 38,
                       fontSize: 13,
-                      onTap: () => showComingSoon(context, 'PDF download'),
+                      onTap: () async {
+                        final full = await fullBooking(context, b);
+                        if (full != null && context.mounted) {
+                          await downloadTicketPdf(context, full);
+                        }
+                      },
                     ),
                   ),
                 ],

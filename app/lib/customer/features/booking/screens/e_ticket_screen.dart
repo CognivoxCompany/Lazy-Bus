@@ -7,6 +7,7 @@ import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../bookings/widgets/ticket_tools.dart';
 
 class ETicketScreen extends StatelessWidget {
   final Booking? booking;
@@ -36,13 +37,13 @@ class ETicketScreen extends StatelessWidget {
         child: Row(
           children: [
             _miniAction(Icons.share_outlined, 'Share',
-                () => showComingSoon(context, 'Ticket share')),
+                () => shareTicket(context, b)),
             const SizedBox(width: 6),
             _miniAction(Icons.download_outlined, 'Download\nPDF',
-                () => showComingSoon(context, 'PDF download')),
+                () => downloadTicketPdf(context, b)),
             const SizedBox(width: 6),
             _miniAction(Icons.calendar_today_outlined, 'Add to\nCalendar',
-                () => showComingSoon(context, 'Calendar')),
+                () => addTripToCalendar(context, b)),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,

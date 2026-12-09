@@ -28,6 +28,13 @@ Future<T?> _withSpinner<T>(BuildContext context, Future<T> task) async {
   }
 }
 
+/// The booking with passengers, stops and QR. A list card has none of
+/// these, so it is loaded (with a spinner); null on error.
+Future<Booking?> fullBooking(BuildContext context, Booking b) async {
+  if (b.id.isEmpty || b.passengerList.isNotEmpty) return b;
+  return _withSpinner(context, BookingApi.instance.booking(b.id));
+}
+
 /// Opens the E-Ticket. A list card has no passengers or QR, so the full
 /// booking is loaded first.
 Future<void> openTicket(BuildContext context, Booking b) async {

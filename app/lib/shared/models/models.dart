@@ -246,6 +246,9 @@ class Booking {
   final double total;
   final bool canCancel;
   final double refundAmount; // refunded (cancelled) or refund if cancelled now
+  final DateTime? departureAt; // for Add to Calendar
+  final int durationMinutes;
+  final String bookingNo;
 
   const Booking({
     required this.pnr,
@@ -272,6 +275,9 @@ class Booking {
     this.total = 0,
     this.canCancel = false,
     this.refundAmount = 0,
+    this.departureAt,
+    this.durationMinutes = 0,
+    this.bookingNo = '',
   });
 
   /// One card from `GET /customer/bookings` (no passenger list or QR).
@@ -364,6 +370,9 @@ class Booking {
       boarding: stop('boarding'),
       dropping: stop('dropping'),
       qrData: (ticket['qrData'] ?? '') as String,
+      departureAt: DateTime.tryParse('${j['departureAt'] ?? ''}')?.toLocal(),
+      durationMinutes: ((trip['durationMinutes'] ?? 0) as num).toInt(),
+      bookingNo: (j['bookingNo'] ?? '') as String,
       canCancel: actions['canCancel'] == true &&
           (DateTime.tryParse('${actions['cancelCutoffAt'] ?? ''}')
                   ?.isAfter(DateTime.now()) ??
