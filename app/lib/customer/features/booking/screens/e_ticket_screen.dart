@@ -222,6 +222,36 @@ class ETicketScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (b.cancelRequest?.pending == true) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.orangeLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.hourglass_top_rounded,
+                          color: AppColors.orange, size: 22),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(context.l10n.cancelPending,
+                                style: const TextStyle(
+                                    color: AppColors.orange,
+                                    fontWeight: FontWeight.w800)),
+                            Text(context.l10n.cancelPendingSub,
+                                style: const TextStyle(fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 14),
               Row(
                 children: [

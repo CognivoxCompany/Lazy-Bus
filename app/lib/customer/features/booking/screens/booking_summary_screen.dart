@@ -206,8 +206,8 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final bStop = _draft.boardingPoint ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
-    final dStop = _draft.droppingPoint ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
+    final bStop = _draft.boardingStop ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
+    final dStop = _draft.droppingStop ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
     final q = _draft.quote;
     final seatPrice = q?.seatFare ?? bus.price;
     final seatFare = q?.seatTotal ?? seatPrice * _draft.seats.length;
@@ -330,7 +330,6 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
               Row(
                 children: [
                   Expanded(
-                    flex: 5,
                     child: TextField(
                       controller: _couponCtrl,
                       textCapitalization: TextCapitalization.characters,
@@ -361,33 +360,38 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                         _draft.couponCode.isNotEmpty ? context.l10n.remove : context.l10n.apply,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 3,
-                    child: InkWell(
-                      onTap: _showOffersSheet,
-                      borderRadius: BorderRadius.circular(10),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.orangeLight,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(context.l10n.availableOffers,
-                                style: TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.w800)),
-                            Text(context.l10n.viewAllOffers,
-                                style: TextStyle(
-                                    fontSize: 10.5, color: AppColors.primary)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
                 ],
+              ),
+              // Offers link on its own line so the code box has room.
+              const SizedBox(height: 10),
+              InkWell(
+                onTap: _showOffersSheet,
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.orangeLight,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.local_offer_rounded,
+                          size: 18, color: AppColors.orange),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(context.l10n.availableOffers,
+                            style: const TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w800)),
+                      ),
+                      Text(context.l10n.viewAllOffers,
+                          style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.primary)),
+                    ],
+                  ),
+                ),
               ),
               if (_couponMsg != null)
                 Padding(

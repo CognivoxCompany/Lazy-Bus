@@ -143,6 +143,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return (Icons.cancel_outlined, AppColors.red);
       case 'booking_rescheduled':
         return (Icons.event_repeat_outlined, AppColors.primary);
+      case 'cancel_requested':
+        return (Icons.hourglass_top_rounded, AppColors.orange);
+      case 'cancel_rejected':
+        return (Icons.info_outline_rounded, AppColors.red);
       case 'referral_reward':
         return (Icons.card_giftcard_outlined, AppColors.purple);
       case 'offer':

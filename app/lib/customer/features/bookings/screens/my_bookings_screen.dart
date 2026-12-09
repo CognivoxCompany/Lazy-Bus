@@ -22,11 +22,11 @@ class MyBookingsScreen extends StatefulWidget {
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   static const _views = ['all', 'upcoming', 'completed', 'cancelled'];
   List<String> get _labels => [
-        context.l10n.all,
-        context.l10n.statusUpcoming,
-        context.l10n.statusCompleted,
-        context.l10n.statusCancelled,
-      ];
+    context.l10n.all,
+    context.l10n.statusUpcoming,
+    context.l10n.statusCompleted,
+    context.l10n.statusCancelled,
+  ];
 
   int _tab = 0;
   final List<Booking> _items = [];
@@ -169,6 +169,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             _tab == 0
                 ? context.l10n.noBookingsYetLong
                 : context.l10n.noBookingsInTab(_labels[_tab].toLowerCase()),
+            book: true,
           )
         else ...[
           ..._items.map((b) => _bookingCard(context, b)),
@@ -191,6 +192,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
   Widget _bookingCard(BuildContext context, Booking b) {
     return AppCard(
+      onTap: () => openTicket(context, b),
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
@@ -198,18 +200,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             operator: b.operator,
             type: b.type,
             color: b.color,
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                StatusChip(b.status),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.more_vert,
-                  size: 20,
-                  color: AppColors.textGrey,
-                ),
-              ],
-            ),
+            trailing: StatusChip(b.status),
           ),
           const SizedBox(height: 12),
           JourneyRow(b),
@@ -264,6 +255,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     ),
                   ),
           ]),
+          if (b.status == BookingStatus.upcoming &&
+              b.cancelRequest != null &&
+              (b.cancelRequest!.pending || b.cancelRequest!.rejected)) ...[
+            const SizedBox(height: 12),
+            _requestBanner(b),
+          ],
           if (b.status != BookingStatus.cancelled) ...[
             const SizedBox(height: 12),
             if (b.status == BookingStatus.upcoming)
@@ -280,22 +277,37 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   ),
                   const SizedBox(width: 6),
                   Expanded(
-                    child: OutlineBtn(
-                      label: context.l10n.cancel,
-                      icon: Icons.cancel_outlined,
-                      color: AppColors.red,
-                      height: 36,
-                      fontSize: 11.5,
-                      onTap: b.canCancel
-                          ? () => _cancel(b)
-                          : () => ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  context.l10n.cancellationWindowClosed,
-                                ),
-                              ),
-                            ),
-                    ),
+                    child: b.cancelRequest?.pending == true
+                        ? OutlineBtn(
+                            label: context.l10n.withdrawRequest,
+                            icon: Icons.undo_rounded,
+                            height: 36,
+                            fontSize: 11.5,
+                            onTap: () async {
+                              if (await withdrawCancelFlow(context, b)) {
+                                _load();
+                              }
+                            },
+                          )
+                        : OutlineBtn(
+                            label: context.l10n.cancel,
+                            icon: Icons.cancel_outlined,
+                            color: AppColors.red,
+                            height: 36,
+                            fontSize: 11.5,
+                            onTap: b.canCancel
+                                ? () => _cancel(b)
+                                : () => ScaffoldMessenger.of(context)
+                                      .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            context
+                                                .l10n
+                                                .cancellationWindowClosed,
+                                          ),
+                                        ),
+                                      ),
+                          ),
                   ),
                 ],
               )
@@ -334,13 +346,105 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     );
   }
 
-  Widget _message(IconData icon, String text, {bool retry = false}) {
+  /// Shown on an upcoming ticket with a cancel request: waiting, or not approved.
+  Widget _requestBanner(Booking b) {
+    final r = b.cancelRequest!;
+    final waiting = r.pending;
+    final color = waiting ? AppColors.orange : AppColors.red;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: waiting ? AppColors.orangeLight : AppColors.redLight,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            waiting ? Icons.hourglass_top_rounded : Icons.info_outline_rounded,
+            color: color,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  waiting
+                      ? context.l10n.cancelPending
+                      : context.l10n.cancelRejectedTitle,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  waiting
+                      ? context.l10n.cancelPendingSub
+                      : (r.note.isEmpty
+                            ? context.l10n.cancelRejectedSub
+                            : '${r.note} • ${context.l10n.cancelRejectedSub}'),
+                  style: TextStyle(fontSize: 12, color: AppColors.textDark),
+                ),
+                if (waiting && r.refundEstimate > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      '${context.l10n.refundIfApproved}: ${money(r.refundEstimate)}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.green,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _message(
+    IconData icon,
+    String text, {
+    bool retry = false,
+    bool book = false,
+  }) {
     return AppCard(
+      padding: const EdgeInsets.fromLTRB(18, 24, 18, 18),
       child: Column(
         children: [
-          Icon(icon, size: 40, color: AppColors.textGrey),
-          const SizedBox(height: 8),
-          Text(text, textAlign: TextAlign.center),
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: AppColors.tint,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 34, color: AppColors.primaryDark),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: AppColors.textGrey),
+          ),
+          if (book) ...[
+            const SizedBox(height: 16),
+            GradientButton(
+              label: context.l10n.searchBuses,
+              icon: Icons.search_rounded,
+              height: 44,
+              onTap: () => Navigator.pushNamed(context, '/search'),
+            ),
+          ],
           if (retry)
             TextButton.icon(
               onPressed: _load,

@@ -2503,4 +2503,51 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get yesLogout => 'हाँ, लॉग आउट';
+
+  @override
+  String get moreSection => 'और';
+
+  @override
+  String get requestCancelQ => 'कैंसिल करने का अनुरोध भेजें?';
+
+  @override
+  String get cancelRequestNote =>
+      'हमारी टीम आपका अनुरोध देखेगी। मंज़ूर होते ही टिकट कैंसिल होगा और रिफंड 5–7 कामकाजी दिनों में आपके मूल भुगतान माध्यम में जाएगा। सुविधा शुल्क वापस नहीं होता।';
+
+  @override
+  String get refundIfApproved => 'मंज़ूरी पर रिफंड';
+
+  @override
+  String get sendRequest => 'अनुरोध भेजें';
+
+  @override
+  String get cancelRequestSent =>
+      'कैंसिल अनुरोध भेज दिया गया। मंज़ूर होते ही हम आपको बताएँगे।';
+
+  @override
+  String get cancelPending => 'कैंसिल का अनुरोध भेजा गया';
+
+  @override
+  String get cancelPendingSub =>
+      'मंज़ूरी का इंतज़ार है। आपका टिकट अभी मान्य है।';
+
+  @override
+  String get cancelRejectedTitle => 'कैंसिल मंज़ूर नहीं हुआ';
+
+  @override
+  String get cancelRejectedSub => 'आपका टिकट अभी भी कन्फ़र्म है।';
+
+  @override
+  String get withdrawRequest => 'वापस लें';
+
+  @override
+  String get withdrawRequestQ =>
+      'कैंसिल अनुरोध वापस लें? आपका टिकट कन्फ़र्म रहेगा।';
+
+  @override
+  String get requestWithdrawn =>
+      'अनुरोध वापस ले लिया। आपका टिकट कन्फ़र्म रहेगा।';
+
+  @override
+  String get cancelRequestedBtn => 'अनुरोध भेजा';
 }

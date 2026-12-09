@@ -4512,6 +4512,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Yes, log out'**
   String get yesLogout;
+
+  /// No description provided for @moreSection.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreSection;
+
+  /// No description provided for @requestCancelQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Request cancellation?'**
+  String get requestCancelQ;
+
+  /// No description provided for @cancelRequestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Our team will check your request. Once it is approved, the ticket is cancelled and the refund goes to your original payment method in 5–7 working days. The convenience fee is not refunded.'**
+  String get cancelRequestNote;
+
+  /// No description provided for @refundIfApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Refund if approved'**
+  String get refundIfApproved;
+
+  /// No description provided for @sendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get sendRequest;
+
+  /// No description provided for @cancelRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation request sent. We will tell you as soon as it is approved.'**
+  String get cancelRequestSent;
+
+  /// No description provided for @cancelPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation requested'**
+  String get cancelPending;
+
+  /// No description provided for @cancelPendingSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for approval. Your ticket is still valid.'**
+  String get cancelPendingSub;
+
+  /// No description provided for @cancelRejectedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancellation not approved'**
+  String get cancelRejectedTitle;
+
+  /// No description provided for @cancelRejectedSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Your ticket is still confirmed.'**
+  String get cancelRejectedSub;
+
+  /// No description provided for @withdrawRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get withdrawRequest;
+
+  /// No description provided for @withdrawRequestQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw your cancellation request? Your ticket stays confirmed.'**
+  String get withdrawRequestQ;
+
+  /// No description provided for @requestWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Request withdrawn. Your ticket stays confirmed.'**
+  String get requestWithdrawn;
+
+  /// No description provided for @cancelRequestedBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get cancelRequestedBtn;
 }
 
 class _AppLocalizationsDelegate

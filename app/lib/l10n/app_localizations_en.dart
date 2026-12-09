@@ -2505,4 +2505,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get yesLogout => 'Yes, log out';
+
+  @override
+  String get moreSection => 'More';
+
+  @override
+  String get requestCancelQ => 'Request cancellation?';
+
+  @override
+  String get cancelRequestNote =>
+      'Our team will check your request. Once it is approved, the ticket is cancelled and the refund goes to your original payment method in 5–7 working days. The convenience fee is not refunded.';
+
+  @override
+  String get refundIfApproved => 'Refund if approved';
+
+  @override
+  String get sendRequest => 'Send request';
+
+  @override
+  String get cancelRequestSent =>
+      'Cancellation request sent. We will tell you as soon as it is approved.';
+
+  @override
+  String get cancelPending => 'Cancellation requested';
+
+  @override
+  String get cancelPendingSub =>
+      'Waiting for approval. Your ticket is still valid.';
+
+  @override
+  String get cancelRejectedTitle => 'Cancellation not approved';
+
+  @override
+  String get cancelRejectedSub => 'Your ticket is still confirmed.';
+
+  @override
+  String get withdrawRequest => 'Withdraw';
+
+  @override
+  String get withdrawRequestQ =>
+      'Withdraw your cancellation request? Your ticket stays confirmed.';
+
+  @override
+  String get requestWithdrawn =>
+      'Request withdrawn. Your ticket stays confirmed.';
+
+  @override
+  String get cancelRequestedBtn => 'Requested';
 }

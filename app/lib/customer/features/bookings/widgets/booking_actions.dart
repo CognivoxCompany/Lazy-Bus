@@ -59,20 +59,15 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
   final full = await _withSpinner(context, BookingApi.instance.booking(b.id));
   if (full == null || !context.mounted) return false;
   if (!full.canCancel) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          context.l10n.cannotCancelOnline,
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.cannotCancelOnline)));
     return false;
   }
   final reasonCtrl = TextEditingController();
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(context.l10n.cancelBookingQ),
+      title: Text(context.l10n.requestCancelQ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -97,7 +92,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
                 children: [
                   Expanded(
                     child: Text(
-                      context.l10n.refundAmount,
+                      context.l10n.refundIfApproved,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -114,7 +109,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
             ),
             const SizedBox(height: 6),
             Text(
-              context.l10n.refundNote,
+              context.l10n.cancelRequestNote,
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 12),
@@ -137,7 +132,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: TextButton.styleFrom(foregroundColor: AppColors.red),
-          child: Text(context.l10n.cancelBooking),
+          child: Text(context.l10n.sendRequest),
         ),
       ],
     ),
@@ -150,14 +145,36 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
     BookingApi.instance.cancel(b.id, reason: reason),
   );
   if (refund == null || !context.mounted) return false;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        refund > 0
-            ? context.l10n.bookingCancelledRefund(money(refund))
-            : context.l10n.bookingCancelled,
-      ),
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(context.l10n.cancelRequestSent)));
+  return true;
+}
+
+/// Takes back an open cancel request after a confirm. True when done.
+Future<bool> withdrawCancelFlow(BuildContext context, Booking b) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      content: Text(ctx.l10n.withdrawRequestQ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(ctx.l10n.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(ctx.l10n.withdrawRequest),
+        ),
+      ],
     ),
   );
+  if (ok != true || !context.mounted) return false;
+  final done = await _withSpinner(
+    context,
+    BookingApi.instance.withdrawCancel(b.id).then((_) => true),
+  );
+  if (done != true || !context.mounted) return false;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(context.l10n.requestWithdrawn)));
   return true;
 }

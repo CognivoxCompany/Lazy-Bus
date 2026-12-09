@@ -294,11 +294,16 @@ class Pill extends StatelessWidget {
             Icon(icon, color: color, size: fontSize + 4),
             const SizedBox(width: 4),
           ],
-          Text(text,
-              style: TextStyle(
-                  color: color,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w700)),
+          // Long labels end with "…" instead of overflowing.
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: color,
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w700)),
+          ),
         ],
       ),
     );

@@ -216,7 +216,9 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             Expanded(
               child: Text(
                 _buses == null
-                    ? (_error == null ? context.l10n.searchingBuses : context.l10n.searchFailed)
+                    ? (_error == null
+                          ? context.l10n.searchingBuses
+                          : context.l10n.searchFailed)
                     : context.l10n.busesFound(buses.length),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -252,11 +254,20 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_error != null)
-          _message(Icons.wifi_off_rounded, _error!, context.l10n.tryAgainCaps, _load)
+          _message(
+            Icons.wifi_off_rounded,
+            _error!,
+            context.l10n.tryAgainCaps,
+            _load,
+          )
         else if (_buses!.isEmpty)
           _message(
             Icons.directions_bus_outlined,
-            context.l10n.noBusesOn(_draft.from, _draft.to, _fmtDate(_draft.date)),
+            context.l10n.noBusesOn(
+              _draft.from,
+              _draft.to,
+              _fmtDate(_draft.date),
+            ),
             context.l10n.changeDate,
             () => Navigator.pop(context),
             sub: context.l10n.tryAnotherDate,
@@ -492,64 +503,65 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(flex: 7, child: TimeRow.bus(b, timeSize: 17)),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      rupee(b.price),
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    Text(
-                      context.l10n.perSeat,
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.textGrey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          TimeRow.bus(b, timeSize: 17),
+          const SizedBox(height: 10),
+          Divider(height: 1, color: AppColors.border),
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
-                Icons.event_seat_outlined,
-                color: AppColors.green,
-                size: 18,
-              ),
-              const SizedBox(width: 5),
-              Expanded(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      context.l10n.seatsAvailable(b.seatsLeft),
-                      style: const TextStyle(
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12.5,
-                      ),
+              // Price, then seats left, then the button.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    rupee(b.price),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      height: 1.1,
                     ),
-                    if (b.fillingFast)
+                  ),
+                  Text(
+                    context.l10n.perSeat,
+                    style: TextStyle(fontSize: 11, color: AppColors.textGrey),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.event_seat_outlined,
+                          color: AppColors.green,
+                          size: 15,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            context.l10n.seatsAvailable(b.seatsLeft),
+                            maxLines: 2,
+                            style: const TextStyle(
+                              color: AppColors.green,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (b.fillingFast) ...[
+                      const SizedBox(height: 3),
                       Pill(
                         context.l10n.fillingFast,
                         color: AppColors.red,
                         bg: AppColors.redLight,
-                        fontSize: 11,
+                        fontSize: 10.5,
                       ),
+                    ],
                   ],
                 ),
               ),

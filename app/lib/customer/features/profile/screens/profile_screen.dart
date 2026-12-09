@@ -248,90 +248,94 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     value: _stat('all'),
                     label: context.l10n.totalBookings,
                     color: AppColors.primary,
-                    bg: AppColors.tint,
+                    bg: AppColors.background,
                   ),
                   StatBox(
                     icon: Icons.check_circle,
                     value: _stat('completed'),
                     label: context.l10n.statusCompleted,
                     color: AppColors.green,
-                    bg: AppColors.greenLight,
+                    bg: AppColors.background,
                   ),
                   StatBox(
                     icon: Icons.calendar_today,
                     value: _stat('upcoming'),
                     label: context.l10n.statusUpcoming,
                     color: AppColors.primary,
-                    bg: AppColors.blueLight,
+                    bg: AppColors.background,
                   ),
                   StatBox(
                     icon: Icons.cancel_outlined,
                     value: _stat('cancelled'),
                     label: context.l10n.statusCancelled,
                     color: AppColors.red,
-                    bg: AppColors.redLight,
+                    bg: AppColors.background,
                   ),
                 ],
               ),
             ],
           ),
         ),
-        _menuCard(
-          Icons.person_outline,
-          context.l10n.personalInformation,
-          context.l10n.personalInfoProfileSub,
-          _editProfile,
-        ),
-        _menuCard(
-          Icons.groups_outlined,
-          context.l10n.savedPassengers,
-          _savedPassengers > 0
-              ? context.l10n.savedTravellersCount('$_savedPassengers')
-              : context.l10n.manageFrequentTravellers,
-          () async {
-            await Navigator.pushNamed(context, '/saved-passengers');
-            _load();
-          },
-        ),
-        _menuCard(
-          Icons.location_on_outlined,
-          context.l10n.savedAddresses,
-          _savedAddresses > 0
-              ? context.l10n.savedAddressesCount('$_savedAddresses')
-              : context.l10n.manageLocations,
-          () async {
-            await Navigator.pushNamed(context, '/saved-addresses');
-            _load();
-          },
-        ),
-        _menuCard(
-          Icons.credit_card_outlined,
-          context.l10n.paymentMethods,
-          context.l10n.paymentMethodsSub,
-          () => Navigator.pushNamed(context, '/payment-methods'),
-        ),
-        _menuCard(
-          Icons.settings_outlined,
-          context.l10n.appSettings,
-          context.l10n.appSettingsSub,
-          () => Navigator.pushNamed(context, '/settings'),
-        ),
-        _menuCard(
-          Icons.verified_user_outlined,
-          context.l10n.helpSupport,
-          context.l10n.helpSupportSub,
-          () => Navigator.pushNamed(context, '/help'),
-        ),
-        _menuCard(
-          Icons.description_outlined,
-          context.l10n.termsPolicies,
-          context.l10n.termsPoliciesSub,
-          () => Navigator.pushNamed(
-            context,
-            '/static',
-            arguments: 'Terms & Conditions',
+        _group(context.l10n.account, [
+          _menuCard(
+            Icons.person_outline,
+            context.l10n.personalInformation,
+            context.l10n.personalInfoProfileSub,
+            _editProfile,
           ),
-        ),
+          _menuCard(
+            Icons.groups_outlined,
+            context.l10n.savedPassengers,
+            _savedPassengers > 0
+                ? context.l10n.savedTravellersCount('$_savedPassengers')
+                : context.l10n.manageFrequentTravellers,
+            () async {
+              await Navigator.pushNamed(context, '/saved-passengers');
+              _load();
+            },
+          ),
+          _menuCard(
+            Icons.location_on_outlined,
+            context.l10n.savedAddresses,
+            _savedAddresses > 0
+                ? context.l10n.savedAddressesCount('$_savedAddresses')
+                : context.l10n.manageLocations,
+            () async {
+              await Navigator.pushNamed(context, '/saved-addresses');
+              _load();
+            },
+          ),
+          _menuCard(
+            Icons.credit_card_outlined,
+            context.l10n.paymentMethods,
+            context.l10n.paymentMethodsSub,
+            () => Navigator.pushNamed(context, '/payment-methods'),
+          ),
+        ]),
+        _group(context.l10n.moreSection, [
+          _menuCard(
+            Icons.settings_outlined,
+            context.l10n.appSettings,
+            context.l10n.appSettingsSub,
+            () => Navigator.pushNamed(context, '/settings'),
+          ),
+          _menuCard(
+            Icons.verified_user_outlined,
+            context.l10n.helpSupport,
+            context.l10n.helpSupportSub,
+            () => Navigator.pushNamed(context, '/help'),
+          ),
+          _menuCard(
+            Icons.description_outlined,
+            context.l10n.termsPolicies,
+            context.l10n.termsPoliciesSub,
+            () => Navigator.pushNamed(
+              context,
+              '/static',
+              arguments: 'Terms & Conditions',
+            ),
+          ),
+        ]),
         AppCard(
           padding: EdgeInsets.zero,
           color: AppColors.surface,
@@ -384,16 +388,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
     String sub,
     VoidCallback onTap,
   ) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      margin: const EdgeInsets.only(bottom: 9),
-      child: MenuTile(
-        icon: icon,
-        iconColor: AppColors.primary,
-        title: title,
-        subtitle: sub,
-        onTap: onTap,
-      ),
+    return MenuTile(
+      icon: icon,
+      iconColor: AppColors.primary,
+      title: title,
+      subtitle: sub,
+      onTap: onTap,
+    );
+  }
+
+  /// A titled card holding several menu rows with thin lines between them.
+  Widget _group(String title, List<Widget> tiles) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textGrey,
+              letterSpacing: 0.3,
+            ),
+          ),
+        ),
+        AppCard(
+          padding: EdgeInsets.zero,
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, indent: 64, color: AppColors.border),
+                tiles[i],
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

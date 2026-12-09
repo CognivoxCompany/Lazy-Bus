@@ -267,9 +267,18 @@ class TimeRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Column(
               children: [
-                Text(
-                  duration,
-                  style: TextStyle(fontSize: 12, color: AppColors.textGrey),
+                // One line always ("7h 00m" never wraps).
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    duration,
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Row(
@@ -499,8 +508,12 @@ class OperatorHeader extends StatelessWidget {
             ],
           ),
         ),
-        // Shrinks to fit when the label is long (e.g. Hindi), never overflows.
-        Flexible(
+        // Shrinks to fit when the label is long (e.g. Hindi), never overflows,
+        // and never takes more than a third of the row from the operator name.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.3,
+          ),
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child:

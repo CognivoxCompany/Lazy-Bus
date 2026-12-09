@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/network/booking_api.dart';
 import '../../l10n/l10n.dart';
 
@@ -209,7 +210,6 @@ class Passenger {
   }
 }
 
-
 /// "2026-12-10" -> "Thu, 10 Dec 2026" (in the app's language, or [english]).
 String prettyDate(String ymd, {bool english = false}) {
   final d = DateTime.tryParse(ymd);
@@ -256,6 +256,7 @@ class Booking {
   final DateTime? departureAt; // for Add to Calendar
   final int durationMinutes;
   final String bookingNo;
+  final CancelRequest? cancelRequest;
 
   /// "YYYY-MM-DD" of departure / arrival, for dates in English on the PDF.
   final String depYmd;
@@ -289,13 +290,16 @@ class Booking {
     this.departureAt,
     this.durationMinutes = 0,
     this.bookingNo = '',
+    this.cancelRequest,
     this.depYmd = '',
     this.arrYmd = '',
   });
 
   /// Departure / arrival date in English (PDF ticket and shared text).
-  String get depDateEn => depYmd.isEmpty ? depDate : prettyDate(depYmd, english: true);
-  String get arrDateEn => arrYmd.isEmpty ? arrDate : prettyDate(arrYmd, english: true);
+  String get depDateEn =>
+      depYmd.isEmpty ? depDate : prettyDate(depYmd, english: true);
+  String get arrDateEn =>
+      arrYmd.isEmpty ? arrDate : prettyDate(arrYmd, english: true);
 
   /// One card from `GET /customer/bookings` (no passenger list or QR).
   factory Booking.fromCard(Map<String, dynamic> j) {
@@ -329,6 +333,7 @@ class Booking {
       color: busTypeColor(type),
       canCancel: j['canCancel'] == true,
       refundAmount: ((j['refundAmount'] ?? 0) as num).toDouble(),
+      cancelRequest: CancelRequest.fromJson(j['cancelRequest']),
     );
   }
 
@@ -342,7 +347,11 @@ class Booking {
     StopPoint? stop(String key) {
       final m = (j[key] as Map?)?.cast<String, dynamic>();
       if (m == null) return null;
-      return StopPoint((m['name'] ?? '') as String, '', time12((m['time'] ?? '') as String));
+      return StopPoint(
+        (m['name'] ?? '') as String,
+        '',
+        time12((m['time'] ?? '') as String),
+      );
     }
 
     final travelDate = (j['travelDate'] ?? '') as String;
@@ -350,7 +359,8 @@ class Booking {
     final actions = (j['actions'] as Map?)?.cast<String, dynamic>() ?? {};
     final cancellation = (j['cancellation'] as Map?)?.cast<String, dynamic>();
     final departed =
-        DateTime.tryParse('${j['departureAt'] ?? ''}')?.isBefore(DateTime.now()) ??
+        DateTime.tryParse('${j['departureAt'] ?? ''}')
+            ?.isBefore(DateTime.now()) ??
         false;
     final status = j['status'] == 'cancelled'
         ? BookingStatus.cancelled
@@ -394,15 +404,46 @@ class Booking {
       departureAt: DateTime.tryParse('${j['departureAt'] ?? ''}')?.toLocal(),
       durationMinutes: ((trip['durationMinutes'] ?? 0) as num).toInt(),
       bookingNo: (j['bookingNo'] ?? '') as String,
-      canCancel: actions['canCancel'] == true &&
+      cancelRequest: CancelRequest.fromJson(j['cancelRequest']),
+      canCancel:
+          actions['canCancel'] == true &&
           (DateTime.tryParse('${actions['cancelCutoffAt'] ?? ''}')
                   ?.isAfter(DateTime.now()) ??
               false),
-      refundAmount: ((cancellation?['refundAmount'] ??
-                  actions['refundIfCancelledNow'] ??
-                  0)
-              as num)
-          .toDouble(),
+      refundAmount:
+          ((cancellation?['refundAmount'] ??
+                      actions['refundIfCancelledNow'] ??
+                      0)
+                  as num)
+              .toDouble(),
+    );
+  }
+}
+
+/// A customer's request to cancel a booking (an admin approves or rejects it).
+class CancelRequest {
+  final String status; // pending | approved | rejected
+  final String reason;
+  final String note; // admin's note to the customer
+  final double refundEstimate;
+
+  const CancelRequest({
+    required this.status,
+    this.reason = '',
+    this.note = '',
+    this.refundEstimate = 0,
+  });
+
+  bool get pending => status == 'pending';
+  bool get rejected => status == 'rejected';
+
+  static CancelRequest? fromJson(dynamic j) {
+    if (j is! Map || (j['status'] ?? '') == '') return null;
+    return CancelRequest(
+      status: '${j['status']}',
+      reason: '${j['reason'] ?? ''}',
+      note: '${j['note'] ?? ''}',
+      refundEstimate: ((j['refundEstimate'] ?? 0) as num).toDouble(),
     );
   }
 }
@@ -509,6 +550,17 @@ class BookingDraft {
     final list = bus?.droppingPoints ?? const <StopPoint>[];
     return list.isEmpty ? null : list[droppingIndex.clamp(0, list.length - 1)];
   }
+
+  /// The chosen stop, or the bus's own start / end when it has no stop list
+  /// (never the demo stops for a real bus).
+  StopPoint? get boardingStop =>
+      boardingPoint ??
+      (bus == null ? null : StopPoint(bus!.depPlace, from, bus!.depTime));
+  StopPoint? get droppingStop =>
+      droppingPoint ??
+      (bus == null
+          ? null
+          : StopPoint(bus!.arrPlace, to, bus!.arrTime, bus!.nextDay ? 1 : 0));
 
   int get seatFare => (bus?.price ?? 0) * seats.length;
 

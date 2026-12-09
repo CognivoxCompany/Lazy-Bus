@@ -365,11 +365,17 @@ class BookingApi {
     );
   }
 
-  /// Cancels the ticket; returns the refund amount.
+  /// Sends a cancel request (an admin approves it, then the money is
+  /// refunded); returns the refund the customer will get if approved.
   Future<double> cancel(String id, {String reason = ''}) async {
     final data = await _api.post('/customer/bookings/$id/cancel', {
       if (reason.trim().isNotEmpty) 'reason': reason.trim(),
     });
-    return ((data['refundAmount'] ?? 0) as num).toDouble();
+    return ((data['refundEstimate'] ?? data['refundAmount'] ?? 0) as num)
+        .toDouble();
   }
+
+  /// Takes back an open cancel request; the ticket stays confirmed.
+  Future<void> withdrawCancel(String id) =>
+      _api.delete('/customer/bookings/$id/cancel-request');
 }

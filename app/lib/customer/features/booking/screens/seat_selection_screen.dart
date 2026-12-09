@@ -264,15 +264,15 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                           color: AppColors.textGrey,
                           fontWeight: FontWeight.w700)),
                   const SizedBox(width: 8),
+                  // Driver's seat marker (front of the bus).
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: AppColors.background,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.border),
+                      color: AppColors.tint,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.sports_soccer,
-                        size: 20, color: AppColors.textGrey),
+                    child: Icon(Icons.airline_seat_recline_normal_rounded,
+                        size: 20, color: AppColors.primaryDark),
                   ),
                 ],
               ),
@@ -350,24 +350,57 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     return InkWell(
       onTap: () => _toggleSeat(seat),
       borderRadius: BorderRadius.circular(10),
-      child: Container(
-        height: seat.sleeper ? 58 : 44,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: seat.sleeper ? 62 : 46,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: border, width: 1.5),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppColors.orange.withValues(alpha: 0.35),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ]
+              : null,
         ),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(seat.seatNo,
-                style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
-                    color: textColor)),
-            if (isLadies)
-              Text(context.l10n.seatLadies,
-                  style: TextStyle(fontSize: 9.5, color: textColor)),
+            // Headrest bar so the box reads as a seat.
+            Container(
+              margin: const EdgeInsets.only(top: 4),
+              width: 18,
+              height: 3,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? Colors.white.withValues(alpha: 0.8)
+                    : border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Expanded(
+              child: Center(
+                child: isBooked && !isLadies
+                    ? Icon(Icons.close_rounded,
+                        size: 16, color: AppColors.textGrey)
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(seat.seatNo,
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                  color: textColor)),
+                          if (isLadies)
+                            Icon(Icons.woman_rounded,
+                                size: 13, color: textColor),
+                        ],
+                      ),
+              ),
+            ),
           ],
         ),
       ),

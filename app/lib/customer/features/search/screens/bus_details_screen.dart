@@ -72,8 +72,8 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             'Blanket',
             'More',
           ];
-    final board = _draft.boardingPoint ?? DummyData.boardingPoints.first;
-    final drop = _draft.droppingPoint ?? DummyData.droppingPoints.first;
+    final board = _draft.boardingStop ?? DummyData.boardingPoints.first;
+    final drop = _draft.droppingStop ?? DummyData.droppingPoints.first;
 
     return HeaderScaffold(
       title: context.l10n.busDetails,

@@ -147,11 +147,6 @@ class BookingSuccessScreen extends StatelessWidget {
                               value: '${booking.passengers}',
                               valueSize: 14),
                           InfoItem(
-                              icon: Icons.access_time,
-                              label: context.l10n.duration,
-                              value: booking.duration,
-                              valueSize: 13.5),
-                          InfoItem(
                               icon: Icons.confirmation_number_outlined,
                               label: context.l10n.totalPaid,
                               value: booking.total > 0
@@ -235,7 +230,7 @@ class BookingSuccessScreen extends StatelessWidget {
                             AppColors.primary,
                             () => Navigator.pushNamed(context, '/notifications')),
                         const SizedBox(width: 8),
-                        _nextTile(Icons.cancel_outlined, context.l10n.viewETicket,
+                        _nextTile(Icons.qr_code_2_rounded, context.l10n.viewETicket,
                             context.l10n.qrPassRules, AppColors.green,
                             () => Navigator.pushNamed(context, '/ticket',
                                 arguments: booking)),

@@ -1397,5 +1397,19 @@
   "openPhoneSettings": "Settings",
   "logoutConfirmTitle": "Log out?",
   "logoutConfirmBody": "Are you sure you want to log out?",
-  "yesLogout": "Yes, log out"
+  "yesLogout": "Yes, log out",
+  "moreSection": "More",
+  "requestCancelQ": "Request cancellation?",
+  "cancelRequestNote": "Our team will check your request. Once it is approved, the ticket is cancelled and the refund goes to your original payment method in 5–7 working days. The convenience fee is not refunded.",
+  "refundIfApproved": "Refund if approved",
+  "sendRequest": "Send request",
+  "cancelRequestSent": "Cancellation request sent. We will tell you as soon as it is approved.",
+  "cancelPending": "Cancellation requested",
+  "cancelPendingSub": "Waiting for approval. Your ticket is still valid.",
+  "cancelRejectedTitle": "Cancellation not approved",
+  "cancelRejectedSub": "Your ticket is still confirmed.",
+  "withdrawRequest": "Withdraw",
+  "withdrawRequestQ": "Withdraw your cancellation request? Your ticket stays confirmed.",
+  "requestWithdrawn": "Request withdrawn. Your ticket stays confirmed.",
+  "cancelRequestedBtn": "Requested"
 }

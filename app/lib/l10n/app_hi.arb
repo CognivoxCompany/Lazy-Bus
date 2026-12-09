@@ -734,5 +734,19 @@
   "openPhoneSettings": "सेटिंग",
   "logoutConfirmTitle": "लॉग आउट करें?",
   "logoutConfirmBody": "क्या आप सच में लॉग आउट करना चाहते हैं?",
-  "yesLogout": "हाँ, लॉग आउट"
+  "yesLogout": "हाँ, लॉग आउट",
+  "moreSection": "और",
+  "requestCancelQ": "कैंसिल करने का अनुरोध भेजें?",
+  "cancelRequestNote": "हमारी टीम आपका अनुरोध देखेगी। मंज़ूर होते ही टिकट कैंसिल होगा और रिफंड 5–7 कामकाजी दिनों में आपके मूल भुगतान माध्यम में जाएगा। सुविधा शुल्क वापस नहीं होता।",
+  "refundIfApproved": "मंज़ूरी पर रिफंड",
+  "sendRequest": "अनुरोध भेजें",
+  "cancelRequestSent": "कैंसिल अनुरोध भेज दिया गया। मंज़ूर होते ही हम आपको बताएँगे।",
+  "cancelPending": "कैंसिल का अनुरोध भेजा गया",
+  "cancelPendingSub": "मंज़ूरी का इंतज़ार है। आपका टिकट अभी मान्य है।",
+  "cancelRejectedTitle": "कैंसिल मंज़ूर नहीं हुआ",
+  "cancelRejectedSub": "आपका टिकट अभी भी कन्फ़र्म है।",
+  "withdrawRequest": "वापस लें",
+  "withdrawRequestQ": "कैंसिल अनुरोध वापस लें? आपका टिकट कन्फ़र्म रहेगा।",
+  "requestWithdrawn": "अनुरोध वापस ले लिया। आपका टिकट कन्फ़र्म रहेगा।",
+  "cancelRequestedBtn": "अनुरोध भेजा"
 }

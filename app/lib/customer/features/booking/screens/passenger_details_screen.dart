@@ -248,13 +248,13 @@ class _PassengerDetailsScreenState extends State<PassengerDetailsScreen> {
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
     final bStop =
-        _draft.boardingPoint ??
+        _draft.boardingStop ??
         DummyData.boardingPoints[_draft.boardingIndex.clamp(
           0,
           DummyData.boardingPoints.length - 1,
         )];
     final dStop =
-        _draft.droppingPoint ??
+        _draft.droppingStop ??
         DummyData.droppingPoints[_draft.droppingIndex.clamp(
           0,
           DummyData.droppingPoints.length - 1,
