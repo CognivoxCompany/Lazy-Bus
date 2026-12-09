@@ -411,32 +411,88 @@ class _AddressFormState extends State<_AddressForm> {
         _snack(t.locationFailed);
         return;
       }
-      final p = places.first;
+      // The phone's geocoder often gives several results (street, area,
+      // town, district); use all of them and fill each field from the best.
       String clean(String? v) => (v ?? '').trim();
-      // House / street / area, without repeats (e.g. name == street).
-      final parts = <String>[];
-      for (final v in [p.name, p.street, p.thoroughfare, p.subLocality]) {
-        final x = clean(v);
-        // Skip empty parts and plus codes like "7JWX+5C".
-        if (x.isEmpty || RegExp(r'^[A-Z0-9]{4}\+[A-Z0-9]{2,}').hasMatch(x)) {
-          continue;
-        }
-        if (parts.any((e) => e.toLowerCase().contains(x.toLowerCase()))) {
-          continue;
-        }
-        parts.removeWhere((e) => x.toLowerCase().contains(e.toLowerCase()));
-        parts.add(x);
+      bool plusCode(String x) =>
+          RegExp(r'^[A-Z0-9]{4,}\+[A-Z0-9]{2,}').hasMatch(x);
+      String firstOf(String? Function(Placemark) f) => places
+          .map((e) => clean(f(e)))
+          .firstWhere((x) => x.isNotEmpty && !plusCode(x), orElse: () => '');
+      final state = firstOf((e) => e.administrativeArea);
+      final district = firstOf((e) => e.subAdministrativeArea);
+      final pin = firstOf((e) => e.postalCode);
+      final low = <String>{
+        state.toLowerCase(),
+        district.toLowerCase(),
+        pin.toLowerCase(),
+        'india',
+      };
+      // City: the town itself (e.g. Phagwara), not the district (Kapurthala).
+      var city = firstOf((e) => e.locality);
+      if (city.isEmpty) {
+        city = places
+            .map((e) => clean(e.name))
+            .firstWhere(
+              (x) =>
+                  x.isNotEmpty &&
+                  !plusCode(x) &&
+                  !RegExp(r'\d').hasMatch(x) &&
+                  !low.contains(x.toLowerCase()),
+              orElse: () => district,
+            );
       }
+      low.add(city.toLowerCase());
+      // House / street / area, without repeats and without the city itself.
+      final parts = <String>[];
+      final spare = <String>[]; // other place names, for the landmark
+      for (final e in places) {
+        for (final v in [
+          e.name,
+          e.subThoroughfare,
+          e.street,
+          e.thoroughfare,
+          e.subLocality,
+        ]) {
+          final x = clean(v);
+          if (x.isEmpty || plusCode(x) || low.contains(x.toLowerCase())) {
+            continue;
+          }
+          final lx = x.toLowerCase();
+          if (parts.any((y) => y.toLowerCase().contains(lx))) continue;
+          if (parts.length >= 3) {
+            if (!spare.any((y) => y.toLowerCase() == lx)) spare.add(x);
+            continue;
+          }
+          parts.removeWhere((y) => lx.contains(y.toLowerCase()));
+          parts.add(x);
+        }
+      }
+      // Landmark: the area / known place nearby that is not in line 1.
+      final landmark =
+          [
+            ...places.map((e) => clean(e.subLocality)),
+            ...spare,
+            ...places.map((e) => clean(e.name)),
+          ].firstWhere(
+            (x) =>
+                x.isNotEmpty &&
+                !plusCode(x) &&
+                !low.contains(x.toLowerCase()) &&
+                !parts.any((y) => y.toLowerCase() == x.toLowerCase()),
+            orElse: () => '',
+          );
       setState(() {
         if (parts.isNotEmpty) _line1.text = parts.join(', ');
-        final city = clean(p.locality).isNotEmpty
-            ? clean(p.locality)
-            : clean(p.subAdministrativeArea);
-        if (city.isNotEmpty) _city.text = city;
-        if (clean(p.administrativeArea).isNotEmpty) {
-          _state.text = clean(p.administrativeArea);
+        if (landmark.isNotEmpty) {
+          _landmark.text = landmark;
+        } else if (district.isNotEmpty &&
+            district.toLowerCase() != city.toLowerCase() &&
+            _landmark.text.trim().isEmpty) {
+          _landmark.text = '$district ${t.districtWord}';
         }
-        final pin = clean(p.postalCode);
+        if (city.isNotEmpty) _city.text = city;
+        if (state.isNotEmpty) _state.text = state;
         if (RegExp(r'^\d{6}$').hasMatch(pin)) _pincode.text = pin;
       });
       _snack(t.locationFilled);

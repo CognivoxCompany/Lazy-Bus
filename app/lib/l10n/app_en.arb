@@ -1411,5 +1411,25 @@
   "withdrawRequest": "Withdraw",
   "withdrawRequestQ": "Withdraw your cancellation request? Your ticket stays confirmed.",
   "requestWithdrawn": "Request withdrawn. Your ticket stays confirmed.",
-  "cancelRequestedBtn": "Requested"
+  "cancelRequestedBtn": "Requested",
+  "districtWord": "District",
+  "recommendedForYou": "Recommended for you",
+  "busesNearPlace": "Buses near {place}",
+  "boardAt": "Board at {stop}",
+  "addAddressForBuses": "See buses near you",
+  "addAddressForBusesSub": "Add your address and we will show routes from your area.",
+  "@busesNearPlace": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@boardAt": {
+    "placeholders": {
+      "stop": {
+        "type": "String"
+      }
+    }
+  }
 }

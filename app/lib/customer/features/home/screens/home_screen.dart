@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/auth/session.dart';
+import '../../../../core/network/account_api.dart';
 import '../../../../core/network/catalog_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/models.dart';
@@ -36,10 +37,70 @@ class _HomeScreenState extends State<HomeScreen> {
     (Icons.landscape, Color(0xFF00897B)),
   ];
 
+  // "Recommended for you": routes near the customer's saved address.
+  List<PopularRouteInfo> _recommended = const [];
+  String _nearPlace = '';
+  bool _noAddress = false;
+
   @override
   void initState() {
     super.initState();
     _loadHome();
+    _loadRecommended();
+    Session.instance.addListener(_onSession);
+  }
+
+  // Logging in / out changes which address (if any) we can use.
+  bool _wasLoggedIn = Session.instance.isLoggedIn;
+  void _onSession() {
+    if (Session.instance.isLoggedIn == _wasLoggedIn) return;
+    _wasLoggedIn = Session.instance.isLoggedIn;
+    _loadRecommended();
+  }
+
+  @override
+  void dispose() {
+    Session.instance.removeListener(_onSession);
+    super.dispose();
+  }
+
+  /// Uses the default saved address (else the first one).
+  Future<void> _loadRecommended() async {
+    if (!Session.instance.isLoggedIn) {
+      if (mounted) setState(() => _noAddress = true);
+      return;
+    }
+    try {
+      final list = await AccountApi.instance.addresses();
+      if (!mounted) return;
+      if (list.isEmpty) {
+        setState(() {
+          _noAddress = true;
+          _recommended = const [];
+        });
+        return;
+      }
+      final a = list.firstWhere((x) => x.isDefault, orElse: () => list.first);
+      final routes = await CatalogApi.instance.recommended([
+        a.city,
+        a.landmark,
+        ...a.line1.split(','),
+        a.state,
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _noAddress = false;
+        _recommended = routes;
+        _nearPlace = a.city.isNotEmpty ? a.city : a.state;
+      });
+    } catch (_) {
+      // Optional section: the rest of Home works without it.
+    }
+  }
+
+  Future<void> _addAddress() async {
+    await Navigator.pushNamed(context, '/saved-addresses');
+    _loadRecommended();
   }
 
   Future<void> _loadHome() async {
@@ -122,14 +183,22 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Stack(
                 children: [
                   const Positioned.fill(child: HeaderArt(showBus: false)),
+                  // Big faint bus behind "Hello, Traveller" (text stays in front).
+                  Positioned(
+                    left: 120,
+                    top: top + 34,
+                    child: const IgnorePointer(
+                      child: HeaderBusArt(size: 128, opacity: 0.15),
+                    ),
+                  ),
                   // Bus drives in the strip between the greeting and the
                   // search card, so it never covers text or buttons.
                   Positioned(
                     left: 0,
                     right: 0,
-                    top: top + 152 - 36,
+                    top: top + 152 - 46,
                     child: const IgnorePointer(
-                      child: AnimatedHeaderBus(size: 30),
+                      child: AnimatedHeaderBus(size: 42),
                     ),
                   ),
                   Padding(
@@ -159,18 +228,32 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                             GestureDetector(
                               onTap: () => widget.onTabSelect(4),
-                              child: CircleAvatar(
-                                radius: 19,
-                                backgroundColor: Colors.white,
-                                child: CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor: AppColors.tint,
-                                  child: Icon(
-                                    Icons.person,
-                                    color: AppColors.primaryDark,
-                                    size: 22,
-                                  ),
-                                ),
+                              // Shows the photo uploaded in Profile; updates
+                              // as soon as it changes.
+                              child: ListenableBuilder(
+                                listenable: Session.instance,
+                                builder: (_, _) {
+                                  final photo = Session.instance.photoUrl;
+                                  return CircleAvatar(
+                                    radius: 19,
+                                    backgroundColor: Colors.white,
+                                    child: CircleAvatar(
+                                      radius: 17,
+                                      backgroundColor: AppColors.tint,
+                                      foregroundImage: photo.isEmpty
+                                          ? null
+                                          : NetworkImage(photo),
+                                      onForegroundImageError: photo.isEmpty
+                                          ? null
+                                          : (_, _) {},
+                                      child: Icon(
+                                        Icons.person,
+                                        color: AppColors.primaryDark,
+                                        size: 22,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ],
@@ -522,6 +605,75 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 8),
                   ],
 
+                  // Recommended for you (from the saved address)
+                  if (_recommended.isNotEmpty) ...[
+                    SectionTitle(
+                      context.l10n.recommendedForYou,
+                      icon: Icons.near_me_rounded,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 8),
+                      child: Text(
+                        context.l10n.busesNearPlace(_nearPlace),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ),
+                    _routeList(_recommended, near: true),
+                    const SizedBox(height: 12),
+                  ] else if (_noAddress) ...[
+                    AppCard(
+                      onTap: _addAddress,
+                      color: AppColors.tint,
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.add_location_alt_rounded,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  context.l10n.addAddressForBuses,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                Text(
+                                  context.l10n.addAddressForBusesSub,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.textGrey,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                  ],
+
                   // Popular Routes
                   if (_popular.isNotEmpty) ...[
                     SectionTitle(
@@ -530,99 +682,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       action: context.l10n.viewAll,
                       onAction: () => widget.onTabSelect(1),
                     ),
-                    SizedBox(
-                      height: 152,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _popular.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 10),
-                        itemBuilder: (_, i) {
-                          final r = _popular[i];
-                          final art = _routeArt[i % _routeArt.length];
-                          return SizedBox(
-                            width: 148,
-                            child: AppCard(
-                              margin: EdgeInsets.zero,
-                              padding: EdgeInsets.zero,
-                              onTap: () {
-                                _draft.from = r.from;
-                                _draft.to = r.to;
-                                Navigator.pushNamed(context, '/buses');
-                              },
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // The route's bus photo (admin → Buses); the icon while it loads or if there is none.
-                                  ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(15),
-                                    ),
-                                    child: Container(
-                                      height: 84,
-                                      width: double.infinity,
-                                      color: art.$2.withValues(alpha: 0.16),
-                                      child: r.imageUrl == null
-                                          ? Icon(
-                                              art.$1,
-                                              color: art.$2,
-                                              size: 38,
-                                            )
-                                          : Image.network(
-                                              r.imageUrl!,
-                                              fit: BoxFit.cover,
-                                              cacheWidth: 400,
-                                              loadingBuilder: (_, child, p) =>
-                                                  p == null
-                                                  ? child
-                                                  : Icon(
-                                                      art.$1,
-                                                      color: art.$2,
-                                                      size: 38,
-                                                    ),
-                                              errorBuilder: (_, _, _) => Icon(
-                                                art.$1,
-                                                color: art.$2,
-                                                size: 38,
-                                              ),
-                                            ),
-                                    ),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.all(8),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          '${r.from} → ${r.to}',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w800,
-                                            fontSize: 13.5,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          context.l10n.fareOnwards(
-                                            rupee(r.fromFare),
-                                          ),
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w700,
-                                            color: AppColors.primary,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
+                    _routeList(_popular),
                     const SizedBox(height: 12),
                   ],
 
@@ -676,6 +736,115 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Horizontal list of route cards (photo, route, fare; for recommended
+  /// routes also the stop near the customer).
+  Widget _routeList(List<PopularRouteInfo> routes, {bool near = false}) {
+    return SizedBox(
+      height: near ? 172 : 152,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: routes.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
+        itemBuilder: (_, i) {
+          final r = routes[i];
+          final art = _routeArt[i % _routeArt.length];
+          return SizedBox(
+            width: 148,
+            child: AppCard(
+              margin: EdgeInsets.zero,
+              padding: EdgeInsets.zero,
+              onTap: () {
+                _draft.from = r.from;
+                _draft.to = r.to;
+                Navigator.pushNamed(context, '/buses');
+              },
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // The route's bus photo (admin → Buses); the icon while it loads or if there is none.
+                  ClipRRect(
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(15),
+                    ),
+                    child: Container(
+                      height: 84,
+                      width: double.infinity,
+                      color: art.$2.withValues(alpha: 0.16),
+                      child: r.imageUrl == null
+                          ? Icon(art.$1, color: art.$2, size: 38)
+                          : Image.network(
+                              r.imageUrl!,
+                              fit: BoxFit.cover,
+                              cacheWidth: 400,
+                              loadingBuilder: (_, child, p) => p == null
+                                  ? child
+                                  : Icon(art.$1, color: art.$2, size: 38),
+                              errorBuilder: (_, _, _) =>
+                                  Icon(art.$1, color: art.$2, size: 38),
+                            ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${r.from} → ${r.to}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          context.l10n.fareOnwards(rupee(r.fromFare)),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        if (near && r.nearStop != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.place_rounded,
+                                  size: 12,
+                                  color: AppColors.green,
+                                ),
+                                const SizedBox(width: 2),
+                                Expanded(
+                                  child: Text(
+                                    context.l10n.boardAt(r.nearStop!),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.green,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

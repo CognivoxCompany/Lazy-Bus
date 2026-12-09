@@ -2552,4 +2552,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelRequestedBtn => 'Requested';
+
+  @override
+  String get districtWord => 'District';
+
+  @override
+  String get recommendedForYou => 'Recommended for you';
+
+  @override
+  String busesNearPlace(String place) {
+    return 'Buses near $place';
+  }
+
+  @override
+  String boardAt(String stop) {
+    return 'Board at $stop';
+  }
+
+  @override
+  String get addAddressForBuses => 'See buses near you';
+
+  @override
+  String get addAddressForBusesSub =>
+      'Add your address and we will show routes from your area.';
 }

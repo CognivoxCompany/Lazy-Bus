@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/network/account_api.dart';
@@ -250,21 +252,103 @@ class HeaderArt extends StatelessWidget {
             ),
           ),
         ),
-        // A large, faint bus as a watermark: brand feel without crowding the title.
+        // A large, faint bus behind the title: drives in, then idles.
         if (showBus)
-          Positioned(
-            right: -22,
-            bottom: 18,
-            child: Transform.rotate(
-              angle: -0.12,
-              child: Icon(
-                Icons.directions_bus_filled_rounded,
-                size: 132,
-                color: Colors.white.withValues(alpha: 0.10),
-              ),
-            ),
+          const Positioned(
+            right: 6,
+            bottom: 26,
+            child: IgnorePointer(child: HeaderBusArt(size: 150)),
           ),
       ],
+    );
+  }
+}
+
+/// Big, faint bus that sits behind header text. It drives in from the right,
+/// brakes, then keeps idling: a soft bounce, a slow roll back and forth and
+/// speed lines behind it. Purely decoration (no taps, no layout changes).
+class HeaderBusArt extends StatefulWidget {
+  const HeaderBusArt({super.key, this.size = 150, this.opacity = 0.16});
+
+  final double size;
+  final double opacity;
+
+  @override
+  State<HeaderBusArt> createState() => _HeaderBusArtState();
+}
+
+class _HeaderBusArtState extends State<HeaderBusArt>
+    with TickerProviderStateMixin {
+  late final AnimationController _enter = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1300),
+  )..forward();
+  late final AnimationController _idle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _enter.dispose();
+    _idle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    final color = Colors.white.withValues(alpha: widget.opacity);
+    return AnimatedBuilder(
+      animation: Listenable.merge([_enter, _idle]),
+      builder: (_, _) {
+        final e = Curves.easeOutBack.transform(_enter.value);
+        final t = _idle.value * 2 * math.pi;
+        final dx = (1 - e) * s * 1.4 + math.sin(t) * s * 0.06;
+        final dy = math.sin(t * 3).abs() * -s * 0.02;
+        // Speed lines are strongest while driving in and when rolling forward.
+        final lines = ((1 - _enter.value) + (math.cos(t) * 0.5 + 0.5) * 0.6)
+            .clamp(0.0, 1.0);
+        return Transform.translate(
+          offset: Offset(dx, dy),
+          child: SizedBox(
+            width: s * 1.35,
+            height: s,
+            child: Stack(
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Positioned(
+                    left: s * (0.02 + i * 0.05),
+                    top: s * (0.34 + i * 0.13),
+                    child: Opacity(
+                      opacity: lines,
+                      child: Container(
+                        width: s * (0.22 - i * 0.04),
+                        height: s * 0.035,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(s),
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: Transform.rotate(
+                    angle: -0.08 + math.sin(t) * 0.02,
+                    child: Icon(
+                      Icons.directions_bus_filled_rounded,
+                      size: s,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

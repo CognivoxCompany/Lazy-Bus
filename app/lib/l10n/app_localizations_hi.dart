@@ -2550,4 +2550,27 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get cancelRequestedBtn => 'अनुरोध भेजा';
+
+  @override
+  String get districtWord => 'ज़िला';
+
+  @override
+  String get recommendedForYou => 'आपके लिए सुझाव';
+
+  @override
+  String busesNearPlace(String place) {
+    return '$place के पास की बसें';
+  }
+
+  @override
+  String boardAt(String stop) {
+    return '$stop से बैठें';
+  }
+
+  @override
+  String get addAddressForBuses => 'अपने पास की बसें देखें';
+
+  @override
+  String get addAddressForBusesSub =>
+      'अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।';
 }

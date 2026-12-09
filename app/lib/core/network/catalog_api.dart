@@ -66,13 +66,30 @@ class PopularRouteInfo {
 
   /// Photo of a bus on this route, or null.
   final String? imageUrl;
+
+  /// Recommended routes only: the stop near the customer's address.
+  final String? nearStop;
   const PopularRouteInfo(
     this.from,
     this.to,
     this.fromFare,
     this.durationMinutes, [
     this.imageUrl,
+    this.nearStop,
   ]);
+
+  factory PopularRouteInfo.fromJson(Map<String, dynamic> m) => PopularRouteInfo(
+    (m['from'] ?? '') as String,
+    (m['to'] ?? '') as String,
+    ((m['fromFare'] ?? 0) as num).round(),
+    ((m['durationMinutes'] ?? 0) as num).toInt(),
+    (m['imageUrl'] as String?)?.isNotEmpty == true
+        ? m['imageUrl'] as String
+        : null,
+    (m['nearStop'] as String?)?.isNotEmpty == true
+        ? m['nearStop'] as String
+        : null,
+  );
 }
 
 /// Result of a bus search.
@@ -107,6 +124,24 @@ class CatalogApi {
     return _cities;
   }
 
+  /// Routes near the customer's address (city, area, landmark, state).
+  Future<List<PopularRouteInfo>> recommended(List<String> places) async {
+    final q = Uri(
+      queryParameters: {
+        'places': places
+            .where((p) => p.trim().isNotEmpty)
+            .map((p) => p.replaceAll(',', ' ').trim())
+            .join(','),
+      },
+    ).query;
+    final data = await _api.get('/public/recommended-routes?$q', auth: false);
+    return ((data['items'] as List?) ?? const [])
+        .map(
+          (r) => PopularRouteInfo.fromJson((r as Map).cast<String, dynamic>()),
+        )
+        .toList();
+  }
+
   Future<HomeData> home() async {
     final data = await _api.get('/public/home', auth: false);
     final cities = CityList.fromJson(
@@ -116,18 +151,11 @@ class CatalogApi {
       _cities = cities;
       _citiesAt = DateTime.now();
     }
-    final popular = ((data['popularRoutes'] as List?) ?? const []).map((r) {
-      final m = (r as Map).cast<String, dynamic>();
-      return PopularRouteInfo(
-        (m['from'] ?? '') as String,
-        (m['to'] ?? '') as String,
-        ((m['fromFare'] ?? 0) as num).round(),
-        ((m['durationMinutes'] ?? 0) as num).toInt(),
-        (m['imageUrl'] as String?)?.isNotEmpty == true
-            ? m['imageUrl'] as String
-            : null,
-      );
-    }).toList();
+    final popular = ((data['popularRoutes'] as List?) ?? const [])
+        .map(
+          (r) => PopularRouteInfo.fromJson((r as Map).cast<String, dynamic>()),
+        )
+        .toList();
     final offers = ((data['offers'] as List?) ?? const []).map((o) {
       final m = (o as Map).cast<String, dynamic>();
       final value = ((m['discountValue'] ?? 0) as num).round();

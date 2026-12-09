@@ -4596,6 +4596,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Requested'**
   String get cancelRequestedBtn;
+
+  /// No description provided for @districtWord.
+  ///
+  /// In en, this message translates to:
+  /// **'District'**
+  String get districtWord;
+
+  /// No description provided for @recommendedForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended for you'**
+  String get recommendedForYou;
+
+  /// No description provided for @busesNearPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Buses near {place}'**
+  String busesNearPlace(String place);
+
+  /// No description provided for @boardAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Board at {stop}'**
+  String boardAt(String stop);
+
+  /// No description provided for @addAddressForBuses.
+  ///
+  /// In en, this message translates to:
+  /// **'See buses near you'**
+  String get addAddressForBuses;
+
+  /// No description provided for @addAddressForBusesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your address and we will show routes from your area.'**
+  String get addAddressForBusesSub;
 }
 
 class _AppLocalizationsDelegate

@@ -748,5 +748,11 @@
   "withdrawRequest": "वापस लें",
   "withdrawRequestQ": "कैंसिल अनुरोध वापस लें? आपका टिकट कन्फ़र्म रहेगा।",
   "requestWithdrawn": "अनुरोध वापस ले लिया। आपका टिकट कन्फ़र्म रहेगा।",
-  "cancelRequestedBtn": "अनुरोध भेजा"
+  "cancelRequestedBtn": "अनुरोध भेजा",
+  "districtWord": "ज़िला",
+  "recommendedForYou": "आपके लिए सुझाव",
+  "busesNearPlace": "{place} के पास की बसें",
+  "boardAt": "{stop} से बैठें",
+  "addAddressForBuses": "अपने पास की बसें देखें",
+  "addAddressForBusesSub": "अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।"
 }
