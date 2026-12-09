@@ -20,7 +20,7 @@ async function start() {
   await connectDB(mongoose);
   console.log('[db] MongoDB connected');
   await Promise.all([User.syncIndexes(), Otp.syncIndexes(), Session.syncIndexes(), SeatHold.syncIndexes(), Checkout.syncIndexes(), Notification.syncIndexes(),
-    Feedback.syncIndexes(), Rating.syncIndexes(), Referral.syncIndexes()]);
+    Feedback.syncIndexes(), Rating.syncIndexes(), Referral.syncIndexes(), require('./models/ReferralCode').syncIndexes()]);
   console.log('[db] Auth indexes synced');
 
   // Unpaid online checkouts give their seats back after the payment window.

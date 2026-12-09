@@ -95,6 +95,16 @@ mount('fare-rules', pricing.fareRules, 'Fare rule', pv2.fareRule);
 router.get('/coupons/report', couponCtrl.report);
 mount('coupons', couponService.coupons, 'Coupon', cv.coupon);
 
+// Refer & Earn: programme settings, admin codes, every referral
+const referralAdmin = require('../services/referralAdmin.service');
+const referralCtrl = require('../controllers/admin/referral.controller');
+const rv = require('../validators/referral.validator');
+router.get('/referral-program', referralCtrl.getProgram);
+router.put('/referral-program', validate(rv.programSchema), referralCtrl.setProgram);
+router.get('/referrals', referralCtrl.list);
+router.post('/referrals/:id/cancel', validate(rv.cancelSchema), referralCtrl.cancel);
+mount('referral-codes', referralAdmin.codes, 'Referral code', rv.code);
+
 // Content management (banners, FAQs, legal pages)
 router.post('/content/banners/:id/image', authLimiter, imageUpload('image'), contentCtrl.uploadBannerImage);
 router.delete('/content/banners/:id/image', contentCtrl.removeBannerImage);

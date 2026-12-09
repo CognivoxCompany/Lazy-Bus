@@ -27,6 +27,9 @@ import {
   ShieldCheck,
   LifeBuoy,
   Star,
+  Gift,
+  Settings2,
+  Share2,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 
@@ -110,6 +113,17 @@ const NAV_GROUPS = [
     children: [
       { label: 'All Coupons', path: '/admin/coupons', icon: Tag },
       { label: 'Usage Reports', path: '/admin/coupons/reports', icon: BarChart3 },
+    ],
+  },
+  {
+    key: 'referral',
+    label: 'Refer & Earn',
+    icon: Gift,
+    matchPrefix: '/admin/referral',
+    children: [
+      { label: 'Program Settings', path: '/admin/referral', icon: Settings2 },
+      { label: 'Referral Codes', path: '/admin/referral/codes', icon: Tag },
+      { label: 'All Referrals', path: '/admin/referral/list', icon: Share2 },
     ],
   },
   {

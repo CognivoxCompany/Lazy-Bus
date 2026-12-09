@@ -26,13 +26,13 @@ router.get('/popular-routes', asyncHandler(async (req, res) => {
 // App home screen in one call: settings, search cities, popular routes, banners and top offers.
 router.get('/home', asyncHandler(async (req, res) => {
   cache(res);
-  const [settings, cities, popularRoutes, content, offers] = await Promise.all([
-    getPublicSettings(), pub.cities(), pub.popularRoutes(), publicContent(), publicOffers(),
+  const [settings, cities, popularRoutes, content, offers, referral] = await Promise.all([
+    getPublicSettings(), pub.cities(), pub.popularRoutes(), publicContent(), publicOffers(), require('../services/referral.service').publicInfo(),
   ]);
   sendSuccess(res, {
     message: 'Home fetched',
     data: {
-      settings, cities, popularRoutes,
+      settings, cities, popularRoutes, referral,
       banners: content.banners.filter((b) => b.placement === 'home_hero'),
       offerBanners: content.banners.filter((b) => b.placement === 'offers'),
       offers: offers.slice(0, 5),

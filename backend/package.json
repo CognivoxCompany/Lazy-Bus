@@ -21,7 +21,8 @@
     "test:trips": "node tests/trips.e2e.js",
     "test:checkout": "node tests/checkout.e2e.js",
     "test:account": "node tests/account.e2e.js",
-    "test:engage": "node tests/engage.e2e.js"
+    "test:engage": "node tests/engage.e2e.js",
+    "test:referral": "node tests/referral.e2e.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

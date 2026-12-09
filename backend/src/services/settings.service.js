@@ -47,6 +47,7 @@ function toPublicJSON(doc) {
   const out = {};
   PUBLIC_FIELDS.forEach((f) => { out[f] = doc[f]; });
   out.razorpayConfigured = razorpayConfigured();
+  out.referralEnabled = doc.referral?.enabled !== false;
   return out;
 }
 

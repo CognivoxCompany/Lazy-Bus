@@ -13,6 +13,7 @@ import Conductors from '../pages/admin/Conductors';
 import Pricing from '../pages/admin/Pricing';
 import UsersPage from '../pages/admin/Users';
 import Coupons from '../pages/admin/Coupons';
+import ReferEarn from '../pages/admin/ReferEarn';
 import Analytics from '../pages/admin/Analytics';
 import SettingsPage from '../pages/admin/Settings';
 import ProfilePage from '../pages/admin/Profile';
@@ -69,6 +70,9 @@ export default function AdminRoutes() {
                 <Route path="coupons" element={<Coupons mode="list" />} />
                 <Route path="coupons/reports" element={<Coupons mode="reports" />} />
 
+                <Route path="referral" element={<ReferEarn mode="settings" />} />
+                <Route path="referral/codes" element={<ReferEarn mode="codes" />} />
+                <Route path="referral/list" element={<ReferEarn mode="list" />} />
                 <Route path="payments" element={<PaymentsPage />} />
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="notifications" element={<NotificationsPage />} />

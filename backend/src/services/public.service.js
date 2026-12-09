@@ -1,6 +1,7 @@
 const Route = require('../models/Route');
 const Schedule = require('../models/Schedule');
 const Booking = require('../models/Booking');
+const Bus = require('../models/Bus');
 const { todayIST } = require('../utils/time');
 
 /** Active schedules that have not ended yet. */
@@ -38,15 +39,23 @@ async function popularRoutes() {
     ]),
     Schedule.aggregate([
       { $match: { ...liveSchedules(), route: { $in: ids } } },
-      { $group: { _id: '$route', minFare: { $min: '$baseFare' }, trips: { $sum: 1 } } },
+      { $sort: { baseFare: 1 } },
+      { $group: { _id: '$route', minFare: { $min: '$baseFare' }, trips: { $sum: 1 }, buses: { $push: '$bus' } } },
     ]),
   ]);
   const n = new Map(counts.map((c) => [String(c._id), c.n]));
   const f = new Map(fares.map((x) => [String(x._id), x]));
+  // Card photo: the first bus on the route (cheapest trip first) that has a photo, set in admin → Buses.
+  const photos = new Map(
+    (await Bus.find({ _id: { $in: fares.flatMap((x) => x.buses) }, imageUrl: { $nin: [null, ''] } }).select('imageUrl').lean())
+      .map((b) => [String(b._id), b.imageUrl]),
+  );
+  const photoFor = (routeId) => (f.get(routeId)?.buses || []).map((id) => photos.get(String(id))).find(Boolean) || null;
   return routes
     .map((r) => ({
       from: r.fromCity, to: r.toCity, distanceKm: r.distanceKm || null, durationMinutes: r.durationMinutes || null,
       fromFare: f.get(String(r._id))?.minFare || null, departures: f.get(String(r._id))?.trips || 0, bookings: n.get(String(r._id)) || 0,
+      imageUrl: photoFor(String(r._id)),
     }))
     .sort((a, b) => b.bookings - a.bookings || b.departures - a.departures || a.from.localeCompare(b.from))
     .slice(0, 6)

@@ -33,6 +33,27 @@ const settingSchema = new mongoose.Schema(
       },
     },
 
+    // Refer & Earn – edited from admin → Refer & Earn.
+    referral: {
+      enabled: { type: Boolean, default: true },
+      // Reward for the customer who shared the code, and for the friend who used it.
+      // flat = fixed ₹; percent = % of the friend's first trip fare, capped at maxAmount (0 = no cap).
+      referrerReward: {
+        type: { type: String, enum: ['flat', 'percent'], default: 'flat' },
+        value: { type: Number, min: 0, max: 10000, default: 100 },
+        maxAmount: { type: Number, min: 0, max: 100000, default: 0 },
+      },
+      friendReward: {
+        type: { type: String, enum: ['flat', 'percent'], default: 'flat' },
+        value: { type: Number, min: 0, max: 10000, default: 100 },
+        maxAmount: { type: Number, min: 0, max: 100000, default: 0 },
+      },
+      minTripAmount: { type: Number, min: 0, max: 100000, default: 0 }, // friend's first trip must cost at least this
+      joinWindowDays: { type: Number, min: 1, max: 365, default: 30 }, // a code can be used this many days after signing up
+      maxRewardsPerReferrer: { type: Number, min: 0, max: 10000, default: 0 }, // 0 = no limit
+      terms: { type: String, trim: true, maxlength: 2000, default: '' },
+    },
+
     // Payment methods
     razorpayEnabled: { type: Boolean, default: true },
     upiEnabled: { type: Boolean, default: true },

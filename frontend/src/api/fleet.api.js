@@ -90,3 +90,11 @@ export const ratingsApi = {
   list: (params) => apiRequest(`/admin/ratings${qs(params)}`),
   setStatus: (id, status) => apiRequest(`/admin/ratings/${id}`, { method: 'PATCH', body: { status } }),
 };
+
+export const referralApi = {
+  program: () => apiRequest('/admin/referral-program'),
+  saveProgram: (body) => apiRequest('/admin/referral-program', { method: 'PUT', body }),
+  referrals: (params) => apiRequest(`/admin/referrals${qs(params)}`),
+  cancel: (id, reason) => apiRequest(`/admin/referrals/${id}/cancel`, { method: 'POST', body: { reason } }),
+  codes: crud('referral-codes'),
+};
