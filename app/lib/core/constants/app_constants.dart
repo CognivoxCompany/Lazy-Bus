@@ -9,6 +9,7 @@ class AppConstants {
   static const String tagline = 'Book Your Journey, Hassle-Free!';
   static const String company = 'Cognivox Technology Private Limited';
   static const String version = 'v1.0.0';
-  static const String supportPhone = '+91 9304XXXX12';
-  static const String supportEmail = 'support@lazybus.in';
+  /// Fallbacks only: the live values come from admin Settings (/settings/public).
+  static const String supportPhone = '+91 74929 01703';
+  static const String supportEmail = 'laazybus@gmail.com';
 }
