@@ -15,7 +15,7 @@ const SORTS = ['price_asc', 'price_desc', 'departure', 'departure_late', 'rating
 // Departure windows used by the filter sheet (IST hours).
 const SLOTS = { early: [0, 6], morning: [6, 12], afternoon: [12, 18], night: [18, 24] };
 // Names the app uses for some amenities.
-const AMENITY_ALIAS = { charging: 'Charging Port', 'live tracking': 'GPS', water: 'Water Bottle', tv: 'TV / Entertainment', wifi: 'Wi-Fi' };
+const AMENITY_ALIAS = { charging: 'Charging Port', water: 'Water Bottle', tv: 'TV / Entertainment', wifi: 'Wi-Fi' };
 
 const isAc = (type) => !/Non-AC/i.test(type);
 const isSleeper = (type) => /(^|\s)Sleeper$/i.test(type) && !/Semi/i.test(type);

@@ -160,7 +160,6 @@ export default function BusCard({ trip }) {
                 <h4><Bus size={14} /> Bus details</h4>
                 <p className="muted-p">
                   {details.bus?.model ? `${details.bus.model}${details.bus.year ? ` (${details.bus.year})` : ''}` : details.bus?.type}
-                  {details.bus?.gpsTracking ? ' • Live GPS tracking enabled' : ''}
                 </p>
                 {details.bus?.description && <p className="muted-p" style={{ marginTop: 6 }}>{details.bus.description}</p>}
                 {details.bus?.amenities?.length > 0 && (

@@ -52,7 +52,6 @@ IconData amenityIcon(String a) {
       return Icons.water_drop_outlined;
     case 'Blanket':
       return Icons.dry_cleaning_outlined;
-    case 'Live Tracking':
     case 'GPS':
       return Icons.location_on_outlined;
     case 'Charging Port':

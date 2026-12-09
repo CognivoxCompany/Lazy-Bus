@@ -393,7 +393,6 @@ class _FilterSheetState extends State<FilterSheet> {
                                 [
                                   'Wi-Fi',
                                   'Charging',
-                                  'Live Tracking',
                                   'TV',
                                   'Water Bottle',
                                   'Blanket',

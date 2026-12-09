@@ -55,7 +55,6 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
   // Filter-sheet names -> amenity names the buses carry.
   static const _amenityNames = {
     'Charging': 'Charging Port',
-    'Live Tracking': 'GPS',
     'TV': 'TV / Entertainment',
   };
 

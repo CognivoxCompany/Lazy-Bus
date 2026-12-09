@@ -99,7 +99,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
 
     return HeaderScaffold(
       title: 'My Bookings',
-      subtitle: 'Manage your bus tickets, track, cancel or download',
+      subtitle: 'Manage your bus tickets, cancel or download',
       showBack: !widget.inShell,
       showMenu: widget.inShell,
       showBell: true,
@@ -270,16 +270,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       height: 36,
                       fontSize: 11.5,
                       onTap: () => openTicket(context, b),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: OutlineBtn(
-                      label: 'Track Bus',
-                      icon: Icons.location_on_outlined,
-                      height: 36,
-                      fontSize: 11.5,
-                      onTap: () => showComingSoon(context, 'Live bus tracking'),
                     ),
                   ),
                   const SizedBox(width: 6),

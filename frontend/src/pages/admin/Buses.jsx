@@ -156,7 +156,7 @@ function BusEditor() {
           <div className="page-title-icon"><Bus size={22} /></div>
           <div>
             <h1 className="page-title">{id ? 'Edit Bus' : 'Add New Bus'}</h1>
-            <p className="page-subtitle">Bus details, seats, amenities, GPS and photo.</p>
+            <p className="page-subtitle">Bus details, seats, amenities and photo.</p>
           </div>
         </div>
         <div className="page-actions">
@@ -228,14 +228,6 @@ function BusEditor() {
             <div className="form-field">
               <label>Color</label>
               <input className="form-control" maxLength={40} value={form.color} onChange={(e) => set('color', e.target.value)} />
-            </div>
-            <div className="form-field" style={{ justifyContent: 'flex-end' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <button type="button" className={`toggle-switch ${form.gpsTracking ? 'on' : ''}`} onClick={() => set('gpsTracking', !form.gpsTracking)}>
-                  <div className="toggle-knob" />
-                </button>
-                <span>GPS Tracking</span>
-              </label>
             </div>
             <div className="form-field" style={{ gridColumn: '1 / -1' }}>
               <label>Description</label>
@@ -428,7 +420,7 @@ function BusList() {
           <div className="page-title-icon"><Bus size={22} /></div>
           <div>
             <h1 className="page-title">Bus Management</h1>
-            <p className="page-subtitle">Registered fleet, seats, GPS status and operators.</p>
+            <p className="page-subtitle">Registered fleet, seats and operators.</p>
           </div>
         </div>
         <button className="btn btn-primary" onClick={() => navigate('/admin/buses/editor')}>
@@ -473,14 +465,13 @@ function BusList() {
                 <th>Operator</th>
                 <th>Bus Type</th>
                 <th>Seats</th>
-                <th>GPS</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {list.items.length === 0 && (
-                <EmptyRow colSpan={8} loading={list.loading}>
+                <EmptyRow colSpan={7} loading={list.loading}>
                   {list.search || statusFilter || typeFilter ? 'Koi bus nahi mili.' : 'Abhi koi bus nahi hai. "Add New Bus" se pehli bus jodein.'}
                 </EmptyRow>
               )}
@@ -506,9 +497,6 @@ function BusList() {
                   </td>
                   <td>{b.type}</td>
                   <td><strong>{b.totalSeats}</strong></td>
-                  <td>
-                    <span className={`status-badge ${b.gpsTracking ? 'badge-success' : 'badge-neutral'}`}>{b.gpsTracking ? 'On' : 'Off'}</span>
-                  </td>
                   <td><StatusBadge status={cap(b.status)} /></td>
                   <td>
                     <div className="action-btn-group">

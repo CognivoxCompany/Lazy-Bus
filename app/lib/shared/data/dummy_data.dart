@@ -201,15 +201,6 @@ class DummyData {
       unread: true,
     ),
     AppNotification(
-      title: 'Your Bus is on the Way 📍',
-      body: 'Your bus from Delhi to Jaipur has started. Track live location now.',
-      time: '5:40 PM',
-      section: 'Today',
-      type: NotifType.booking,
-      icon: Icons.directions_bus_rounded,
-      color: AppColors.primary,
-    ),
-    AppNotification(
       title: 'Booking Reminder 🔔',
       body: 'Your journey to Jaipur is tomorrow at 10:00 PM. Boarding: Delhi (ISBT).',
       time: 'Yesterday, 7:00 PM',
