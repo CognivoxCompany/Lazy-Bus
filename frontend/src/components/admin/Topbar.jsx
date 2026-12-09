@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Menu,
   Search,
@@ -105,6 +105,33 @@ function GlobalSearch({ query, setQuery }) {
   );
 }
 
+/**
+ * Title of the open page, shown in the top bar. Pages keep their own
+ * <h1 class="page-title"> (hidden on the page itself); this reads it, so
+ * titles that change (e.g. Add / Edit Bus) follow along.
+ */
+function PageHeading() {
+  const { pathname } = useLocation();
+  const [title, setTitle] = useState('');
+  useEffect(() => {
+    const main = document.querySelector('.page-container');
+    if (!main) return undefined;
+    const read = () => {
+      const t = (main.querySelector('.page-title')?.textContent || '').trim();
+      setTitle((old) => (old === t ? old : t));
+    };
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => mo.disconnect();
+  }, [pathname]);
+  useEffect(() => {
+    document.title = title ? `${title} | LazyBus Admin` : 'LazyBus Admin';
+  }, [title]);
+  if (!title) return null;
+  return <h1 className="topbar-title" key={title}>{title}</h1>;
+}
+
 /** Bell: latest system alerts for this admin, refreshed every minute and after any change. */
 function NotificationBell({ open, setOpen }) {
   const navigate = useNavigate();
@@ -192,6 +219,7 @@ export function Topbar({ onToggleSidebar, globalQuery, onGlobalQueryChange }) {
         <button className="icon-btn" onClick={onToggleSidebar} title="Toggle Sidebar">
           <Menu size={18} />
         </button>
+        <PageHeading />
         <GlobalSearch query={globalQuery} setQuery={onGlobalQueryChange} />
       </div>
 
