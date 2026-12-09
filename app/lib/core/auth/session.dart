@@ -9,6 +9,7 @@ import '../network/account_api.dart';
 import '../network/api_client.dart';
 import '../push/push_service.dart';
 import '../settings/app_prefs.dart';
+import '../../l10n/l10n.dart';
 
 /// The signed-in customer. The token is kept on the phone; the user is always re-read from the backend.
 class Session extends ChangeNotifier {
@@ -92,9 +93,7 @@ class Session extends ChangeNotifier {
       final account = await google.authenticate();
       final googleIdToken = account.authentication.idToken;
       if (googleIdToken == null) {
-        throw ApiException(
-          'Google did not return your account. Please try again.',
-        );
+        throw ApiException(l10nNow.errGoogleNoAccount);
       }
       await _firebaseLogin(
         GoogleAuthProvider.credential(idToken: googleIdToken),
@@ -103,12 +102,10 @@ class Session extends ChangeNotifier {
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return false;
       debugPrint('[google] ${e.code}: ${e.description}');
-      throw ApiException(
-        'Google login is not available right now. Please use Email.',
-      );
+      throw ApiException(l10nNow.errGoogleUnavailable);
     } on FirebaseAuthException catch (e) {
       debugPrint('[google] firebase ${e.code}: ${e.message}');
-      throw ApiException('Google login failed. Please try again or use Email.');
+      throw ApiException(l10nNow.errGoogleFailed);
     }
   }
 
@@ -116,7 +113,7 @@ class Session extends ChangeNotifier {
   Future<void> _firebaseLogin(AuthCredential credential) async {
     final cred = await FirebaseAuth.instance.signInWithCredential(credential);
     final idToken = await cred.user?.getIdToken();
-    if (idToken == null) throw ApiException('Login failed. Please try again.');
+    if (idToken == null) throw ApiException(l10nNow.errLoginFailed);
     final data = await _api.post('/auth/firebase', {'idToken': idToken}, false);
     await _save(data);
   }
@@ -172,21 +169,21 @@ class Session extends ChangeNotifier {
 
   static ApiException _phoneError(FirebaseAuthException e) => ApiException(
     switch (e.code) {
-      'invalid-phone-number' => 'Please enter a valid 10-digit mobile number.',
-      'invalid-verification-code' => 'Wrong OTP. Please check and try again.',
+      'invalid-phone-number' => l10nNow.errInvalidMobile,
+      'invalid-verification-code' => l10nNow.errWrongOtp,
       'session-expired' ||
-      'code-expired' => 'This OTP has expired. Tap Resend OTP.',
+      'code-expired' => l10nNow.errOtpExpired,
       'too-many-requests' || 'quota-exceeded' =>
-        'Too many attempts. Please try again later or use Email.',
+        l10nNow.errTooManyAttempts,
       'network-request-failed' =>
-        'Could not reach the server. Check your internet and try again.',
-      _ => 'Mobile OTP login is not available right now. Please use Email.',
+        l10nNow.errCheckInternet,
+      _ => l10nNow.errPhoneOtpUnavailable,
     },
   );
 
   Future<void> _save(Map<String, dynamic> data) async {
     final token = data['token'] as String?;
-    if (token == null) throw ApiException('Login failed. Please try again.');
+    if (token == null) throw ApiException(l10nNow.errLoginFailed);
     _api.token = token;
     user = Map<String, dynamic>.from(data['user'] as Map);
     final prefs = await SharedPreferences.getInstance();

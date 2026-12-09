@@ -3,19 +3,19 @@ import 'package:flutter/material.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/content_api.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /// "09 Dec 2026, 12:34 PM"
 String supportDateTime(DateTime? d) {
   if (d == null) return '';
   final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  return '${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}, '
+  return '${d.day.toString().padLeft(2, '0')} ${monthShort(d.month)} ${d.year}, '
       '$h:${d.minute.toString().padLeft(2, '0')} ${d.hour < 12 ? 'AM' : 'PM'}';
 }
 
 String supportError(Object e) =>
-    e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
+    e is ApiException ? e.message : l10nNow.errReachLazyBus;
 
 void supportToast(BuildContext context, String msg) {
   ScaffoldMessenger.of(context)
@@ -44,7 +44,7 @@ class RequestStatusChip extends StatelessWidget {
   }
 }
 
-/// "Raise Request" form. Returns the new request, or null when cancelled.
+/// context.l10n.raiseRequest form. Returns the new request, or null when cancelled.
 Future<SupportRequest?> showRaiseRequestDialog(BuildContext context) {
   final subject = TextEditingController();
   final message = TextEditingController();
@@ -54,48 +54,49 @@ Future<SupportRequest?> showRaiseRequestDialog(BuildContext context) {
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
-        title: const Text('Raise Request'),
+        title: Text(context.l10n.raiseRequest),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: category,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: SupportRequest.categories.entries
-                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
+                decoration: InputDecoration(labelText: context.l10n.category),
+                items: SupportRequest.categoryKeys
+                    .map((k) => DropdownMenuItem(
+                        value: k, child: Text(SupportRequest.categoryName(k))))
                     .toList(),
                 onChanged: (v) => setLocal(() => category = v ?? 'other'),
               ),
               TextField(
                 controller: subject,
                 maxLength: 120,
-                decoration: const InputDecoration(
-                    labelText: 'Subject', hintText: 'e.g. Refund not received'),
+                decoration: InputDecoration(
+                    labelText: context.l10n.subject, hintText: context.l10n.subjectHint),
               ),
               TextField(
                 controller: message,
                 maxLines: 4,
                 maxLength: 2000,
-                decoration: const InputDecoration(
-                    labelText: 'Describe the problem',
-                    hintText: 'Booking number, what happened, when…'),
+                decoration: InputDecoration(
+                    labelText: context.l10n.describeProblem,
+                    hintText: context.l10n.describeProblemHint),
               ),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
           ElevatedButton(
             onPressed: busy
                 ? null
                 : () async {
                     if (subject.text.trim().length < 5) {
-                      supportToast(context, 'Subject must be at least 5 characters.');
+                      supportToast(context, context.l10n.subjectMin);
                       return;
                     }
                     if (message.text.trim().length < 10) {
-                      supportToast(context, 'Please describe the problem (at least 10 characters).');
+                      supportToast(context, context.l10n.describeMin);
                       return;
                     }
                     setLocal(() => busy = true);
@@ -108,14 +109,14 @@ Future<SupportRequest?> showRaiseRequestDialog(BuildContext context) {
                       if (ctx.mounted) Navigator.pop(ctx, r);
                       if (context.mounted) {
                         supportToast(context,
-                            'Request ${r.ticketNo} raised. Our team will get back to you shortly.');
+                            context.l10n.requestRaised(r.ticketNo));
                       }
                     } catch (e) {
                       setLocal(() => busy = false);
                       if (context.mounted) supportToast(context, supportError(e));
                     }
                   },
-            child: Text(busy ? 'Sending…' : 'Submit'),
+            child: Text(busy ? context.l10n.sending : context.l10n.submit),
           ),
         ],
       ),

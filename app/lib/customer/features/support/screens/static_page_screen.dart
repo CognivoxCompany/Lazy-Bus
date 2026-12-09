@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 /// About Us / Privacy Policy / Terms & Conditions. Text comes from the admin CMS
 /// (Content → Pages); the built-in text below is shown until a page is published
@@ -47,7 +48,7 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
     final body = page != null && page.body.trim().isNotEmpty ? page.body : _bodyFor(title);
     final updated = page?.updatedAt;
     return HeaderScaffold(
-      title: title,
+      title: _displayTitle,
       subtitle: AppConstants.company,
       headerHeight: 180,
       children: [
@@ -56,13 +57,13 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(page?.title.isNotEmpty == true ? page!.title : title,
+              Text(page?.title.isNotEmpty == true ? page!.title : _displayTitle,
                   style: const TextStyle(
                       fontSize: 19, fontWeight: FontWeight.w800)),
               if (updated != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text('Last updated ${prettyDate(apiDate(updated))}',
+                  child: Text(context.l10n.lastUpdated(prettyDate(apiDate(updated))),
                       style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey)),
                 ),
               const SizedBox(height: 10),
@@ -114,13 +115,25 @@ class _StaticPageScreenState extends State<StaticPageScreen> {
     return out;
   }
 
+  /// Built-in text, shown until the page is published in the admin CMS.
   String _bodyFor(String t) {
-    if (t.contains('Privacy')) {
-      return '${AppConstants.appName} respects your privacy. We collect only the details needed to book bus tickets, send boarding alerts, and process refunds securely.\n\n• Phone number & email are used for OTP login and ticket delivery.\n• Payment information is processed through encrypted gateways.\n• We never sell or share your personal details with third parties.';
-    }
-    if (t.contains('Terms')) {
-      return 'Welcome to ${AppConstants.appName}.\n\n• Passengers must carry a valid Govt. photo ID during bus travel.\n• Reach your boarding point 15–20 minutes prior to departure.\n• Free cancellation is allowed up to 4 hours before departure unless specified otherwise by the bus operator.';
-    }
-    return '${AppConstants.appName} by ${AppConstants.company} makes intercity bus travel across India simple, fast, and reliable.\n\nSearch buses, pick your preferred seats, choose convenient boarding & dropping points, apply coupons, and get instant E-Tickets.\n\nSupport: ${AppConstants.supportEmail}\nPhone: ${AppConstants.supportPhone}';
+    final l = context.l10n;
+    if (t.contains('Privacy')) return l.staticPrivacyBody(AppConstants.appName);
+    if (t.contains('Terms')) return l.staticTermsBody(AppConstants.appName);
+    return l.staticAboutBody(
+      AppConstants.appName,
+      AppConstants.company,
+      AppConstants.supportEmail,
+      AppConstants.supportPhone,
+    );
   }
+
+  /// Page name in the app's language (the route passes the English name).
+  String get _displayTitle => switch (_slug) {
+        'privacy' => context.l10n.privacyPolicy,
+        'terms' => context.l10n.termsConditions,
+        'cancellation-policy' => context.l10n.cancellationPolicy,
+        'contact' => context.l10n.contactUs,
+        _ => context.l10n.aboutUs,
+      };
 }

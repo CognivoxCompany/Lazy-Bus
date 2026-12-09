@@ -8,6 +8,7 @@ import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class SeatSelectionScreen extends StatefulWidget {
   const SeatSelectionScreen({super.key});
@@ -52,7 +53,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     if (b == null || !_live) {
       setState(() {
         _loading = false;
-        _error = 'Please search and pick a bus first.';
+        _error = l10nNow.pickBusFirst;
       });
       return;
     }
@@ -102,7 +103,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       } else {
         final max = _map?.maxSeatsPerBooking ?? _draft.maxSeatsPerBooking;
         if (_selected.length >= max) {
-          _toast('Maximum $max seats can be selected');
+          _toast(context.l10n.maxSeatsSelected('$max'));
           return;
         }
         _selected.add(id);
@@ -121,13 +122,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   Future<void> _continue() async {
     if (_busy) return;
     if (_selected.isEmpty) {
-      _toast('Please select at least 1 seat');
+      _toast(context.l10n.selectAtLeastOneSeat);
       return;
     }
     final b = _bus;
     if (b == null || !_live) return;
     if (!Session.instance.isLoggedIn) {
-      _toast('Please login to book seats');
+      _toast(context.l10n.loginToBookSeats);
       Navigator.pushNamed(context, '/login');
       return;
     }
@@ -160,19 +161,20 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     final decks = _map?.decks ?? const <SeatDeck>[];
 
     return HeaderScaffold(
-      title: 'Select Seats',
+      title: context.l10n.selectSeats,
       subtitle: '${bus.operator} • ${bus.type}',
       headerHeight: 175,
       bottomBar: BottomPriceBar(
         amount: rupee(total),
-        label: 'Total Fare (${seats.length} Seats)',
+        labelOnTop: true,
+        label: context.l10n.totalFareSeats(seats.length),
         middle: Text(
-          seats.isEmpty ? 'No seats selected' : 'Seats: ${seats.join(', ')}',
+          seats.isEmpty ? context.l10n.noSeatsSelected : context.l10n.seatsList(seats.join(', ')),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
         ),
-        buttonText: _busy ? 'Holding...' : 'Continue',
+        buttonText: _busy ? context.l10n.holding : context.l10n.continueBtn,
         onTap: _continue,
       ),
       children: [
@@ -184,13 +186,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _legend('Available', Colors.white, AppColors.border),
+                _legend(context.l10n.seatAvailable, Colors.white, AppColors.border),
                 const SizedBox(width: 10),
-                _legend('Selected', AppColors.orange, AppColors.orange),
+                _legend(context.l10n.seatSelected, AppColors.orange, AppColors.orange),
                 const SizedBox(width: 10),
-                _legend('Booked', const Color(0xFFD5DAE5), const Color(0xFFD5DAE5)),
+                _legend(context.l10n.seatBooked, const Color(0xFFD5DAE5), const Color(0xFFD5DAE5)),
                 const SizedBox(width: 10),
-                _legend('Ladies', const Color(0xFFFCE4EC), const Color(0xFFE91E63)),
+                _legend(context.l10n.seatLadies, const Color(0xFFFCE4EC), const Color(0xFFE91E63)),
               ],
             ),
           ),
@@ -207,14 +209,14 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                 const Icon(Icons.event_seat_outlined,
                     size: 40, color: AppColors.textGrey),
                 const SizedBox(height: 8),
-                Text(_error ?? 'Seat layout is not available for this bus.',
+                Text(_error ?? context.l10n.seatLayoutUnavailable,
                     textAlign: TextAlign.center),
                 if (_live) ...[
                   const SizedBox(height: 10),
                   TextButton.icon(
                     onPressed: _load,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+                    label: Text(context.l10n.tryAgain),
                   ),
                 ],
               ],
@@ -259,7 +261,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                       fontWeight: FontWeight.w700)),
               Row(
                 children: [
-                  const Text('Front',
+                  Text(context.l10n.front,
                       style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textGrey,
@@ -367,7 +369,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                     fontSize: 13,
                     color: textColor)),
             if (isLadies)
-              Text('Ladies',
+              Text(context.l10n.seatLadies,
                   style: TextStyle(fontSize: 9.5, color: textColor)),
           ],
         ),

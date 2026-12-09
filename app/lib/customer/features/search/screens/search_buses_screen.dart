@@ -6,6 +6,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/city_picker.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class SearchBusesScreen extends StatefulWidget {
   final bool inShell;
@@ -60,7 +61,7 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
           return ListTile(
             leading: const Icon(Icons.people_outline, color: AppColors.primary),
             title: Text(
-              '$count Passenger${count > 1 ? 's' : ''}',
+              context.l10n.passengersCount(count),
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             trailing: _draft.passengerCount == count
@@ -77,29 +78,14 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
   }
 
   String _fmtDate(DateTime d) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
+    return prettyDate(apiDate(d));
   }
 
   @override
   Widget build(BuildContext context) {
     return HeaderScaffold(
-      title: 'Search Buses',
-      subtitle: 'Find the best buses for your journey',
+      title: context.l10n.searchBuses,
+      subtitle: context.l10n.searchSubtitle,
       showBack: !widget.inShell,
       showMenu: widget.inShell,
       children: [
@@ -115,14 +101,14 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
                     children: [
                       _fieldBox(
                         Icons.location_on_outlined,
-                        'From',
+                        context.l10n.from,
                         _draft.from,
                         () => _pickCity(true),
                       ),
                       const SizedBox(height: 10),
                       _fieldBox(
                         Icons.location_on_outlined,
-                        'To',
+                        context.l10n.to,
                         _draft.to,
                         () => _pickCity(false),
                       ),
@@ -163,24 +149,24 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
               const SizedBox(height: 10),
               _fieldBox(
                 Icons.calendar_month_outlined,
-                'Journey Date',
+                context.l10n.journeyDate,
                 _fmtDate(_draft.date),
                 _pickDate,
               ),
               const SizedBox(height: 10),
               _fieldBox(
                 Icons.people_outline,
-                'Passengers',
-                '${_draft.passengerCount} Passenger${_draft.passengerCount > 1 ? 's' : ''}',
+                context.l10n.passengers,
+                context.l10n.passengersCount(_draft.passengerCount),
                 _pickPassengers,
               ),
               const SizedBox(height: 16),
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.bolt_rounded, color: AppColors.orange, size: 22),
                   SizedBox(width: 6),
                   Text(
-                    'Quick Options',
+                    context.l10n.quickOptions,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -188,30 +174,30 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  _quickChip(0, 'Today', DateTime.now()),
+                  _quickChip(0, context.l10n.today, DateTime.now()),
                   const SizedBox(width: 8),
                   _quickChip(
                     1,
-                    'Tomorrow',
+                    context.l10n.tomorrow,
                     DateTime.now().add(const Duration(days: 1)),
                   ),
                   const SizedBox(width: 8),
                   _quickChip(
                     2,
-                    'This Weekend',
+                    context.l10n.thisWeekend,
                     DateTime.now().add(const Duration(days: 3)),
                   ),
                 ],
               ),
               const SizedBox(height: 18),
               GradientButton(
-                label: 'Search Buses',
+                label: context.l10n.searchBuses,
                 icon: Icons.search,
                 onTap: () {
                   if (_draft.from == _draft.to) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('From and To cities must be different.'),
+                      SnackBar(
+                        content: Text(context.l10n.fromToDifferent),
                       ),
                     );
                     return;
@@ -226,11 +212,11 @@ class _SearchBusesScreenState extends State<SearchBusesScreen> {
         IntrinsicHeight(
           child: Row(
             children: [
-              _trust(Icons.verified_user_rounded, 'Safe & Secure\nBooking'),
+              _trust(Icons.verified_user_rounded, context.l10n.trustSafe),
               Container(width: 1, color: AppColors.border),
-              _trust(Icons.directions_bus_rounded, 'Wide Range\nof Buses'),
+              _trust(Icons.directions_bus_rounded, context.l10n.trustWideRange),
               Container(width: 1, color: AppColors.border),
-              _trust(Icons.discount_rounded, 'Best Prices\n& Offers'),
+              _trust(Icons.discount_rounded, context.l10n.trustBestPrices),
             ],
           ),
         ),

@@ -9,6 +9,7 @@ import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/booking_actions.dart';
 import '../widgets/ticket_tools.dart';
+import '../../../../l10n/l10n.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   final bool inShell;
@@ -20,7 +21,12 @@ class MyBookingsScreen extends StatefulWidget {
 
 class _MyBookingsScreenState extends State<MyBookingsScreen> {
   static const _views = ['all', 'upcoming', 'completed', 'cancelled'];
-  static const _labels = ['All', 'Upcoming', 'Completed', 'Cancelled'];
+  List<String> get _labels => [
+        context.l10n.all,
+        context.l10n.statusUpcoming,
+        context.l10n.statusCompleted,
+        context.l10n.statusCancelled,
+      ];
 
   int _tab = 0;
   final List<Booking> _items = [];
@@ -98,8 +104,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
     ];
 
     return HeaderScaffold(
-      title: 'My Bookings',
-      subtitle: 'Manage your bus tickets, track, cancel or download',
+      title: context.l10n.navMyBookings,
+      subtitle: context.l10n.myBookingsSubtitle,
       showBack: !widget.inShell,
       showMenu: widget.inShell,
       showBell: true,
@@ -147,7 +153,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           child: TextButton.icon(
             onPressed: () => Navigator.pushNamed(context, '/history'),
             icon: const Icon(Icons.history, size: 18),
-            label: const Text('View Full Booking History'),
+            label: Text(context.l10n.viewFullHistory),
           ),
         ),
         if (_loading)
@@ -161,8 +167,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           _message(
             Icons.confirmation_number_outlined,
             _tab == 0
-                ? 'No bookings yet. Your tickets will show here after you book a bus.'
-                : 'No ${_labels[_tab].toLowerCase()} bookings.',
+                ? context.l10n.noBookingsYetLong
+                : context.l10n.noBookingsInTab(_labels[_tab].toLowerCase()),
           )
         else ...[
           ..._items.map((b) => _bookingCard(context, b)),
@@ -175,7 +181,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                     )
                   : TextButton(
                       onPressed: () => _load(more: true),
-                      child: const Text('Load more'),
+                      child: Text(context.l10n.loadMore),
                     ),
             ),
         ],
@@ -211,13 +217,13 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           InfoStrip([
             InfoItem(
               icon: Icons.event_seat_outlined,
-              label: 'Seats',
+              label: context.l10n.seats,
               value: b.seats,
               valueSize: 13.5,
             ),
             InfoItem(
               icon: Icons.people_outline,
-              label: 'Passengers',
+              label: context.l10n.passengers,
               value: '${b.passengers}',
               valueSize: 14,
             ),
@@ -231,8 +237,8 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 ? Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'Refunded',
+                      Text(
+                        context.l10n.refunded,
                         style: TextStyle(
                           fontSize: 11,
                           color: AppColors.green,
@@ -265,7 +271,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 children: [
                   Expanded(
                     child: OutlineBtn(
-                      label: 'View Ticket',
+                      label: context.l10n.viewTicket,
                       icon: Icons.visibility_outlined,
                       height: 36,
                       fontSize: 11.5,
@@ -275,17 +281,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   const SizedBox(width: 6),
                   Expanded(
                     child: OutlineBtn(
-                      label: 'Track Bus',
+                      label: context.l10n.trackBus,
                       icon: Icons.location_on_outlined,
                       height: 36,
                       fontSize: 11.5,
-                      onTap: () => showComingSoon(context, 'Live bus tracking'),
+                      onTap: () => showComingSoon(context, context.l10n.liveBusTracking),
                     ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: OutlineBtn(
-                      label: 'Cancel',
+                      label: context.l10n.cancel,
                       icon: Icons.cancel_outlined,
                       color: AppColors.red,
                       height: 36,
@@ -293,9 +299,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                       onTap: b.canCancel
                           ? () => _cancel(b)
                           : () => ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Cancellation window has closed for this trip. Please contact support.',
+                                  context.l10n.cancellationWindowClosed,
                                 ),
                               ),
                             ),
@@ -308,7 +314,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 children: [
                   Expanded(
                     child: OutlineBtn(
-                      label: 'View Ticket',
+                      label: context.l10n.viewTicket,
                       icon: Icons.visibility_outlined,
                       height: 38,
                       fontSize: 13,
@@ -318,7 +324,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: OutlineBtn(
-                      label: 'Download PDF',
+                      label: context.l10n.downloadPdf1,
                       icon: Icons.download_rounded,
                       height: 38,
                       fontSize: 13,
@@ -349,7 +355,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
             TextButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(context.l10n.tryAgain),
             ),
         ],
       ),

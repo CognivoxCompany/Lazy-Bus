@@ -3,6 +3,7 @@ import 'core/push/push_service.dart';
 import 'core/settings/app_prefs.dart';
 import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
+import 'l10n/l10n.dart';
 import 'customer/features/auth/screens/forgot_password_screen.dart';
 import 'customer/features/auth/screens/login_screen.dart';
 import 'customer/features/auth/screens/onboarding_screen.dart';
@@ -34,8 +35,19 @@ class LazyBusApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Settings → Language: the whole app switches as soon as it changes.
+    return ValueListenableBuilder<String>(
+      valueListenable: AppPrefs.instance.language,
+      builder: (context, language, _) => _app(Locale(language)),
+    );
+  }
+
+  Widget _app(Locale locale) {
     return MaterialApp(
       title: AppConstants.appName,
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       debugShowCheckedModeBanner: false,
       navigatorKey: PushService.navigatorKey,
       scaffoldMessengerKey: PushService.messengerKey,

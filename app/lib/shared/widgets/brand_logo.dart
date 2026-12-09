@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 
 /// Mockup jaisa logo: orange-blue swoosh + 2 color brand text.
 class BrandLogo extends StatelessWidget {
@@ -60,7 +61,7 @@ class BrandLogo extends StatelessWidget {
                 Container(width: 16, height: 1.2, color: first),
                 const SizedBox(width: 6),
                 Text(
-                  AppConstants.tagline,
+                  context.l10n.appTagline,
                   style: TextStyle(
                     color: first,
                     fontSize: size * 0.42,

@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Profile → Saved Addresses: places the customer usually boards from or gets off at.
 class SavedAddressesScreen extends StatefulWidget {
@@ -41,12 +42,12 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
 
   Future<void> _edit([SavedAddress? a]) async {
     if (a == null && (_list?.length ?? 0) >= AccountApi.addressLimit) {
-      _toast('You can save up to ${AccountApi.addressLimit} addresses.');
+      _toast(context.l10n.addressLimit('${AccountApi.addressLimit}'));
       return;
     }
     final saved = await showAddressForm(context, a, first: (_list?.isEmpty ?? true));
     if (saved != null && mounted) {
-      _toast(a == null ? 'Address saved' : 'Address updated');
+      _toast(a == null ? context.l10n.addressSaved : context.l10n.addressUpdated);
       _load();
     }
   }
@@ -65,7 +66,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
         isDefault: true,
       );
       if (mounted) {
-        _toast('${a.title} is now your default address');
+        _toast(context.l10n.defaultAddressSet(a.title));
         _load();
       }
     } catch (e) {
@@ -77,14 +78,14 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove address?'),
-        content: Text('${a.title} (${a.line1}) will be removed from your saved addresses.'),
+        title: Text(context.l10n.removeAddressQ),
+        content: Text(context.l10n.removeAddressBody(a.title, a.line1)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.l10n.keep)),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.red),
-            child: const Text('Remove'),
+            child: Text(context.l10n.remove),
           ),
         ],
       ),
@@ -93,7 +94,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
     try {
       await _api.deleteAddress(a.id);
       if (!mounted) return;
-      _toast('Address removed');
+      _toast(context.l10n.addressRemoved);
       _load();
     } catch (e) {
       if (mounted) _toast('$e');
@@ -110,14 +111,14 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
   Widget build(BuildContext context) {
     final list = _list;
     return HeaderScaffold(
-      title: 'Saved Addresses',
-      subtitle: 'Your usual boarding & dropping locations',
+      title: context.l10n.savedAddresses,
+      subtitle: context.l10n.savedAddressesSub,
       headerHeight: 180,
       bottomBar: Container(
         color: Colors.white,
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
         child: GradientButton(
-          label: 'Add Address',
+          label: context.l10n.addAddress,
           icon: Icons.add_location_alt_outlined,
           height: 48,
           onTap: () => _edit(),
@@ -134,7 +135,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                 TextButton.icon(
                   onPressed: _load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -145,13 +146,13 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (list.isEmpty)
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 Icon(Icons.location_on_outlined, size: 40, color: AppColors.textGrey),
                 SizedBox(height: 8),
                 Text(
-                  'No saved addresses yet. Add your home, office or hostel to find nearby boarding points faster.',
+                  context.l10n.noSavedAddresses,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -185,7 +186,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                             ),
                             if (a.isDefault) ...[
                               const SizedBox(width: 6),
-                              const Pill('Default'),
+                              Pill(context.l10n.defaultBadge),
                             ],
                           ],
                         ),
@@ -201,7 +202,7 @@ class _SavedAddressesScreenState extends State<SavedAddressesScreen> {
                               minimumSize: const Size(0, 32),
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: const Text('Set as default', style: TextStyle(fontSize: 12.5)),
+                            child: Text(context.l10n.setAsDefault, style: TextStyle(fontSize: 12.5)),
                           )
                         else
                           const SizedBox(height: 6),
@@ -270,13 +271,13 @@ class _AddressFormState extends State<_AddressForm> {
     final pin = _pincode.text.trim();
     String? err;
     if (_label == 'other' && _name.text.trim().isEmpty) {
-      err = 'Give this address a name, e.g. Hostel';
+      err = context.l10n.errAddressName;
     } else if (_line1.text.trim().length < 3) {
-      err = 'Enter the address (house / street / area)';
+      err = context.l10n.errAddressLine;
     } else if (_city.text.trim().length < 2) {
-      err = 'Enter the city';
+      err = context.l10n.errCity;
     } else if (pin.isNotEmpty && !RegExp(r'^[1-9]\d{5}$').hasMatch(pin)) {
-      err = 'PIN code must be 6 digits';
+      err = context.l10n.errPinCode;
     }
     if (err != null) {
       setState(() => _error = err);
@@ -373,37 +374,37 @@ class _AddressFormState extends State<_AddressForm> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.a == null ? 'Add Address' : 'Edit Address',
+            Text(widget.a == null ? context.l10n.addAddress : context.l10n.editAddress,
                 style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 12),
             Row(
               children: [
-                _labelBtn('home', 'Home', Icons.home_outlined),
-                _labelBtn('work', 'Work', Icons.work_outline),
-                _labelBtn('other', 'Other', Icons.location_on_outlined),
+                _labelBtn('home', context.l10n.addressHome, Icons.home_outlined),
+                _labelBtn('work', context.l10n.addressWork, Icons.work_outline),
+                _labelBtn('other', context.l10n.addressOther, Icons.location_on_outlined),
               ],
             ),
             const SizedBox(height: 12),
-            if (_label == 'other') _field('Address name *  (e.g. Hostel)', _name, maxLength: 60),
-            _field('House / Street / Area *', _line1, maxLength: 200, caps: TextCapitalization.sentences),
-            _field('Landmark', _landmark, maxLength: 120),
+            if (_label == 'other') _field(context.l10n.addressNameField, _name, maxLength: 60),
+            _field(context.l10n.addressLineField, _line1, maxLength: 200, caps: TextCapitalization.sentences),
+            _field(context.l10n.landmark, _landmark, maxLength: 120),
             Row(
               children: [
-                Expanded(child: _field('City *', _city, maxLength: 100)),
+                Expanded(child: _field(context.l10n.cityReq, _city, maxLength: 100)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _field('PIN code', _pincode,
+                  child: _field(context.l10n.pinCode, _pincode,
                       keyboard: TextInputType.number, maxLength: 6, caps: TextCapitalization.none),
                 ),
               ],
             ),
-            _field('State', _state, maxLength: 100),
+            _field(context.l10n.state, _state, maxLength: 100),
             CheckboxListTile(
               value: _isDefault,
               onChanged: lockedDefault ? null : (v) => setState(() => _isDefault = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('Make this my default address', style: TextStyle(fontSize: 14)),
+              title: Text(context.l10n.makeDefaultAddress, style: TextStyle(fontSize: 14)),
             ),
             if (_error != null)
               Padding(
@@ -412,7 +413,7 @@ class _AddressFormState extends State<_AddressForm> {
                     style: const TextStyle(color: AppColors.red, fontWeight: FontWeight.w700)),
               ),
             GradientButton(
-              label: _saving ? 'Saving...' : 'Save Address',
+              label: _saving ? context.l10n.saving : context.l10n.saveAddress,
               icon: Icons.check,
               height: 48,
               onTap: _saving ? () {} : _save,

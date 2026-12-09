@@ -9,6 +9,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import 'filter_sheet.dart';
+import '../../../../l10n/l10n.dart';
 
 class AvailableBusesScreen extends StatefulWidget {
   const AvailableBusesScreen({super.key});
@@ -46,7 +47,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
         setState(
           () => _error = e is ApiException
               ? e.message
-              : 'Could not load buses. Please try again.',
+              : context.l10n.errLoadBuses,
         );
       }
     }
@@ -119,22 +120,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
   }
 
   String _fmtDate(DateTime d) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
+    return prettyDate(apiDate(d));
   }
 
   Future<void> _openFilterSheet() async {
@@ -156,7 +142,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
   Widget build(BuildContext context) {
     final buses = _filteredBuses;
     return HeaderScaffold(
-      title: 'Available Buses',
+      title: context.l10n.availableBuses,
       subtitle: '${_draft.from}  →  ${_draft.to}',
       headerHeight: 210,
       headerExtra: Padding(
@@ -167,7 +153,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '${_fmtDate(_draft.date)}   |   ${_draft.passengerCount} Passenger${_draft.passengerCount > 1 ? 's' : ''}',
+                '${_fmtDate(_draft.date)}   |   ${context.l10n.passengersCount(_draft.passengerCount)}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white, fontSize: 13),
@@ -182,9 +168,9 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _chip('Sort ↑↓', false, onTap: _openFilterSheet),
+              _chip(context.l10n.sortChip, false, onTap: _openFilterSheet),
               _chip(
-                'Filters',
+                context.l10n.filters,
                 _filter.hasActive,
                 icon: Icons.filter_list,
                 dot: true,
@@ -231,8 +217,8 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             Expanded(
               child: Text(
                 _buses == null
-                    ? (_error == null ? 'Searching buses…' : 'Search failed')
-                    : '${buses.length} Bus${buses.length == 1 ? '' : 'es'} Found',
+                    ? (_error == null ? context.l10n.searchingBuses : context.l10n.searchFailed)
+                    : context.l10n.busesFound(buses.length),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -248,7 +234,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    _filter.sortBy,
+                    filterLabel(context, _filter.sortBy),
                     style: const TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
@@ -267,14 +253,14 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_error != null)
-          _message(Icons.wifi_off_rounded, _error!, 'Try Again', _load)
+          _message(Icons.wifi_off_rounded, _error!, context.l10n.tryAgainCaps, _load)
         else if (_buses!.isEmpty)
           _message(
             Icons.directions_bus_outlined,
-            'No buses from ${_draft.from} to ${_draft.to} on ${_fmtDate(_draft.date)}',
-            'Change Date',
+            context.l10n.noBusesOn(_draft.from, _draft.to, _fmtDate(_draft.date)),
+            context.l10n.changeDate,
             () => Navigator.pop(context),
-            sub: 'Try another date or route.',
+            sub: context.l10n.tryAnotherDate,
           )
         else if (buses.isEmpty)
           AppCard(
@@ -287,13 +273,13 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                   color: AppColors.textGrey,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'No buses match these filters',
+                Text(
+                  context.l10n.noBusesMatch,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 OutlineBtn(
-                  label: 'Clear Filters',
+                  label: context.l10n.clearFilters,
                   onTap: () =>
                       setState(() => _filter = const BusFilterOptions()),
                 ),
@@ -368,7 +354,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                 const SizedBox(width: 5),
               ],
               Text(
-                label,
+                filterLabel(context, label),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
@@ -418,8 +404,8 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                           color: AppColors.orange,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Text(
-                          'Popular',
+                        child: Text(
+                          context.l10n.popular,
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -523,8 +509,8 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    const Text(
-                      'per seat',
+                    Text(
+                      context.l10n.perSeat,
                       style: TextStyle(
                         fontSize: 11.5,
                         color: AppColors.textGrey,
@@ -551,7 +537,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
-                      '${b.seatsLeft} Seats Available',
+                      context.l10n.seatsAvailable(b.seatsLeft),
                       style: const TextStyle(
                         color: AppColors.green,
                         fontWeight: FontWeight.w700,
@@ -559,8 +545,8 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                       ),
                     ),
                     if (b.fillingFast)
-                      const Pill(
-                        '🔥 Filling Fast',
+                      Pill(
+                        context.l10n.fillingFast,
                         color: AppColors.red,
                         bg: AppColors.redLight,
                         fontSize: 11,
@@ -572,7 +558,7 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
               SizedBox(
                 width: 126,
                 child: GradientButton(
-                  label: 'Select Seats',
+                  label: context.l10n.selectSeats,
                   trailingIcon: Icons.arrow_forward,
                   height: 36,
                   fontSize: 12.5,

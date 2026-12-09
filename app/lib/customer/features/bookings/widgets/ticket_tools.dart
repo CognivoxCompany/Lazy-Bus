@@ -12,6 +12,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/network/content_api.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
+import '../../../../l10n/l10n.dart';
 
 /* E-Ticket actions: share, PDF (save / print), WhatsApp and Add to Calendar. */
 
@@ -32,7 +33,7 @@ String ticketText(Booking b) {
   final lines = [
     '${AppConstants.appName} bus ticket – Booking confirmed',
     '${b.fromCity} → ${b.toCity}',
-    'Date: ${b.depDate}, departs ${b.depTime}',
+    'Date: ${b.depDateEn}, departs ${b.depTime}',
     'PNR: ${b.pnr}${b.bookingNo.isNotEmpty ? '  •  Booking ID: ${b.bookingNo}' : ''}',
     'Bus: ${b.operator}${b.type.isNotEmpty ? ' (${b.type})' : ''}',
     'Seats: ${b.seats}',
@@ -132,8 +133,8 @@ Future<Uint8List> buildTicketPdf(Booking b) async {
                         style: const pw.TextStyle(fontSize: 11, color: grey)),
                     pw.SizedBox(height: 12),
                     pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                      pw.Expanded(child: field('Departure', '${b.depDate}\n${b.depTime}')),
-                      pw.Expanded(child: field('Arrival', '${b.arrDate}\n${b.arrTime}')),
+                      pw.Expanded(child: field('Departure', '${b.depDateEn}\n${b.depTime}')),
+                      pw.Expanded(child: field('Arrival', '${b.arrDateEn}\n${b.arrTime}')),
                       pw.Expanded(child: field('Duration', b.duration)),
                     ]),
                     pw.SizedBox(height: 10),
@@ -217,7 +218,7 @@ Future<void> downloadTicketPdf(BuildContext context, Booking b) async {
     final bytes = await buildTicketPdf(b);
     await Printing.layoutPdf(onLayout: (_) async => bytes, name: _fileName(b));
   } catch (_) {
-    if (context.mounted) _toast(context, 'Could not create the ticket PDF. Please try again.');
+    if (context.mounted) _toast(context, context.l10n.errTicketPdf);
   }
 }
 
@@ -235,7 +236,7 @@ Future<void> shareTicket(BuildContext context, Booking b) async {
     try {
       await SharePlus.instance.share(ShareParams(text: ticketText(b)));
     } catch (_) {
-      if (context.mounted) _toast(context, 'Could not open the share menu.');
+      if (context.mounted) _toast(context, context.l10n.errShareMenu);
     }
   }
 }
@@ -253,7 +254,7 @@ Future<void> shareOnWhatsApp(BuildContext context, Booking b) async {
 Future<void> addTripToCalendar(BuildContext context, Booking b) async {
   final start = b.departureAt;
   if (start == null) {
-    _toast(context, 'Trip time is not available for this ticket.');
+    _toast(context, context.l10n.tripTimeUnavailable);
     return;
   }
   final end = start.add(Duration(minutes: b.durationMinutes > 0 ? b.durationMinutes : 60));
@@ -265,8 +266,8 @@ Future<void> addTripToCalendar(BuildContext context, Booking b) async {
       startDate: start,
       endDate: end,
     ));
-    if (!ok && context.mounted) _toast(context, 'No calendar app found on this phone.');
+    if (!ok && context.mounted) _toast(context, context.l10n.noCalendarApp);
   } catch (_) {
-    if (context.mounted) _toast(context, 'No calendar app found on this phone.');
+    if (context.mounted) _toast(context, context.l10n.noCalendarApp);
   }
 }

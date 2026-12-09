@@ -7,6 +7,7 @@ import '../features/home/screens/home_screen.dart';
 import '../features/offers/screens/offers_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/search/screens/search_buses_screen.dart';
+import '../../l10n/l10n.dart';
 
 class MainShell extends StatefulWidget {
   final int initialIndex;
@@ -62,16 +63,17 @@ class CustomerBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final t = context.l10n;
     final items = [
-      (Icons.home_rounded, Icons.home_outlined, 'Home'),
-      (Icons.search_rounded, Icons.search_rounded, 'Search'),
+      (Icons.home_rounded, Icons.home_outlined, t.navHome),
+      (Icons.search_rounded, Icons.search_rounded, t.navSearch),
       (
         Icons.confirmation_number_rounded,
         Icons.confirmation_number_outlined,
-        'My Bookings',
+        t.navMyBookings,
       ),
-      (Icons.local_offer_rounded, Icons.local_offer_outlined, 'Offers'),
-      (Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
+      (Icons.local_offer_rounded, Icons.local_offer_outlined, t.navOffers),
+      (Icons.person_rounded, Icons.person_outline_rounded, t.navProfile),
     ];
 
     return Container(

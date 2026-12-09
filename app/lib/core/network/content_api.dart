@@ -1,4 +1,5 @@
 import 'api_client.dart';
+import '../../l10n/l10n.dart';
 
 /// Company contact details from admin Settings (`/settings/public`).
 class SiteInfo {
@@ -62,26 +63,41 @@ class SupportRequest {
     this.updatedAt,
   );
 
-  static const categories = {
-    'booking': 'Booking',
-    'payment': 'Payment',
-    'refund': 'Refund',
-    'cancellation': 'Cancellation',
-    'bus_service': 'Bus service',
-    'account': 'Account / Login',
-    'app': 'App problem',
-    'other': 'Other',
-  };
+  static const categoryKeys = [
+    'booking',
+    'payment',
+    'refund',
+    'cancellation',
+    'bus_service',
+    'account',
+    'app',
+    'other',
+  ];
 
-  String get categoryLabel => categories[category] ?? 'Other';
+  /// Category name in the app's language.
+  static String categoryName(String key) {
+    final t = l10nNow;
+    return switch (key) {
+      'booking' => t.supportCatBooking,
+      'payment' => t.supportCatPayment,
+      'refund' => t.supportCatRefund,
+      'cancellation' => t.supportCatCancellation,
+      'bus_service' => t.supportCatBusService,
+      'account' => t.supportCatAccount,
+      'app' => t.supportCatApp,
+      _ => t.supportCatOther,
+    };
+  }
+
+  String get categoryLabel => categoryName(category);
   bool get closed => status == 'closed';
-  String get statusLabel => const {
-        'open': 'Open',
-        'in_progress': 'In progress',
-        'resolved': 'Resolved',
-        'closed': 'Closed',
-      }[status] ??
-      status;
+  String get statusLabel => switch (status) {
+        'open' => l10nNow.statusOpen,
+        'in_progress' => l10nNow.statusInProgress,
+        'resolved' => l10nNow.statusResolved,
+        'closed' => l10nNow.statusClosed,
+        _ => status,
+      };
 
   /// The support team wrote last: the customer has something new to read.
   bool get awaitingCustomer => replies.isNotEmpty && replies.last.fromSupport;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 
 class AppCard extends StatelessWidget {
   final Widget child;
@@ -353,8 +354,11 @@ class RadioDot extends StatelessWidget {
   }
 }
 
-void showComingSoon(BuildContext context, [String what = 'Ye feature']) {
+void showComingSoon(BuildContext context, [String? what]) {
+  final t = context.l10n;
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text('$what backend ke baad chalega')));
+    ..showSnackBar(
+      SnackBar(content: Text(t.comingSoon(what ?? t.thisFeature))),
+    );
 }

@@ -18,6 +18,7 @@ import 'package:lazybus/customer/features/search/screens/bus_details_screen.dart
 import 'package:lazybus/customer/features/settings/screens/settings_screen.dart';
 import 'package:lazybus/customer/features/support/screens/help_support_screen.dart';
 import 'package:lazybus/customer/routes/main_shell.dart';
+import 'package:lazybus/l10n/l10n.dart';
 
 void main() {
   testWidgets('LazyBus customer UI renders splash screen', (tester) async {
@@ -46,15 +47,27 @@ void main() {
     'ReferEarnScreen': const ReferEarnScreen(),
   };
 
-  for (final entry in screens.entries) {
-    testWidgets('${entry.key} renders without overflow', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  for (final locale in const [Locale('en'), Locale('hi')]) {
+    for (final entry in screens.entries) {
+      testWidgets(
+        '${entry.key} (${locale.languageCode}) renders without overflow',
+        (tester) async {
+          tester.view.physicalSize = const Size(390, 844);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(tester.view.resetPhysicalSize);
+          addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(MaterialApp(home: entry.value));
-      await tester.pump();
-    });
+          await tester.pumpWidget(
+            MaterialApp(
+              locale: locale,
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              home: entry.value,
+            ),
+          );
+          await tester.pump();
+        },
+      );
+    }
   }
 }

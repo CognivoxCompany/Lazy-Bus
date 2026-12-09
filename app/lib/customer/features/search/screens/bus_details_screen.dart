@@ -8,6 +8,7 @@ import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class BusDetailsScreen extends StatefulWidget {
   const BusDetailsScreen({super.key});
@@ -47,7 +48,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
         setState(
           () => _error = e is ApiException
               ? e.message
-              : 'Could not load bus details.',
+              : context.l10n.errLoadBusDetails,
         );
       }
     } finally {
@@ -75,11 +76,11 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
     final drop = _draft.droppingPoint ?? DummyData.droppingPoints.first;
 
     return HeaderScaffold(
-      title: 'Bus Details',
+      title: context.l10n.busDetails,
       headerHeight: 170,
       bottomBar: BottomPriceBar(
         amount: rupee(bus.price),
-        label: 'per seat',
+        label: context.l10n.perSeat,
         middle: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -91,7 +92,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             const SizedBox(width: 4),
             Flexible(
               child: Text(
-                '${bus.seatsLeft} Seats Available',
+                context.l10n.seatsAvailable(bus.seatsLeft),
                 style: const TextStyle(
                   color: AppColors.green,
                   fontWeight: FontWeight.w700,
@@ -101,7 +102,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             ),
           ],
         ),
-        buttonText: 'Select Seat',
+        buttonText: context.l10n.selectSeat,
         onTap: () => Navigator.pushNamed(context, '/seats'),
       ),
       children: [
@@ -111,8 +112,8 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
               OperatorHeader.bus(
                 bus,
                 badge: !live || bus.popular
-                    ? const Pill(
-                        '👑 Popular',
+                    ? Pill(
+                        context.l10n.popularCrown,
                         color: AppColors.textDark,
                         bg: AppColors.orangeLight,
                         fontSize: 12,
@@ -138,7 +139,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                 const Icon(Icons.wifi_off_rounded, color: AppColors.red),
                 const SizedBox(width: 10),
                 Expanded(child: Text(_error!)),
-                TextButton(onPressed: _load, child: const Text('Retry')),
+                TextButton(onPressed: _load, child: Text(context.l10n.retry)),
               ],
             ),
           ),
@@ -159,7 +160,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             ),
           ),
         if (amenities.isNotEmpty) ...[
-          const SectionTitle('Amenities'),
+          SectionTitle(context.l10n.amenities),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -215,19 +216,19 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
             child: Row(
               children: [
                 _galleryCard(
-                  'Exterior View',
+                  context.l10n.exteriorView,
                   AppColors.primary,
                   Icons.directions_bus_filled_rounded,
                 ),
                 const SizedBox(width: 8),
                 _galleryCard(
-                  'Lower Berth',
+                  context.l10n.lowerBerth,
                   AppColors.purple,
                   Icons.bed_rounded,
                 ),
                 const SizedBox(width: 8),
                 _galleryCard(
-                  '+6 Photos',
+                  context.l10n.morePhotos,
                   AppColors.primaryDark,
                   Icons.photo_library_outlined,
                 ),
@@ -237,7 +238,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
         ],
         const SizedBox(height: 14),
         SectionCard(
-          title: 'Boarding & Dropping Points',
+          title: context.l10n.boardingDroppingPoints,
           icon: Icons.location_on_outlined,
           trailing: const Icon(Icons.chevron_right),
           child: _loading && !bus.hasPoints
@@ -251,23 +252,23 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                     children: [
                       _stopPreview(
                         AppColors.green,
-                        'Boarding: ${board.name}',
+                        context.l10n.boardingAt(board.name),
                         board.address,
                         board.timeLabel,
                       ),
                       const Divider(height: 16),
                       _stopPreview(
                         AppColors.red,
-                        'Dropping: ${drop.name}',
+                        context.l10n.droppingAt(drop.name),
                         drop.address,
-                        live ? drop.timeLabel : '${drop.time} (+1 Day)',
+                        live ? drop.timeLabel : context.l10n.plusDays(drop.time, '1'),
                       ),
                       if (live && bus.hasPoints) ...[
                         const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            '${bus.boardingPoints.length} boarding · ${bus.droppingPoints.length} dropping points — tap to change',
+                            context.l10n.pointsTapToChange('${bus.boardingPoints.length}', '${bus.droppingPoints.length}'),
                             style: const TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textGrey,
@@ -292,7 +293,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Cancellation allowed up to ${bus.cancellationCutoffHours} hours before departure · Max ${bus.maxSeatsPerBooking} seats per booking',
+                    context.l10n.cancellationPolicyLine('${bus.cancellationCutoffHours}', '${bus.maxSeatsPerBooking}'),
                     style: const TextStyle(fontSize: 12.5),
                   ),
                 ),
@@ -315,16 +316,16 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
 
     if (live && (average == null || count == 0)) {
       return SectionCard(
-        title: 'Ratings & Reviews',
+        title: context.l10n.ratingsReviews,
         icon: Icons.star_rounded,
         iconColor: AppColors.star,
-        child: const Row(
+        child: Row(
           children: [
             NewBusChip(),
             SizedBox(width: 10),
             Expanded(
               child: Text(
-                'No reviews yet. Travellers can rate this bus after their trip.',
+                context.l10n.noReviewsYet,
                 style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
               ),
             ),
@@ -335,7 +336,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
 
     final avg = average ?? 0;
     return SectionCard(
-      title: 'Ratings & Reviews',
+      title: context.l10n.ratingsReviews,
       icon: Icons.star_rounded,
       iconColor: AppColors.star,
       trailing: const Icon(Icons.chevron_right),
@@ -368,7 +369,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '($count Review${count == 1 ? '' : 's'})',
+                    context.l10n.reviewsCountN(count),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textGrey,

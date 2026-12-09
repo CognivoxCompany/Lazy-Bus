@@ -7,6 +7,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/edit_profile_sheet.dart';
+import '../../../../l10n/l10n.dart';
 
 class ProfileScreen extends StatefulWidget {
   final ValueChanged<int>? onTabSelect;
@@ -66,7 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _editProfile() async {
     final saved = await showEditProfileSheet(context);
-    if (saved == true && mounted) _toast('Profile updated');
+    if (saved == true && mounted) _toast(context.l10n.profileUpdated);
   }
 
   Future<void> _photoOptions() async {
@@ -83,19 +84,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_camera_outlined),
-              title: const Text('Take Photo'),
+              title: Text(context.l10n.takePhoto),
               onTap: () => Navigator.pop(ctx, 'camera'),
             ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from Gallery'),
+              title: Text(context.l10n.chooseFromGallery),
               onTap: () => Navigator.pop(ctx, 'gallery'),
             ),
             if (hasPhoto)
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: AppColors.red),
-                title: const Text(
-                  'Remove Photo',
+                title: Text(
+                  context.l10n.removePhoto,
                   style: TextStyle(color: AppColors.red),
                 ),
                 onTap: () => Navigator.pop(ctx, 'remove'),
@@ -109,7 +110,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     try {
       if (choice == 'remove') {
         await _session.removePhoto();
-        _toast('Profile photo removed');
+        _toast(l10nNow.photoRemoved);
       } else {
         final file = await ImagePicker().pickImage(
           source: choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
@@ -119,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
         if (file == null) return;
         await _session.uploadPhoto(file.path);
-        _toast('Profile photo updated');
+        _toast(l10nNow.photoUpdated);
       }
     } catch (e) {
       _toast('$e');
@@ -132,8 +133,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final photo = _session.photoUrl;
     return HeaderScaffold(
-      title: 'My Profile',
-      subtitle: 'Manage your account, bookings and preferences',
+      title: context.l10n.myProfile,
+      subtitle: context.l10n.myProfileSubtitle,
       showBack: false,
       showMenu: true,
       showBell: true,
@@ -211,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         Text(
                           _session.phone.isEmpty
-                              ? 'Mobile number not added'
+                              ? context.l10n.mobileNotAdded
                               : _session.phone,
                           style: const TextStyle(fontSize: 13),
                         ),
@@ -230,7 +231,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SizedBox(
                     width: 102,
                     child: OutlineBtn(
-                      label: 'Edit Profile',
+                      label: context.l10n.editProfile,
                       icon: Icons.edit_outlined,
                       height: 34,
                       fontSize: 12,
@@ -245,28 +246,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   StatBox(
                     icon: Icons.confirmation_number_outlined,
                     value: _stat('all'),
-                    label: 'Total Bookings',
+                    label: context.l10n.totalBookings,
                     color: AppColors.primary,
                     bg: AppColors.tint,
                   ),
                   StatBox(
                     icon: Icons.check_circle,
                     value: _stat('completed'),
-                    label: 'Completed',
+                    label: context.l10n.statusCompleted,
                     color: AppColors.green,
                     bg: AppColors.greenLight,
                   ),
                   StatBox(
                     icon: Icons.calendar_today,
                     value: _stat('upcoming'),
-                    label: 'Upcoming',
+                    label: context.l10n.statusUpcoming,
                     color: AppColors.primary,
                     bg: const Color(0xFFEDF2FD),
                   ),
                   StatBox(
                     icon: Icons.cancel_outlined,
                     value: _stat('cancelled'),
-                    label: 'Cancelled',
+                    label: context.l10n.statusCancelled,
                     color: AppColors.red,
                     bg: AppColors.redLight,
                   ),
@@ -277,16 +278,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         _menuCard(
           Icons.person_outline,
-          'Personal Information',
-          'Update your name, mobile, email and more',
+          context.l10n.personalInformation,
+          context.l10n.personalInfoProfileSub,
           _editProfile,
         ),
         _menuCard(
           Icons.groups_outlined,
-          'Saved Passengers',
+          context.l10n.savedPassengers,
           _savedPassengers > 0
-              ? '$_savedPassengers saved travellers'
-              : 'Manage frequent travellers',
+              ? context.l10n.savedTravellersCount('$_savedPassengers')
+              : context.l10n.manageFrequentTravellers,
           () async {
             await Navigator.pushNamed(context, '/saved-passengers');
             _load();
@@ -294,10 +295,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         _menuCard(
           Icons.location_on_outlined,
-          'Saved Addresses',
+          context.l10n.savedAddresses,
           _savedAddresses > 0
-              ? '$_savedAddresses saved addresses'
-              : 'Manage your boarding & dropping locations',
+              ? context.l10n.savedAddressesCount('$_savedAddresses')
+              : context.l10n.manageLocations,
           () async {
             await Navigator.pushNamed(context, '/saved-addresses');
             _load();
@@ -305,26 +306,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         _menuCard(
           Icons.credit_card_outlined,
-          'Payment Methods',
-          'UPI, Cards, Net Banking and Wallets',
-          () => showComingSoon(context, 'Payment Methods'),
+          context.l10n.paymentMethods,
+          context.l10n.paymentMethodsSub,
+          () => showComingSoon(context, context.l10n.paymentMethods),
         ),
         _menuCard(
           Icons.settings_outlined,
-          'App Settings',
-          'Notifications, language, theme and more',
+          context.l10n.appSettings,
+          context.l10n.appSettingsSub,
           () => Navigator.pushNamed(context, '/settings'),
         ),
         _menuCard(
           Icons.verified_user_outlined,
-          'Help & Support',
-          'Get help, raise a request or chat with us',
+          context.l10n.helpSupport,
+          context.l10n.helpSupportSub,
           () => Navigator.pushNamed(context, '/help'),
         ),
         _menuCard(
           Icons.description_outlined,
-          'Terms & Policies',
-          'Privacy Policy, Terms of Use, Cancellation Policy',
+          context.l10n.termsPolicies,
+          context.l10n.termsPoliciesSub,
           () => Navigator.pushNamed(
             context,
             '/static',
@@ -338,8 +339,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.logout_rounded,
             iconColor: AppColors.red,
             titleColor: AppColors.red,
-            title: 'Logout',
-            subtitle: 'Sign out from your account',
+            title: context.l10n.logout,
+            subtitle: context.l10n.logoutSub,
             onTap: () async {
               await Session.instance.logout();
               if (context.mounted) {

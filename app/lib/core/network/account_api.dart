@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import '../../l10n/l10n.dart';
 
 /// A frequent traveller saved on the account (`/customer/passengers`).
 class SavedPassenger {
@@ -40,14 +41,14 @@ class SavedAddress {
 
   /// "Home" / "Work" / own name / "Other".
   String get title => label == 'home'
-      ? 'Home'
+      ? l10nNow.addressHome
       : label == 'work'
-          ? 'Work'
-          : (name.isNotEmpty ? name : 'Other');
+          ? l10nNow.addressWork
+          : (name.isNotEmpty ? name : l10nNow.addressOther);
 
   /// "Near City Mall, Patna, Bihar - 800001"
   String get details => [
-        if (landmark.isNotEmpty) 'Near $landmark',
+        if (landmark.isNotEmpty) l10nNow.nearLandmark(landmark),
         city,
         if (state.isNotEmpty) state,
       ].join(', ') +
@@ -126,7 +127,7 @@ class LoginSession {
 
   factory LoginSession.fromJson(Map<String, dynamic> j) => LoginSession(
     '${j['_id'] ?? ''}',
-    (j['device'] ?? 'Unknown device') as String,
+    (j['device'] ?? l10nNow.unknownDevice) as String,
     DateTime.tryParse('${j['loggedInAt'] ?? ''}')?.toLocal(),
     (j['status'] ?? 'active') as String,
     j['current'] == true,

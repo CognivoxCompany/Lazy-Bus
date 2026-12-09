@@ -4,6 +4,7 @@ import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Shows a spinner while [task] runs; returns its result or null on error
 /// (the error is shown in a SnackBar).
@@ -59,9 +60,9 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
   if (full == null || !context.mounted) return false;
   if (!full.canCancel) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'This booking can no longer be cancelled online. Please contact support.',
+          context.l10n.cannotCancelOnline,
         ),
       ),
     );
@@ -71,7 +72,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Cancel Booking?'),
+      title: Text(context.l10n.cancelBookingQ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -82,7 +83,7 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             Text(
-              'PNR ${full.pnr} • Seats ${full.seats}',
+              context.l10n.pnrSeatsLine(full.pnr, full.seats),
               style: const TextStyle(fontSize: 12.5, color: AppColors.textGrey),
             ),
             const SizedBox(height: 12),
@@ -94,9 +95,9 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
               ),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Refund amount',
+                      context.l10n.refundAmount,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -112,16 +113,16 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Convenience fee is not refunded. The refund goes to your original payment method in 5–7 working days.',
+            Text(
+              context.l10n.refundNote,
               style: TextStyle(fontSize: 12),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
               maxLength: 300,
-              decoration: const InputDecoration(
-                hintText: 'Reason (optional)',
+              decoration: InputDecoration(
+                hintText: context.l10n.reasonOptional,
                 counterText: '',
               ),
             ),
@@ -131,12 +132,12 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Keep Booking'),
+          child: Text(context.l10n.keepBooking),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
           style: TextButton.styleFrom(foregroundColor: AppColors.red),
-          child: const Text('Cancel Booking'),
+          child: Text(context.l10n.cancelBooking),
         ),
       ],
     ),
@@ -153,8 +154,8 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
     SnackBar(
       content: Text(
         refund > 0
-            ? 'Booking cancelled. ${money(refund)} will be refunded in 5–7 working days.'
-            : 'Booking cancelled.',
+            ? context.l10n.bookingCancelledRefund(money(refund))
+            : context.l10n.bookingCancelled,
       ),
     ),
   );

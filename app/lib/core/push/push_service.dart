@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../network/account_api.dart';
 import '../network/api_client.dart';
 import '../network/booking_api.dart';
+import '../../l10n/l10n.dart';
 
 /// Push notifications (Firebase Cloud Messaging).
 ///
@@ -93,7 +94,7 @@ class PushService {
           overflow: TextOverflow.ellipsis,
         ),
         duration: const Duration(seconds: 5),
-        action: SnackBarAction(label: 'View', onPressed: () => _open(m)),
+        action: SnackBarAction(label: l10nNow.view, onPressed: () => _open(m)),
       ),
     );
   }

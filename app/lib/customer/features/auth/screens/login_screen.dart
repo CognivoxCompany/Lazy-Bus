@@ -7,6 +7,7 @@ import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -37,12 +38,12 @@ class _LoginScreenState extends State<LoginScreen> {
     var phone = raw.replaceAll(RegExp(r'\D'), '');
     if (phone.length == 12 && phone.startsWith('91')) phone = phone.substring(2);
     if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
-      _toast('Please enter a valid 10-digit mobile number.');
+      _toast(context.l10n.errInvalidMobile);
       return;
     }
     if (_busy) return;
     setState(() => _busy = true);
-    _toast('Sending OTP to +91 $phone…');
+    _toast(context.l10n.sendingOtpTo(phone));
     try {
       final sms = await Session.instance.sendPhoneOtp(phone);
       if (!mounted) return;
@@ -74,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Sends the email OTP and opens the OTP screen. `register` = Register tab fields.
   Future<bool> _sendEmailOtp(String email, {Map<String, String>? register}) async {
     if (!_emailRe.hasMatch(email)) {
-      _toast('Please enter a valid email address.');
+      _toast(context.l10n.errInvalidEmail);
       return false;
     }
     if (_busy) return false;
@@ -116,10 +117,10 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Enter Mobile Number',
+            Text(context.l10n.enterMobileNumber,
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 6),
-            const Text('We will send a 6-digit OTP to verify your number',
+            Text(context.l10n.otpWillBeSent,
                 style: TextStyle(color: AppColors.textGrey, fontSize: 13.5)),
             const SizedBox(height: 14),
             TextField(
@@ -132,7 +133,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 16),
             GradientButton.blue(
-              label: 'Send OTP',
+              label: context.l10n.sendOtp,
               trailingIcon: Icons.arrow_forward,
               onTap: () {
                 Navigator.pop(ctx);
@@ -158,7 +159,7 @@ class _LoginScreenState extends State<LoginScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Login with Email',
+            Text(context.l10n.loginWithEmail,
                 style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
             const SizedBox(height: 14),
             TextField(
@@ -168,12 +169,12 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 16),
             GradientButton.blue(
-              label: 'Send Email OTP',
+              label: context.l10n.sendEmailOtp,
               trailingIcon: Icons.arrow_forward,
               onTap: () async {
                 final mail = _emailCtrl.text.trim().toLowerCase();
                 if (!_emailRe.hasMatch(mail)) {
-                  _toast('Please enter a valid email address.');
+                  _toast(context.l10n.errInvalidEmail);
                   return;
                 }
                 Navigator.pop(ctx);
@@ -254,50 +255,50 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       child: Row(
                         children: [
-                          _modeTab('Login', Icons.person, !_isRegister,
+                          _modeTab(context.l10n.login, Icons.person, !_isRegister,
                               () => setState(() => _isRegister = false)),
-                          _modeTab('Register', Icons.person_add, _isRegister,
+                          _modeTab(context.l10n.register, Icons.person_add, _isRegister,
                               () => setState(() => _isRegister = true)),
                         ],
                       ),
                     ),
                     const SizedBox(height: 20),
                     if (!_isRegister) ...[
-                      const Text('Welcome Back!',
+                      Text(context.l10n.welcomeBack,
                           style: TextStyle(
                               fontSize: 24, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      const Text('Login to book your next journey',
+                      Text(context.l10n.loginSubtitle,
                           style: TextStyle(
                               color: AppColors.textGrey, fontSize: 15)),
                       const SizedBox(height: 18),
                       _methodCard(
                         icon: Icons.phone_android_rounded,
                         iconColor: AppColors.primary,
-                        title: 'Login with Mobile Number',
-                        sub: 'Get OTP on your phone',
+                        title: context.l10n.loginWithMobile,
+                        sub: context.l10n.otpOnPhone,
                         onTap: _openMobileSheet,
                       ),
                       _methodCard(
                         icon: Icons.email_rounded,
                         iconColor: AppColors.primary,
-                        title: 'Login with Email',
-                        sub: 'Get OTP on your email',
+                        title: context.l10n.loginWithEmail,
+                        sub: context.l10n.otpOnEmail,
                         onTap: _openEmailSheet,
                       ),
                       _methodCard(
                         icon: Icons.g_mobiledata_rounded,
                         iconColor: AppColors.red,
-                        title: 'Continue with Google',
-                        sub: 'Quick & Secure Login',
+                        title: context.l10n.continueWithGoogle,
+                        sub: context.l10n.quickSecureLogin,
                         onTap: _google,
                       ),
                     ] else ...[
-                      const Text('Create Account',
+                      Text(context.l10n.createAccount,
                           style: TextStyle(
                               fontSize: 23, fontWeight: FontWeight.w900)),
                       const SizedBox(height: 4),
-                      const Text('Register to start booking bus tickets',
+                      Text(context.l10n.registerSubtitle,
                           style: TextStyle(
                               color: AppColors.textGrey, fontSize: 14)),
                       const SizedBox(height: 14),
@@ -306,8 +307,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           Expanded(
                             child: TextField(
                               controller: _firstCtrl,
-                              decoration: const InputDecoration(
-                                  hintText: 'First Name'),
+                              decoration: InputDecoration(
+                                  hintText: context.l10n.firstName),
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -315,7 +316,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: TextField(
                               controller: _lastCtrl,
                               decoration:
-                                  const InputDecoration(hintText: 'Last Name'),
+                                  InputDecoration(hintText: context.l10n.lastName),
                             ),
                           ),
                         ],
@@ -324,29 +325,29 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextField(
                         controller: _emailCtrl,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                            hintText: 'Email Address'),
+                        decoration: InputDecoration(
+                            hintText: context.l10n.emailAddress),
                       ),
                       const SizedBox(height: 10),
                       TextField(
                         controller: _regPhoneCtrl,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                             prefixText: '+91  ',
-                            hintText: 'Phone Number'),
+                            hintText: context.l10n.phoneNumber),
                       ),
                       const SizedBox(height: 16),
                       GradientButton.blue(
-                        label: _busy ? 'Sending OTP...' : 'Register & Verify OTP',
+                        label: _busy ? context.l10n.sendingOtp : context.l10n.registerVerifyOtp,
                         trailingIcon: Icons.arrow_forward,
                         onTap: () {
                           if (_firstCtrl.text.trim().isEmpty) {
-                            _toast('Please enter your first name.');
+                            _toast(context.l10n.enterFirstName);
                             return;
                           }
                           final phone = _regPhoneCtrl.text.replaceAll(RegExp(r'\D'), '');
                           if (phone.isNotEmpty && phone.length != 10) {
-                            _toast('Please enter a 10-digit mobile number.');
+                            _toast(context.l10n.enterTenDigitMobile);
                             return;
                           }
                           _sendEmailOtp(_emailCtrl.text.trim().toLowerCase(), register: {
@@ -358,12 +359,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ],
                     const SizedBox(height: 10),
-                    const Row(
+                    Row(
                       children: [
                         Expanded(child: Divider()),
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: 12),
-                          child: Text('OR',
+                          child: Text(context.l10n.or,
                               style: TextStyle(
                                   color: AppColors.textGrey,
                                   fontWeight: FontWeight.w700)),
@@ -379,7 +380,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         color: AppColors.tint.withValues(alpha: 0.7),
                         borderRadius: BorderRadius.circular(14),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.verified_user,
@@ -389,11 +390,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Your data is safe with us',
+                                Text(context.l10n.dataSafe,
                                     style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 14)),
-                                Text('We never share your information',
+                                Text(context.l10n.neverShare,
                                     style: TextStyle(
                                         fontSize: 12.5,
                                         color: AppColors.textGrey)),
@@ -407,30 +408,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     Wrap(
                       alignment: WrapAlignment.center,
                       children: [
-                        const Text('By continuing, you agree to our ',
+                        Text(context.l10n.agreePrefix,
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.textGrey)),
                         GestureDetector(
                           onTap: () => Navigator.pushNamed(context, '/static',
                               arguments: 'Terms & Conditions'),
-                          child: const Text('Terms & Conditions',
-                              style: TextStyle(
+                          child: Text(context.l10n.termsConditions,
+                              style: const TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.primary,
                                   decoration: TextDecoration.underline)),
                         ),
-                        const Text(' and ',
+                        Text(context.l10n.and,
                             style: TextStyle(
                                 fontSize: 12.5, color: AppColors.textGrey)),
                         GestureDetector(
                           onTap: () => Navigator.pushNamed(context, '/static',
                               arguments: 'Privacy Policy'),
-                          child: const Text('Privacy Policy',
-                              style: TextStyle(
+                          child: Text(context.l10n.privacyPolicy,
+                              style: const TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.primary,
                                   decoration: TextDecoration.underline)),
                         ),
+                        if (context.l10n.agreeSuffix.isNotEmpty)
+                          Text(context.l10n.agreeSuffix,
+                              style: const TextStyle(
+                                  fontSize: 12.5, color: AppColors.textGrey)),
                       ],
                     ),
                   ],

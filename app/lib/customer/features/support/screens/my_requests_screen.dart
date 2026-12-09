@@ -6,6 +6,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/support_widgets.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Help & Support → My Requests: the customer's support tickets.
 class MyRequestsScreen extends StatefulWidget {
@@ -82,14 +83,14 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
   Widget build(BuildContext context) {
     final list = _items;
     return HeaderScaffold(
-      title: 'My Requests',
-      subtitle: 'Track your support requests',
+      title: context.l10n.myRequests,
+      subtitle: context.l10n.myRequestsSub,
       headerHeight: 180,
       bottomBar: Container(
         color: Colors.white,
         padding: EdgeInsets.fromLTRB(16, 10, 16, 12 + MediaQuery.of(context).padding.bottom),
         child: GradientButton.blue(
-          label: 'Raise Request',
+          label: context.l10n.raiseRequest,
           icon: Icons.add_circle_outline,
           height: 48,
           onTap: _raise,
@@ -106,7 +107,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
                 TextButton.icon(
                   onPressed: _load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -117,15 +118,15 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (list.isEmpty)
-          const AppCard(
+          AppCard(
             child: Column(
               children: [
                 Icon(Icons.support_agent_rounded, size: 40, color: AppColors.textGrey),
                 SizedBox(height: 8),
-                Text('No requests yet',
+                Text(context.l10n.noRequestsYet,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 SizedBox(height: 4),
-                Text('Raise a request for any booking, payment or refund problem.',
+                Text(context.l10n.noRequestsSub,
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
               ],
@@ -137,7 +138,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
             Center(
               child: TextButton(
                 onPressed: _loadingMore ? null : _more,
-                child: Text(_loadingMore ? 'Loading…' : 'Load more'),
+                child: Text(_loadingMore ? context.l10n.loadingDots : context.l10n.loadMore),
               ),
             ),
         ],
@@ -172,7 +173,7 @@ class _MyRequestsScreenState extends State<MyRequestsScreen> {
           const SizedBox(height: 4),
           Text(
             '${r.categoryLabel} • ${supportDateTime(r.updatedAt ?? r.createdAt)}'
-            '${r.replies.isEmpty ? '' : ' • ${r.replies.length} repl${r.replies.length == 1 ? 'y' : 'ies'}'}',
+            '${r.replies.isEmpty ? '' : ' • ${context.l10n.repliesCount(r.replies.length)}'}',
             style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
           ),
         ],
@@ -220,7 +221,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.length < 2) {
-      supportToast(context, 'Write a message first.');
+      supportToast(context, context.l10n.writeMessageFirst);
       return;
     }
     setState(() => _sending = true);
@@ -271,8 +272,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Raised ${supportDateTime(r.createdAt)}'
-                  '${r.bookingNo.isEmpty ? '' : ' • Booking ${r.bookingNo}'}',
+                  '${context.l10n.raisedOn(supportDateTime(r.createdAt))}'
+                  '${r.bookingNo.isEmpty ? '' : ' • ${context.l10n.bookingNoValue(r.bookingNo)}'}',
                   style: const TextStyle(fontSize: 11.5, color: AppColors.textGrey),
                 ),
               ],
@@ -281,9 +282,9 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           _bubble(false, r.message, r.createdAt),
           for (final m in r.replies) _bubble(m.fromSupport, m.message, m.at),
           if (r.replies.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 4),
-              child: Text('Our support team will reply here. You will also get a notification.',
+              child: Text(context.l10n.supportWillReply,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey)),
             ),
@@ -313,7 +314,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(support ? 'LazyBus Support' : 'You',
+              Text(support ? context.l10n.lazyBusSupport : context.l10n.you,
                   style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
@@ -336,7 +337,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
       return Container(
         color: Colors.white,
         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + media.padding.bottom),
-        child: const Text('This request is closed. Raise a new one if you still need help.',
+        child: Text(context.l10n.requestClosed,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
       );
@@ -355,8 +356,8 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                 maxLines: 4,
                 maxLength: 2000,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  hintText: 'Write a reply…',
+                decoration: InputDecoration(
+                  hintText: context.l10n.writeReply,
                   counterText: '',
                   isDense: true,
                 ),

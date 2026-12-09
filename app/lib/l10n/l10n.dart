@@ -1,0 +1,35 @@
+import 'package:flutter/widgets.dart';
+
+import '../core/settings/app_prefs.dart';
+import 'app_localizations.dart';
+
+export 'app_localizations.dart';
+
+extension L10nContext on BuildContext {
+  /// App texts in the language picked in Settings → Language.
+  AppLocalizations get l10n => AppLocalizations.of(this);
+}
+
+/// Texts for code that has no BuildContext (models, API errors, push). Uses the
+/// language picked in Settings → Language at the time it is called.
+AppLocalizations get l10nNow =>
+    lookupAppLocalizations(Locale(AppPrefs.instance.language.value));
+
+AppLocalizations _names(bool english) =>
+    english ? lookupAppLocalizations(const Locale('en')) : l10nNow;
+
+/// Short month name, 1 = Jan. [english] for the PDF ticket and shared text.
+String monthShort(int month, {bool english = false}) =>
+    _names(english).monthsShort.split(',')[month - 1];
+
+/// Short weekday name, 1 = Mon (DateTime.weekday).
+String weekdayShort(int weekday, {bool english = false}) =>
+    _names(english).weekdaysShort.split(',')[weekday - 1];
+
+/// "Male" / "female" / "Other" (as stored) -> name in the app's language.
+String genderName(String gender) => switch (gender.toLowerCase()) {
+      'male' => l10nNow.genderMale,
+      'female' => l10nNow.genderFemale,
+      'other' => l10nNow.genderOther,
+      _ => gender,
+    };

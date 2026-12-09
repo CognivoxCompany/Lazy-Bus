@@ -4,6 +4,7 @@ import '../../../../core/auth/session.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/buttons.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Personal Information: name, mobile for bookings, gender, date of birth.
 /// Returns true when saved.
@@ -66,11 +67,11 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     final first = _first.text.trim();
     final mobile = _tenDigits(_mobile.text);
     if (first.length < 2) {
-      setState(() => _error = 'Enter your first name');
+      setState(() => _error = context.l10n.enterYourFirstName);
       return;
     }
     if (mobile.isNotEmpty && mobile.length != 10) {
-      setState(() => _error = 'Enter a valid 10-digit mobile number');
+      setState(() => _error = context.l10n.errValidMobile);
       return;
     }
     setState(() {
@@ -156,8 +157,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Personal Information',
+            Text(
+              context.l10n.personalInformation,
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
             Row(
@@ -166,7 +167,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _label('First Name *'),
+                      _label(context.l10n.firstNameReq),
                       TextField(
                         controller: _first,
                         textCapitalization: TextCapitalization.words,
@@ -179,7 +180,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _label('Last Name'),
+                      _label(context.l10n.lastName),
                       TextField(
                         controller: _last,
                         textCapitalization: TextCapitalization.words,
@@ -189,14 +190,14 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 ),
               ],
             ),
-            _label('Mobile Number (for bookings)'),
+            _label(context.l10n.mobileForBookings),
             TextField(
               controller: _mobile,
               keyboardType: TextInputType.phone,
               decoration: const InputDecoration(prefixText: '🇮🇳 +91  '),
             ),
             if (email.isNotEmpty) ...[
-              _label('Email'),
+              _label(context.l10n.email),
               InputDecorator(
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.email_outlined, size: 19),
@@ -207,15 +208,15 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 ),
               ),
             ],
-            _label('Gender'),
+            _label(context.l10n.gender),
             Row(
               children: [
-                _genderBtn('male', 'Male', Icons.male),
-                _genderBtn('female', 'Female', Icons.female),
-                _genderBtn('other', 'Other', Icons.person_outline),
+                _genderBtn('male', context.l10n.genderMale, Icons.male),
+                _genderBtn('female', context.l10n.genderFemale, Icons.female),
+                _genderBtn('other', context.l10n.genderOther, Icons.person_outline),
               ],
             ),
-            _label('Date of Birth'),
+            _label(context.l10n.dateOfBirth),
             InkWell(
               onTap: _pickDob,
               borderRadius: BorderRadius.circular(10),
@@ -223,7 +224,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.cake_outlined, size: 19),
                 ),
-                child: Text(_dob.isEmpty ? 'Select date' : prettyDate(_dob)),
+                child: Text(_dob.isEmpty ? context.l10n.selectDate : prettyDate(_dob)),
               ),
             ),
             if (_error != null)
@@ -239,7 +240,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
               ),
             const SizedBox(height: 16),
             GradientButton(
-              label: _saving ? 'Saving...' : 'Save Changes',
+              label: _saving ? context.l10n.saving : context.l10n.saveChanges,
               icon: Icons.check,
               height: 48,
               onTap: _saving ? () {} : _save,

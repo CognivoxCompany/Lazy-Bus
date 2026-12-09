@@ -11,6 +11,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/city_picker.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onTabSelect;
@@ -85,22 +86,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _fmtDate(DateTime d) {
-    const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${months[d.month - 1]} ${d.year}';
+    return prettyDate(apiDate(d));
   }
 
   @override
@@ -178,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
-                            'Hello, ${Session.instance.firstName} 👋',
+                            context.l10n.helloName(Session.instance.firstName),
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 25,
@@ -186,10 +172,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             ),
                           ),
                         ),
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
-                            'Book bus tickets and travel across India',
+                            context.l10n.homeSubtitle,
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
@@ -225,8 +211,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text(
-                                  'Book Bus Tickets',
+                                Text(
+                                  context.l10n.bookBusTickets,
                                   style: TextStyle(
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
@@ -250,7 +236,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               children: [
                                 Expanded(
                                   child: _cityBox(
-                                    'From',
+                                    context.l10n.from,
                                     _draft.from,
                                     () => _pickCity(true),
                                   ),
@@ -258,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: _cityBox(
-                                    'To',
+                                    context.l10n.to,
                                     _draft.to,
                                     () => _pickCity(false),
                                   ),
@@ -327,8 +313,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            const Text(
-                                              'Journey Date',
+                                            Text(
+                                              context.l10n.journeyDate,
                                               style: TextStyle(
                                                 fontSize: 11,
                                                 color: AppColors.textGrey,
@@ -355,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Expanded(
                               flex: 5,
                               child: GradientButton(
-                                label: 'Search Buses',
+                                label: context.l10n.searchBuses,
                                 icon: Icons.search,
                                 height: 48,
                                 fontSize: 14.5,
@@ -374,25 +360,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       _quickTile(
                         Icons.confirmation_number_outlined,
-                        'My Bookings',
+                        context.l10n.navMyBookings,
                         AppColors.primary,
                         () => widget.onTabSelect(2),
                       ),
                       _quickTile(
                         Icons.local_offer_outlined,
-                        'Offers',
+                        context.l10n.navOffers,
                         AppColors.orange,
                         () => widget.onTabSelect(3),
                       ),
                       _quickTile(
                         Icons.headset_mic_outlined,
-                        'Help & Support',
+                        context.l10n.helpSupport,
                         AppColors.primary,
                         () => Navigator.pushNamed(context, '/help'),
                       ),
                       _quickTile(
                         Icons.groups_outlined,
-                        'Refer & Earn',
+                        context.l10n.referEarn,
                         const Color(0xFFE91E63),
                         () => Navigator.pushNamed(context, '/refer'),
                       ),
@@ -431,10 +417,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                             color: Colors.white,
                                           ),
                                           children: [
-                                            const TextSpan(text: 'Flat '),
+                                            TextSpan(text: context.l10n.flatPrefix),
                                             TextSpan(
                                               text: c.title.replaceFirst(
-                                                'Flat ',
+                                                context.l10n.flatPrefix,
                                                 '',
                                               ),
                                               style: const TextStyle(
@@ -456,8 +442,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                       const SizedBox(height: 8),
                                       Row(
                                         children: [
-                                          const Text(
-                                            'Use Code: ',
+                                          Text(
+                                            context.l10n.useCode,
                                             style: TextStyle(
                                               color: Colors.white,
                                               fontSize: 12,
@@ -522,9 +508,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   // Popular Routes
                   if (_popular.isNotEmpty) ...[
                     SectionTitle(
-                      'Popular Routes',
+                      context.l10n.popularRoutes,
                       icon: Icons.local_fire_department_rounded,
-                      action: 'View All',
+                      action: context.l10n.viewAll,
                       onAction: () => Navigator.pushNamed(context, '/buses'),
                     ),
                     SizedBox(
@@ -582,7 +568,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          '${rupee(r.fromFare)} onwards',
+                                          context.l10n.fareOnwards(rupee(r.fromFare)),
                                           style: const TextStyle(
                                             fontSize: 12,
                                             fontWeight: FontWeight.w700,
@@ -604,9 +590,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   // Trending Offers
                   SectionTitle(
-                    'Trending Offers',
+                    context.l10n.trendingOffers,
                     icon: Icons.card_giftcard_rounded,
-                    action: 'View All',
+                    action: context.l10n.viewAll,
                     onAction: () => widget.onTabSelect(3),
                   ),
                   AppCard(
@@ -614,7 +600,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     borderColor: const Color(0xFFFAD2DC),
                     onTap: () => widget.onTabSelect(3),
                     padding: const EdgeInsets.all(12),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(
                           Icons.confirmation_number,
@@ -627,14 +613,14 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'New User Offer',
+                                context.l10n.newUserOffer,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
                                 ),
                               ),
                               Text(
-                                'Get up to ₹200 OFF on your first booking',
+                                context.l10n.newUserOfferDesc,
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: AppColors.textGrey,

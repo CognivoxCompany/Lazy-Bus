@@ -1,5 +1,6 @@
 import '../../shared/models/models.dart';
 import 'api_client.dart';
+import '../../l10n/l10n.dart';
 
 /// One seat on the coach map, from `GET /public/trips/:id/seats`.
 class SeatInfo {
@@ -43,7 +44,7 @@ class SeatDeck {
   final List<SeatInfo> seats;
   const SeatDeck(this.name, this.rows, this.cols, this.aisleAfter, this.seats);
 
-  String get label => name == 'upper' ? 'Upper Deck' : 'Lower Deck';
+  String get label => name == 'upper' ? l10nNow.upperDeck : l10nNow.lowerDeck;
 
   SeatInfo? at(int row, int col) {
     for (final s in seats) {

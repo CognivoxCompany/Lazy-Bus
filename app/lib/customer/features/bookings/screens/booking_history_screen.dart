@@ -9,6 +9,7 @@ import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/booking_actions.dart';
+import '../../../../l10n/l10n.dart';
 
 class BookingHistoryScreen extends StatefulWidget {
   const BookingHistoryScreen({super.key});
@@ -90,8 +91,8 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return HeaderScaffold(
-      title: 'Booking History',
-      subtitle: 'Your complete travel and booking records',
+      title: context.l10n.bookingHistory,
+      subtitle: context.l10n.bookingHistorySubtitle,
       headerHeight: 190,
       children: [
         Row(
@@ -101,7 +102,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                 controller: _searchCtrl,
                 onChanged: _onSearch,
                 decoration: InputDecoration(
-                  hintText: 'Search by Booking ID, Route or Operator',
+                  hintText: context.l10n.searchHistoryHint,
                   prefixIcon: const Icon(Icons.search),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(26),
@@ -122,11 +123,11 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                 borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: AppColors.border),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(Icons.filter_alt_outlined, size: 19),
                   SizedBox(width: 4),
-                  Text('Filter', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Text(context.l10n.filter, style: TextStyle(fontWeight: FontWeight.w700)),
                 ],
               ),
             ),
@@ -138,28 +139,28 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
             StatBox(
               icon: Icons.directions_bus_rounded,
               value: _count('all'),
-              label: 'Total Bookings',
+              label: context.l10n.totalBookings,
               color: AppColors.primary,
               bg: AppColors.tint,
             ),
             StatBox(
               icon: Icons.check_circle,
               value: _count('completed'),
-              label: 'Completed',
+              label: context.l10n.statusCompleted,
               color: AppColors.green,
               bg: AppColors.greenLight,
             ),
             StatBox(
               icon: Icons.calendar_today,
               value: _count('upcoming'),
-              label: 'Upcoming',
+              label: context.l10n.statusUpcoming,
               color: AppColors.primary,
               bg: const Color(0xFFEDF2FD),
             ),
             StatBox(
               icon: Icons.cancel_outlined,
               value: _count('cancelled'),
-              label: 'Cancelled',
+              label: context.l10n.statusCancelled,
               color: AppColors.red,
               bg: AppColors.redLight,
             ),
@@ -169,9 +170,9 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
-                'All Booking History',
+                context.l10n.allBookingHistory,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
@@ -184,7 +185,7 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                 _load();
               },
               child: Text(
-                _newest ? '↑↓ Newest First v' : '↑↓ Oldest First v',
+                _newest ? context.l10n.newestFirst : context.l10n.oldestFirst,
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -208,15 +209,15 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                 Text(
                   _error ??
                       (_searchCtrl.text.trim().isEmpty
-                          ? 'No bookings yet.'
-                          : 'No bookings match your search.'),
+                          ? context.l10n.noBookingsYet
+                          : context.l10n.noBookingsMatch),
                   textAlign: TextAlign.center,
                 ),
                 if (_error != null)
                   TextButton.icon(
                     onPressed: _load,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+                    label: Text(context.l10n.tryAgain),
                   ),
               ],
             ),
@@ -245,11 +246,11 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Seats: ${b.seats}   ',
+                          context.l10n.seatsInline(b.seats),
                           style: const TextStyle(fontSize: 12.5),
                         ),
                         Text(
-                          'Passengers: ${b.passengers}   ',
+                          context.l10n.passengersInline('${b.passengers}'),
                           style: const TextStyle(fontSize: 12.5),
                         ),
                         Text(
@@ -279,18 +280,18 @@ class _BookingHistoryScreenState extends State<BookingHistoryScreen> {
                   )
                 : TextButton(
                     onPressed: () => _load(more: true),
-                    child: const Text('Load more'),
+                    child: Text(context.l10n.loadMore),
                   ),
           ),
         AppCard(
           color: AppColors.tint,
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.info_outline, color: AppColors.primary),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Booking history shows your past, upcoming and cancelled bookings with payment and refund details.',
+                  context.l10n.historyFooter,
                   style: TextStyle(fontSize: 12.5),
                 ),
               ),

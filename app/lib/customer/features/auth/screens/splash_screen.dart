@@ -3,6 +3,7 @@ import '../../../../core/auth/session.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_logo.dart';
+import '../../../../l10n/l10n.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -96,13 +97,13 @@ class _SplashScreenState extends State<SplashScreen> {
                   child: IntrinsicHeight(
                     child: Row(
                       children: [
-                        _highlight(Icons.bolt_rounded, 'Fast\nBooking'),
+                        _highlight(Icons.bolt_rounded, context.l10n.splashFastBooking),
                         _vLine(),
-                        _highlight(Icons.verified_user_rounded, 'Secure\nPayments'),
+                        _highlight(Icons.verified_user_rounded, context.l10n.splashSecurePayments),
                         _vLine(),
-                        _highlight(Icons.discount_rounded, 'Exciting\nOffers'),
+                        _highlight(Icons.discount_rounded, context.l10n.splashExcitingOffers),
                         _vLine(),
-                        _highlight(Icons.headset_mic_rounded, '24×7\nSupport'),
+                        _highlight(Icons.headset_mic_rounded, context.l10n.splashSupport),
                       ],
                     ),
                   ),
@@ -139,7 +140,7 @@ class _SplashScreenState extends State<SplashScreen> {
                                   fontSize: 22,
                                   fontWeight: FontWeight.w900,
                                   fontStyle: FontStyle.italic)),
-                          const Text('Pan-India AC & Sleeper Coaches',
+                          Text(context.l10n.splashCoaches,
                               style: TextStyle(
                                   color: Colors.white70, fontSize: 12)),
                         ],
@@ -157,7 +158,7 @@ class _SplashScreenState extends State<SplashScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                const Text('Loading...',
+                Text(context.l10n.loading,
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 16,

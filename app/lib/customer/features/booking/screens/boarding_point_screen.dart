@@ -9,6 +9,7 @@ import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class BoardingPointScreen extends StatefulWidget {
   const BoardingPointScreen({super.key});
@@ -28,7 +29,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
     _ensurePoints();
   }
 
-  /// Opened straight from "Select Seats": the trip's stops aren't loaded yet.
+  /// Opened straight from 'Select Seats': the trip's stops aren't loaded yet.
   Future<void> _ensurePoints() async {
     final bus = _draft.bus;
     if (bus == null || bus.scheduleId.isEmpty || bus.hasPoints) return;
@@ -43,7 +44,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
       );
       _draft.selectBus(d.bus);
     } catch (e) {
-      _error = e is ApiException ? e.message : 'Could not load the stops.';
+      _error = e is ApiException ? e.message : l10nNow.errLoadStops;
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -83,8 +84,8 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
     final seatsText = noSeats ? '—' : _draft.seats.join(', ');
 
     return HeaderScaffold(
-      title: 'Boarding & Dropping',
-      subtitle: 'Select your preferred boarding and dropping points',
+      title: context.l10n.boardingDropping,
+      subtitle: context.l10n.boardingDroppingSubtitle,
       headerHeight: 190,
       bottomBar: Container(
         color: Colors.white,
@@ -95,7 +96,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           12 + MediaQuery.of(context).padding.bottom,
         ),
         child: GradientButton(
-          label: noSeats ? 'Select Seats' : 'Continue to Passenger Details',
+          label: noSeats ? context.l10n.selectSeats : context.l10n.continueToPassengerDetails,
           trailingIcon: Icons.arrow_forward,
           onTap: () {
             if (_loading || _error != null) return;
@@ -120,17 +121,17 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
               InfoStrip([
                 InfoItem(
                   icon: Icons.event_seat_outlined,
-                  label: 'Seats',
+                  label: context.l10n.seats,
                   value: seatsText,
                 ),
                 InfoItem(
                   icon: Icons.people_outline,
-                  label: 'Passengers',
-                  value: '${_draft.seats.length} Adults',
+                  label: context.l10n.passengers,
+                  value: context.l10n.adultsCount(_draft.seats.length),
                 ),
                 InfoItem(
                   icon: Icons.confirmation_number_outlined,
-                  label: 'Total Fare',
+                  label: context.l10n.totalFare,
                   value: money(_draft.total),
                   valueColor: AppColors.orange,
                   valueSize: 18,
@@ -140,17 +141,17 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           ),
         ),
         SectionCard(
-          title: 'Select Boarding Point',
+          title: context.l10n.selectBoardingPoint,
           icon: Icons.location_on,
           iconColor: AppColors.green,
           padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
-                  'Where will you board the bus?',
+                  context.l10n.whereBoard,
                   style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                 ),
               ),
@@ -172,7 +173,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                       ),
                       TextButton(
                         onPressed: _ensurePoints,
-                        child: const Text('Retry'),
+                        child: Text(context.l10n.retry),
                       ),
                     ],
                   ),
@@ -191,17 +192,17 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           ),
         ),
         SectionCard(
-          title: 'Select Dropping Point',
+          title: context.l10n.selectDroppingPoint,
           icon: Icons.location_on,
           iconColor: AppColors.red,
           padding: const EdgeInsets.all(10),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(6, 0, 6, 8),
                 child: Text(
-                  'Where will you get down from the bus?',
+                  context.l10n.whereGetDown,
                   style: TextStyle(fontSize: 13, color: AppColors.textGrey),
                 ),
               ),
@@ -274,7 +275,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                 ),
                 if (p.dayOffset > 0)
                   Text(
-                    '+${p.dayOffset} Day',
+                    context.l10n.plusNDay('${p.dayOffset}'),
                     style: const TextStyle(
                       fontSize: 11,
                       color: AppColors.orange,

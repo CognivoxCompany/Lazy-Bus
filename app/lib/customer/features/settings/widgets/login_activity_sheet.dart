@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/network/account_api.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Settings → Login Activity: recent logins, log out one device or all others.
 Future<void> showLoginActivity(BuildContext context) =>
@@ -27,21 +28,6 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
   String? _error;
   bool _busy = false;
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -61,7 +47,7 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
   String _when(DateTime? t) {
     if (t == null) return '';
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-    return '${t.day} ${_months[t.month - 1]} ${t.year}, '
+    return '${t.day} ${monthShort(t.month)} ${t.year}, '
         '${h.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')} ${t.hour >= 12 ? 'PM' : 'AM'}';
   }
 
@@ -97,12 +83,12 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Login Activity',
+            Text(
+              context.l10n.loginActivity,
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
-            const Text(
-              'Devices that signed in to your account recently',
+            Text(
+              context.l10n.loginActivitySheetSub,
               style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
             ),
             const SizedBox(height: 10),
@@ -145,12 +131,12 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
                       subtitle: Text(
                         '${_when(s.loggedInAt)} • '
                         '${s.current
-                            ? 'This device'
+                            ? context.l10n.thisDevice
                             : active
-                            ? 'Active'
+                            ? context.l10n.sessionActive
                             : s.status == 'expired'
-                            ? 'Expired'
-                            : 'Logged out'}',
+                            ? context.l10n.sessionExpired
+                            : context.l10n.loggedOut}',
                         style: TextStyle(
                           fontSize: 12,
                           color: s.current
@@ -164,12 +150,12 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
                                   ? null
                                   : () => _run(() async {
                                       await _api.revokeSession(s.id);
-                                      return 'That device has been logged out.';
+                                      return l10nNow.deviceLoggedOut;
                                     }),
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.red,
                               ),
-                              child: const Text('Log out'),
+                              child: Text(context.l10n.logOut),
                             )
                           : null,
                     );
@@ -185,10 +171,10 @@ class _LoginActivitySheetState extends State<_LoginActivitySheet> {
                       ? null
                       : () => _run(() async {
                           final n = await _api.revokeOtherSessions();
-                          return 'Logged out of $n other device(s).';
+                          return l10nNow.loggedOutOthers('$n');
                         }),
                   icon: const Icon(Icons.logout),
-                  label: const Text('Log out of all other devices'),
+                  label: Text(context.l10n.logOutAllOthers),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.red,
                   ),
