@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/network/booking_api.dart';
+import '../../l10n/l10n.dart';
 
 class Bus {
   final String id;
@@ -176,7 +177,8 @@ class StopPoint {
   );
 
   /// "05:00 PM" or "02:00 AM (+1 Day)"
-  String get timeLabel => dayOffset > 0 ? '$time (+$dayOffset Day)' : time;
+  String get timeLabel =>
+      dayOffset > 0 ? l10nNow.plusDays(time, '$dayOffset') : time;
 
   /// Minutes since midnight of the travel day, for ordering stops.
   int get sortKey {
@@ -202,19 +204,24 @@ class Passenger {
   /// "Prince Raj (M, 23) – Seat 4A"
   String get ticketLine {
     final g = gender.isEmpty ? '' : gender[0].toUpperCase();
-    final seat = seatNo.isEmpty ? '' : ' – Seat $seatNo';
+    final seat = seatNo.isEmpty ? '' : l10nNow.seatSuffix(seatNo);
     return '$name ($g, $age)$seat';
   }
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const _days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// "2026-12-10" -> "Thu, 10 Dec 2026"
-String prettyDate(String ymd) {
+/// "2026-12-10" -> "Thu, 10 Dec 2026" (in the app's language, or [english]).
+String prettyDate(String ymd, {bool english = false}) {
   final d = DateTime.tryParse(ymd);
   if (d == null) return ymd;
-  return '${_days[d.weekday - 1]}, ${d.day.toString().padLeft(2, '0')} ${_months[d.month - 1]} ${d.year}';
+  return '${weekdayShort(d.weekday, english: english)}, ${d.day.toString().padLeft(2, '0')} ${monthShort(d.month, english: english)} ${d.year}';
+}
+
+/// "2026-12-10" -> "10 Dec 2026" (no weekday).
+String dayMonthYear(String ymd) {
+  final d = DateTime.tryParse(ymd);
+  if (d == null) return ymd;
+  return '${d.day.toString().padLeft(2, '0')} ${monthShort(d.month)} ${d.year}';
 }
 
 enum BookingStatus { upcoming, completed, cancelled }
@@ -250,6 +257,10 @@ class Booking {
   final int durationMinutes;
   final String bookingNo;
 
+  /// "YYYY-MM-DD" of departure / arrival, for dates in English on the PDF.
+  final String depYmd;
+  final String arrYmd;
+
   const Booking({
     required this.pnr,
     required this.operator,
@@ -278,7 +289,13 @@ class Booking {
     this.departureAt,
     this.durationMinutes = 0,
     this.bookingNo = '',
+    this.depYmd = '',
+    this.arrYmd = '',
   });
+
+  /// Departure / arrival date in English (PDF ticket and shared text).
+  String get depDateEn => depYmd.isEmpty ? depDate : prettyDate(depYmd, english: true);
+  String get arrDateEn => arrYmd.isEmpty ? arrDate : prettyDate(arrYmd, english: true);
 
   /// One card from `GET /customer/bookings` (no passenger list or QR).
   factory Booking.fromCard(Map<String, dynamic> j) {
@@ -296,6 +313,8 @@ class Booking {
       depDate: prettyDate(travelDate),
       depTime: time12((j['departureTime'] ?? '') as String),
       arrDate: prettyDate((j['arrivalDate'] ?? travelDate) as String),
+      depYmd: travelDate,
+      arrYmd: (j['arrivalDate'] ?? travelDate) as String,
       arrTime: time12((j['arrivalTime'] ?? '') as String),
       duration: durationText(((j['durationMinutes'] ?? 0) as num).toInt()),
       seats: seats.join(', '),
@@ -349,6 +368,8 @@ class Booking {
       depDate: prettyDate(travelDate),
       depTime: time12((trip['departureTime'] ?? '') as String),
       arrDate: prettyDate((j['arrivalDate'] ?? travelDate) as String),
+      depYmd: travelDate,
+      arrYmd: (j['arrivalDate'] ?? travelDate) as String,
       arrTime: time12((j['arrivalTime'] ?? '') as String),
       duration: durationText(((trip['durationMinutes'] ?? 0) as num).toInt()),
       seats: seats.join(', '),

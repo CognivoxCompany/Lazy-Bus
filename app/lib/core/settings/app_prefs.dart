@@ -11,17 +11,17 @@ class AppPrefs {
 
   static const _fontKey = 'pref_font_size';
   static const _themeKey = 'pref_theme';
+  static const _langKey = 'pref_language';
   static const fontSizes = ['small', 'medium', 'large'];
   static const themes = ['light', 'dark', 'system'];
 
   /// light | dark | system (follow the phone)
   final theme = ValueNotifier<String>('light');
 
-  static String themeLabel(String t) => switch (t) {
-    'dark' => 'Dark',
-    'system' => 'Phone setting',
-    _ => 'Light',
-  };
+  static const languages = ['en', 'hi'];
+
+  /// en | hi — the app's language (Settings → Language).
+  final language = ValueNotifier<String>('en');
 
   /// small | medium | large
   final fontSize = ValueNotifier<String>('medium');
@@ -39,11 +39,19 @@ class AppPrefs {
     _ => 'Medium',
   };
 
+  /// Each language's name in its own script, as shown in the picker.
+  static String languageName(String code) => switch (code) {
+        'hi' => 'हिन्दी',
+        _ => 'English',
+      };
+
   /// Called once in main() before the first frame.
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_fontKey);
     if (fontSizes.contains(saved)) fontSize.value = saved!;
+    final lang = prefs.getString(_langKey);
+    if (languages.contains(lang)) language.value = lang!;
     final t = prefs.getString(_themeKey);
     if (themes.contains(t)) theme.value = t!;
   }
@@ -75,7 +83,22 @@ class AppPrefs {
     await ApiClient.instance.patch('/customer/preferences', {'fontSize': size});
   }
 
-  /// After login: use the size saved on the account (e.g. set on another phone).
+  Future<void> _storeLanguage(String code) async {
+    language.value = code;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_langKey, code);
+  }
+
+  /// Changes the language now and saves it to the account. The phone keeps the
+  /// new language even when the account save fails (e.g. offline); throws then.
+  Future<void> setLanguage(String code) async {
+    if (!languages.contains(code)) return;
+    await _storeLanguage(code);
+    await ApiClient.instance.patch('/customer/preferences', {'language': code});
+  }
+
+  /// After login: use the size and language saved on the account (e.g. set on
+  /// another phone).
   Future<void> pullFromAccount() async {
     try {
       final data = await ApiClient.instance.get('/customer/preferences');
@@ -89,6 +112,10 @@ class AppPrefs {
       final t = p['theme'];
       if (t is String && themes.contains(t) && t != theme.value) {
         await _storeTheme(t);
+      }
+      final lang = p['language'];
+      if (lang is String && languages.contains(lang) && lang != language.value) {
+        await _storeLanguage(lang);
       }
     } catch (_) {}
   }

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/network/content_api.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/support_widgets.dart';
@@ -106,7 +107,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
   Future<void> _send() async {
     final text = _ctrl.text.trim();
     if (text.length < 2) {
-      supportToast(context, 'Write a message first.');
+      supportToast(context, context.l10n.writeMessageFirst);
       return;
     }
     setState(() => _sending = true);
@@ -143,10 +144,10 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
   Widget build(BuildContext context) {
     final c = _chat;
     return HeaderScaffold(
-      title: 'Live Chat',
+      title: context.l10n.liveChat,
       subtitle: c == null
-          ? 'Ask us anything about your trip'
-          : 'Chat ${c.ticketNo} • ${_statusText(c)}',
+          ? context.l10n.lcSubtitle
+          : context.l10n.lcChatLine(c.ticketNo, _statusText(c)),
       headerHeight: 170,
       bottomBar: _bottomBar(context),
       children: [
@@ -169,7 +170,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
                 TextButton.icon(
                   onPressed: _start,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -177,8 +178,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
         else ...[
           _bubble(
             true,
-            'Hi! 👋 This is LazyBus Support. Tell us how we can help — '
-            'booking, payment, refund or your trip. Our team will reply here as soon as possible.',
+            context.l10n.lcGreeting,
             null,
           ),
           if (c != null) ...[
@@ -188,7 +188,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
               Padding(
                 padding: EdgeInsets.only(top: 2, bottom: 8),
                 child: Text(
-                  'Waiting for our team… You will also get a notification when we reply.',
+                  context.l10n.lcWaiting,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                 ),
@@ -198,7 +198,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
                 child: TextButton.icon(
                   onPressed: _newChat,
                   icon: const Icon(Icons.add_comment_outlined),
-                  label: const Text('Start a new chat'),
+                  label: Text(context.l10n.lcNewChat),
                 ),
               ),
           ],
@@ -208,11 +208,11 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
     );
   }
 
-  static String _statusText(SupportRequest c) => switch (c.status) {
-    'resolved' => 'Resolved',
-    'closed' => 'Closed',
-    'in_progress' => 'Support is replying',
-    _ => 'Waiting for support',
+  String _statusText(SupportRequest c) => switch (c.status) {
+    'resolved' => context.l10n.lcResolved,
+    'closed' => context.l10n.lcClosed,
+    'in_progress' => context.l10n.lcReplying,
+    _ => context.l10n.lcWaitingSupport,
   };
 
   Widget _bubble(bool support, String text, DateTime? at) {
@@ -239,7 +239,7 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                support ? 'LazyBus Support' : 'You',
+                support ? context.l10n.lcSupportName : context.l10n.you,
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -290,8 +290,8 @@ class _LiveChatScreenState extends State<LiveChatScreen> {
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
                   hintText: closed
-                      ? 'Type to start a new chat…'
-                      : 'Type a message…',
+                      ? context.l10n.lcHintNew
+                      : context.l10n.lcHint,
                   counterText: '',
                   isDense: true,
                 ),

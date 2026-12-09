@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 /// What the login screen passes to the OTP screen.
 class OtpArgs {
@@ -107,7 +108,7 @@ class _OtpScreenState extends State<OtpScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  String _message(Object e) => e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
+  String _message(Object e) => e is ApiException ? e.message : context.l10n.errReachLazyBus;
 
   Future<void> _resend() async {
     if (_busy || _seconds > 0) return;
@@ -127,7 +128,7 @@ class _OtpScreenState extends State<OtpScreen> {
       }
       _nodes[0].requestFocus();
       _startTimer(wait);
-      _toast('A new OTP has been sent to $_target');
+      _toast(l10nNow.newOtpSent(_target));
     } catch (e) {
       _toast(_message(e));
     } finally {
@@ -139,7 +140,7 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_busy) return;
     final code = _ctrls.map((c) => c.text.trim()).join();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      _toast('Enter the 6-digit OTP sent to your ${widget.args.isPhone ? 'mobile' : 'email'}.');
+      _toast(widget.args.isPhone ? context.l10n.enterOtpMobile : context.l10n.enterOtpEmail);
       return;
     }
     FocusScope.of(context).unfocus();
@@ -235,11 +236,11 @@ class _OtpScreenState extends State<OtpScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 52, 20, 20),
                     child: Column(
                       children: [
-                        const Text('OTP Verification',
+                        Text(context.l10n.otpVerification,
                             style: TextStyle(
                                 fontSize: 25, fontWeight: FontWeight.w900)),
                         const SizedBox(height: 8),
-                        Text("We've sent a 6-digit OTP to",
+                        Text(context.l10n.otpSentTo,
                             style: TextStyle(
                                 fontSize: 15, color: AppColors.textGrey)),
                         const SizedBox(height: 6),
@@ -309,14 +310,14 @@ class _OtpScreenState extends State<OtpScreen> {
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text("Didn't receive the OTP?  ",
+                            Text(context.l10n.didntReceiveOtp,
                                 style: TextStyle(fontSize: 14)),
                             GestureDetector(
                               onTap: _seconds == 0 && !_busy ? _resend : null,
                               child: Text(
                                 _seconds > 0
-                                    ? 'Resend OTP (${_seconds}s)'
-                                    : 'Resend OTP',
+                                    ? context.l10n.resendOtpIn('$_seconds')
+                                    : context.l10n.resendOtp,
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w700,
@@ -328,7 +329,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         ),
                         const SizedBox(height: 24),
                         GradientButton.blue(
-                          label: _busy ? 'Please wait…' : 'Verify & Continue',
+                          label: _busy ? context.l10n.pleaseWait : context.l10n.verifyContinue,
                           trailingIcon: Icons.arrow_forward,
                           onTap: _verify,
                         ),
@@ -336,7 +337,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         TextButton.icon(
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.arrow_back, size: 18),
-                          label: const Text('Back to Login'),
+                          label: Text(context.l10n.backToLogin),
                         ),
                       ],
                     ),

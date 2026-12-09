@@ -8,6 +8,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../../bookings/widgets/ticket_tools.dart';
+import '../../../../l10n/l10n.dart';
 
 class ETicketScreen extends StatelessWidget {
   final Booking? booking;
@@ -23,11 +24,11 @@ class ETicketScreen extends StatelessWidget {
             Passenger(name: 'Rohit Kumar', age: 22, gender: 'Male', seatNo: '4B'),
           ];
     return HeaderScaffold(
-      title: 'E-Ticket',
+      title: context.l10n.eTicket,
       headerHeight: 155,
-      headerExtra: const Padding(
+      headerExtra: Padding(
         padding: EdgeInsets.only(top: 6),
-        child: Pill('✓ Booking Confirmed',
+        child: Pill(context.l10n.bookingConfirmedTick,
             color: Colors.white, bg: AppColors.green, fontSize: 13),
       ),
       bottomBar: Container(
@@ -36,19 +37,19 @@ class ETicketScreen extends StatelessWidget {
             12, 10, 12, 12 + MediaQuery.of(context).padding.bottom),
         child: Row(
           children: [
-            _miniAction(Icons.share_outlined, 'Share',
+            _miniAction(Icons.share_outlined, context.l10n.share,
                 () => shareTicket(context, b)),
             const SizedBox(width: 6),
-            _miniAction(Icons.download_outlined, 'Download\nPDF',
+            _miniAction(Icons.download_outlined, context.l10n.downloadPdf,
                 () => downloadTicketPdf(context, b)),
             const SizedBox(width: 6),
-            _miniAction(Icons.calendar_today_outlined, 'Add to\nCalendar',
+            _miniAction(Icons.calendar_today_outlined, context.l10n.addToCalendar,
                 () => addTripToCalendar(context, b)),
             const SizedBox(width: 8),
             Expanded(
               flex: 2,
               child: GradientButton(
-                label: 'Go to My Bookings',
+                label: context.l10n.goToMyBookings,
                 trailingIcon: Icons.arrow_forward,
                 height: 48,
                 fontSize: 13.5,
@@ -78,7 +79,7 @@ class ETicketScreen extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      Text('Booking ID (PNR)',
+                      Text(context.l10n.bookingIdPnr,
                           style: TextStyle(
                               fontSize: 11, color: AppColors.textGrey)),
                       Text(b.pnr,
@@ -94,15 +95,15 @@ class ETicketScreen extends StatelessWidget {
               InfoStrip([
                 InfoItem(
                     icon: Icons.event_seat_outlined,
-                    label: 'Seats',
+                    label: context.l10n.seats,
                     value: b.seats),
                 InfoItem(
                     icon: Icons.people_outline,
-                    label: 'Passengers',
+                    label: context.l10n.passengers,
                     value: '${b.passengers}'),
                 InfoItem(
                     icon: Icons.confirmation_number_outlined,
-                    label: 'Total Paid',
+                    label: context.l10n.totalPaid,
                     value: b.total > 0 ? money(b.total) : rupee(b.amount),
                     valueColor: AppColors.green),
               ]),
@@ -125,13 +126,13 @@ class ETicketScreen extends StatelessWidget {
                             color: AppColors.tint,
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(Icons.person_outline,
                                   size: 18, color: AppColors.primary),
                               SizedBox(width: 6),
                               Flexible(
-                                child: Text('Passenger Details',
+                                child: Text(context.l10n.passengerDetails,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -152,13 +153,13 @@ class ETicketScreen extends StatelessWidget {
                           ),
                         const SizedBox(height: 8),
                         _stop(
-                            'Boarding Point',
+                            context.l10n.boardingPoint,
                             b.boarding?.name ?? '${b.fromCity}, Gate No. 3',
                             b.boarding?.time ?? b.depTime,
                             AppColors.green),
                         const SizedBox(height: 8),
                         _stop(
-                            'Dropping Point',
+                            context.l10n.droppingPoint,
                             b.dropping?.name ?? '${b.toCity}, Bus Stand',
                             b.dropping?.time ?? b.arrTime,
                             AppColors.red),
@@ -186,7 +187,7 @@ class ETicketScreen extends StatelessWidget {
                               ),
                       ),
                       const SizedBox(height: 6),
-                      const Text('Scan for Check-in',
+                      Text(context.l10n.scanForCheckIn,
                           style: TextStyle(
                               fontSize: 11, fontWeight: FontWeight.w700)),
                     ],
@@ -200,7 +201,7 @@ class ETicketScreen extends StatelessWidget {
                   color: AppColors.greenLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Icon(Icons.verified_user, color: AppColors.green, size: 26),
                     SizedBox(width: 10),
@@ -208,12 +209,12 @@ class ETicketScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Payment Successful',
+                          Text(context.l10n.paymentSuccessful,
                               style: TextStyle(
                                   color: AppColors.green,
                                   fontWeight: FontWeight.w800)),
                           Text(
-                              'Your booking is confirmed and ticket is valid for travel.',
+                              context.l10n.bookingValidForTravel,
                               style: TextStyle(fontSize: 12)),
                         ],
                       ),
@@ -222,12 +223,12 @@ class ETicketScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              const Row(
+              Row(
                 children: [
                   Icon(Icons.info_outline, color: AppColors.primary, size: 20),
                   SizedBox(width: 8),
                   Expanded(
-                    child: Text('Important Instructions',
+                    child: Text(context.l10n.importantInstructions,
                         style: TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 15)),
                   ),
@@ -235,10 +236,10 @@ class ETicketScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               ...[
-                'Carry a valid Govt. ID (Aadhaar, PAN, DL, etc.) during travel.',
-                'Reach the boarding point at least 15–20 minutes before departure.',
-                'Show this e-ticket (printed or on mobile) to the bus staff during boarding.',
-                'Cancellation is allowed up to 4 hours before departure.',
+                context.l10n.instrCarryId,
+                context.l10n.instrReachEarly,
+                context.l10n.instrShowTicket,
+                context.l10n.instrCancellation,
               ].map((t) => Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: Row(

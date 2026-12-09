@@ -3,6 +3,7 @@ import '../../../../core/constants/app_constants.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/brand_logo.dart';
 import '../../../../shared/widgets/buttons.dart';
+import '../../../../l10n/l10n.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -58,7 +59,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     children: [
                       TextButton(
                         onPressed: _goLogin,
-                        child: Text('Skip',
+                        child: Text(context.l10n.skip,
                             style: TextStyle(
                                 color: AppColors.textGrey,
                                 fontWeight: FontWeight.w600)),
@@ -133,7 +134,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               const BrandLogo(size: 36, onDark: false, showTagline: true),
               const SizedBox(height: 36),
               Text(
-                'Travel Smart\nTravel Better',
+                context.l10n.onbTravelSmart,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 32,
@@ -144,7 +145,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                'Book Bus Tickets Anytime,\nAnywhere in India',
+                context.l10n.onbBookAnytime,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 16, color: AppColors.textDark),
               ),
@@ -162,7 +163,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   ],
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.directions_bus_rounded,
@@ -170,7 +171,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     SizedBox(width: 14),
                     Expanded(
                       child: Text(
-                        'Safe, Comfortable & On-Time Bus Journeys',
+                        context.l10n.onbSafeJourneys,
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -190,10 +191,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   Widget _slide2() {
     final features = [
-      (Icons.bolt_rounded, 'Fast Booking in Seconds', AppColors.primary),
-      (Icons.verified_user_rounded, 'Secure & Reliable Transactions', AppColors.primaryDark),
-      (Icons.percent_rounded, 'Exciting Offers & Discounts', AppColors.orange),
-      (Icons.headset_mic_rounded, '24×7 Customer Support', AppColors.primary),
+      (Icons.bolt_rounded, context.l10n.onbFastBooking, AppColors.primary),
+      (Icons.verified_user_rounded, context.l10n.onbSecureTransactions, AppColors.primaryDark),
+      (Icons.percent_rounded, context.l10n.onbOffers, AppColors.orange),
+      (Icons.headset_mic_rounded, context.l10n.onbSupport, AppColors.primary),
     ];
     return Column(
       children: [
@@ -215,7 +216,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               children: [
                 const Icon(Icons.directions_bus_rounded,
                     color: AppColors.primary, size: 32),
-                const Text('Bus Ticket',
+                Text(context.l10n.onbBusTicket,
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 const SizedBox(height: 6),
                 const Text('Delhi  →  Jaipur',
@@ -230,12 +231,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     color: AppColors.greenLight,
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.check_circle, color: AppColors.green, size: 16),
                       SizedBox(width: 6),
-                      Text('Booking Confirmed',
+                      Text(context.l10n.bookingConfirmed,
                           style: TextStyle(
                               color: AppColors.green,
                               fontWeight: FontWeight.w700,
@@ -253,10 +254,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             padding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
             child: Column(
               children: [
-                const Text('Easy & Convenient',
+                Text(context.l10n.onbEasyConvenient,
                     style:
                         TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
-                const Text('Booking',
+                Text(context.l10n.onbBooking,
                     style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w900,
@@ -307,18 +308,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ),
           child: Column(
             children: [
-              Text('Your Journey',
+              Text(context.l10n.onbYourJourney,
                   style: TextStyle(
                       color: AppColors.primaryDark,
                       fontSize: 30,
                       fontWeight: FontWeight.w900)),
-              const Text('Our Priority',
+              Text(context.l10n.onbOurPriority,
                   style: TextStyle(
                       color: AppColors.orange,
                       fontSize: 30,
                       fontWeight: FontWeight.w900)),
               const SizedBox(height: 10),
-              Text('Explore India with ${AppConstants.appName} ❤️',
+              Text(context.l10n.onbExploreIndia(AppConstants.appName),
                   style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -354,26 +355,26 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       const Icon(Icons.check, color: Colors.white, size: 36),
                 ),
                 const SizedBox(height: 18),
-                const Text("Let's Get Started!",
+                Text(context.l10n.onbLetsGetStarted,
                     style:
                         TextStyle(fontSize: 25, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 8),
                 Text(
-                  'Book your first bus ticket\nand start your journey today.',
+                  context.l10n.onbFirstTicket,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 15, color: AppColors.textGrey),
                 ),
                 const Spacer(),
                 GradientButton(
-                  label: 'Get Started',
+                  label: context.l10n.getStarted,
                   trailingIcon: Icons.arrow_forward,
                   onTap: onStart,
                 ),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: onStart,
-                  child: const Text(
-                    'Skip for Now',
+                  child: Text(
+                    context.l10n.skipForNow,
                     style: TextStyle(
                       color: AppColors.primary,
                       fontSize: 15,

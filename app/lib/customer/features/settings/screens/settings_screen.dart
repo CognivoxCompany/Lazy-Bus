@@ -10,6 +10,7 @@ import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
 import '../../profile/widgets/edit_profile_sheet.dart';
 import '../widgets/login_activity_sheet.dart';
+import '../../../../l10n/l10n.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -88,11 +89,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Theme',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                context.l10n.theme,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
             ),
             RadioGroup<String>(
@@ -112,11 +113,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: AppColors.primary,
                       ),
                       title: Text(
-                        AppPrefs.themeLabel(t),
+                        themeName(context, t),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: t == 'system'
-                          ? const Text('Light or dark, same as your phone')
+                          ? Text(context.l10n.themeSystemSub)
                           : null,
                     ),
                 ],
@@ -132,7 +133,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await AppPrefs.instance.setTheme(picked);
     } catch (_) {
       if (mounted) {
-        _note('Theme changed on this phone, but it could not be saved to your account.');
+        _note(context.l10n.themeSaveFailed);
       }
     }
   }
@@ -149,10 +150,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
               child: Text(
-                'Font Size',
+                context.l10n.fontSize,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
               ),
             ),
@@ -165,11 +166,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     RadioListTile<String>(
                       value: size,
                       title: Text(
-                        AppPrefs.labelFor(size),
+                        _fontLabel(size),
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       subtitle: Text(
-                        'Book your bus ticket in a few taps',
+                        context.l10n.fontPreview,
                         // Preview of this size next to the current one.
                         textScaler: TextScaler.linear(
                           AppPrefs.scaleFor(size) / AppPrefs.scaleFor(current),
@@ -190,9 +191,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       if (mounted) {
         _note(
-          'Font size changed on this phone, but it could not be saved to your account.',
+          context.l10n.fontNotSaved,
         );
       }
+    }
+  }
+
+  String _fontLabel(String size) => switch (size) {
+        'small' => context.l10n.fontSmall,
+        'large' => context.l10n.fontLarge,
+        _ => context.l10n.fontMedium,
+      };
+
+  /// Settings → Language: English / हिन्दी, applied to the whole app at once.
+  Future<void> _pickLanguage() async {
+    final current = AppPrefs.instance.language.value;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.surface,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                context.l10n.language,
+                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            RadioGroup<String>(
+              groupValue: current,
+              onChanged: (v) => Navigator.pop(ctx, v),
+              child: Column(
+                children: [
+                  for (final code in AppPrefs.languages)
+                    RadioListTile<String>(
+                      value: code,
+                      title: Text(
+                        AppPrefs.languageName(code),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || picked == current) return;
+    try {
+      await AppPrefs.instance.setLanguage(picked);
+    } catch (_) {
+      if (mounted) _note(context.l10n.languageNotSaved);
     }
   }
 
@@ -200,7 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final saved = await showEditProfileSheet(context);
     if (saved == true && mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Profile updated')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.profileUpdated)));
     }
   }
 
@@ -208,8 +263,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final photo = _session.photoUrl;
     return HeaderScaffold(
-      title: 'Settings',
-      subtitle: 'Manage your app preferences',
+      title: context.l10n.settings,
+      subtitle: context.l10n.settingsSub,
       headerHeight: 185,
       children: [
         AppCard(
@@ -255,7 +310,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     Text(
                       _session.phone.isEmpty
-                          ? 'Mobile number not added'
+                          ? context.l10n.mobileNotAdded
                           : _session.phone,
                       style: const TextStyle(fontSize: 12),
                     ),
@@ -274,7 +329,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               SizedBox(
                 width: 96,
                 child: OutlineBtn(
-                  label: 'Edit Profile',
+                  label: context.l10n.editProfile,
                   icon: Icons.edit_outlined,
                   height: 32,
                   fontSize: 11.5,
@@ -285,7 +340,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         SectionTitle(
-          'Account',
+          context.l10n.account,
           icon: Icons.person_outline,
           iconColor: AppColors.primaryDark,
         ),
@@ -296,8 +351,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               MenuTile(
                 dense: true,
                 icon: Icons.person_outline,
-                title: 'Personal Information',
-                subtitle: 'View and update your personal details',
+                title: context.l10n.personalInformation,
+                subtitle: context.l10n.personalInfoSub,
                 onTap: _editProfile,
               ),
               const Divider(height: 1),
@@ -305,8 +360,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.groups_outlined,
                 iconColor: AppColors.purple,
-                title: 'Saved Passengers',
-                subtitle: 'Manage your frequent travelers',
+                title: context.l10n.savedPassengers,
+                subtitle: context.l10n.manageFrequentTravelers,
                 onTap: () => Navigator.pushNamed(context, '/saved-passengers'),
               ),
               const Divider(height: 1),
@@ -314,8 +369,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.location_on_outlined,
                 iconColor: AppColors.green,
-                title: 'Saved Addresses',
-                subtitle: 'Manage your boarding & dropping locations',
+                title: context.l10n.savedAddresses,
+                subtitle: context.l10n.manageLocations,
                 onTap: () => Navigator.pushNamed(context, '/saved-addresses'),
               ),
               const Divider(height: 1),
@@ -323,15 +378,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.credit_card_outlined,
                 iconColor: AppColors.orange,
-                title: 'Payment Methods',
-                subtitle: 'UPI, Cards, Net Banking and Wallets',
+                title: context.l10n.paymentMethods,
+                subtitle: context.l10n.paymentMethodsSub,
                 onTap: () => Navigator.pushNamed(context, '/payment-methods'),
               ),
             ],
           ),
         ),
         SectionTitle(
-          'App Preferences',
+          context.l10n.appPreferences,
           icon: Icons.settings_outlined,
           iconColor: AppColors.primaryDark,
         ),
@@ -343,25 +398,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.language,
                 iconColor: AppColors.purple,
-                title: 'Language',
-                subtitle: 'Choose your preferred language',
-                trailing: const Text(
-                  'English >',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                title: context.l10n.language,
+                subtitle: context.l10n.languageSub,
+                trailing: ValueListenableBuilder<String>(
+                  valueListenable: AppPrefs.instance.language,
+                  builder: (_, code, _) => Text(
+                    '${AppPrefs.languageName(code)} >',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
                 ),
-                onTap: () => _note('Hindi and more languages are coming soon.'),
+                onTap: _pickLanguage,
               ),
               const Divider(height: 1),
               MenuTile(
                 dense: true,
                 icon: Icons.light_mode_outlined,
                 iconColor: AppColors.orange,
-                title: 'Theme',
-                subtitle: 'Light / Dark mode',
+                title: context.l10n.theme,
+                subtitle: context.l10n.themeSub,
                 trailing: ValueListenableBuilder<String>(
                   valueListenable: AppPrefs.instance.theme,
                   builder: (_, t, _) => Text(
-                    '${AppPrefs.themeLabel(t)} >',
+                    '${themeName(context, t)} >',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -372,12 +430,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.text_fields,
                 iconColor: AppColors.primary,
-                title: 'Font Size',
-                subtitle: 'Adjust text size for better readability',
+                title: context.l10n.fontSize,
+                subtitle: context.l10n.fontSizeSub,
                 trailing: ValueListenableBuilder<String>(
                   valueListenable: AppPrefs.instance.fontSize,
                   builder: (_, size, _) => Text(
-                    '${AppPrefs.labelFor(size)} >',
+                    '${_fontLabel(size)} >',
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -387,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         SectionTitle(
-          'Notifications',
+          context.l10n.notifications,
           icon: Icons.notifications_none,
           iconColor: AppColors.primaryDark,
         ),
@@ -399,8 +457,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.notifications_active_outlined,
                 iconColor: const Color(0xFFE91E63),
-                title: 'Push Notifications',
-                subtitle: 'Get booking updates and offers',
+                title: context.l10n.pushNotifications,
+                subtitle: context.l10n.pushNotificationsSub,
                 trailing: Switch(
                   value: _push,
                   onChanged: (v) => _setPref('push', v),
@@ -411,8 +469,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.email_outlined,
                 iconColor: AppColors.purple,
-                title: 'Email Notifications',
-                subtitle: 'Receive booking confirmations and offers',
+                title: context.l10n.emailNotifications,
+                subtitle: context.l10n.emailNotificationsSub,
                 trailing: Switch(
                   value: _email,
                   onChanged: (v) => _setPref('email', v),
@@ -423,8 +481,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.sms_outlined,
                 iconColor: AppColors.green,
-                title: 'SMS Notifications',
-                subtitle: 'Get important alerts on your mobile',
+                title: context.l10n.smsNotifications,
+                subtitle: context.l10n.smsNotificationsSub,
                 trailing: Switch(
                   value: _sms,
                   onChanged: (v) => _setPref('sms', v),
@@ -434,7 +492,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
         SectionTitle(
-          'Security',
+          context.l10n.security,
           icon: Icons.shield_outlined,
           iconColor: AppColors.primaryDark,
         ),
@@ -446,8 +504,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.lock_outline,
                 iconColor: AppColors.primary,
-                title: 'Change Password',
-                subtitle: 'Update your account password',
+                title: context.l10n.changePassword,
+                subtitle: context.l10n.changePasswordSub,
                 trailing: Switch(
                   value: _changePwd,
                   onChanged: (v) => setState(() => _changePwd = v),
@@ -458,8 +516,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.fingerprint,
                 iconColor: AppColors.purple,
-                title: 'Biometric Login',
-                subtitle: 'Use fingerprint or face ID',
+                title: context.l10n.biometricLogin,
+                subtitle: context.l10n.biometricLoginSub,
                 trailing: Switch(
                   value: _biometric,
                   onChanged: (v) => setState(() => _biometric = v),
@@ -470,15 +528,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.history,
                 iconColor: AppColors.green,
-                title: 'Login Activity',
-                subtitle: 'View your recent login sessions',
+                title: context.l10n.loginActivity,
+                subtitle: context.l10n.loginActivitySub,
                 onTap: () => showLoginActivity(context),
               ),
             ],
           ),
         ),
         SectionTitle(
-          'Support & Legal',
+          context.l10n.supportLegal,
           icon: Icons.info_outline,
           iconColor: AppColors.primaryDark,
         ),
@@ -490,8 +548,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.headset_mic_outlined,
                 iconColor: AppColors.purple,
-                title: 'Help & Support',
-                subtitle: 'Get help, raise a request or chat with us',
+                title: context.l10n.helpSupport,
+                subtitle: context.l10n.helpSupportSub,
                 onTap: () => Navigator.pushNamed(context, '/help'),
               ),
               const Divider(height: 1),
@@ -499,8 +557,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.description_outlined,
                 iconColor: AppColors.primary,
-                title: 'Terms & Conditions',
-                subtitle: 'Read our terms of use',
+                title: context.l10n.termsConditions,
+                subtitle: context.l10n.termsSub,
                 onTap: () => Navigator.pushNamed(
                   context,
                   '/static',
@@ -512,8 +570,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.privacy_tip_outlined,
                 iconColor: AppColors.green,
-                title: 'Privacy Policy',
-                subtitle: 'How we protect your data',
+                title: context.l10n.privacyPolicy,
+                subtitle: context.l10n.privacySub,
                 onTap: () => Navigator.pushNamed(
                   context,
                   '/static',
@@ -525,8 +583,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 dense: true,
                 icon: Icons.info_outline,
                 iconColor: AppColors.orange,
-                title: 'About ${AppConstants.appName}',
-                subtitle: 'App version and more information',
+                title: context.l10n.aboutApp(AppConstants.appName),
+                subtitle: context.l10n.aboutAppSub,
                 trailing: Text(
                   '${AppConstants.version} >',
                   style: TextStyle(fontSize: 12, color: AppColors.textGrey),
@@ -546,8 +604,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             dense: true,
             icon: Icons.delete_forever_outlined,
             iconColor: AppColors.red,
-            title: 'Delete Account',
-            subtitle: 'Permanently remove your account and data',
+            title: context.l10n.deleteAccount,
+            subtitle: context.l10n.deleteAccountSub,
             onTap: () => _confirmDelete(context),
           ),
         ),
@@ -560,8 +618,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             icon: Icons.logout_rounded,
             iconColor: AppColors.red,
             titleColor: AppColors.red,
-            title: 'Logout',
-            subtitle: 'Sign out from your account',
+            title: context.l10n.logout,
+            subtitle: context.l10n.logoutSub,
             onTap: () async {
               await Session.instance.logout();
               if (context.mounted) {
@@ -584,19 +642,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Delete account?'),
+          title: Text(context.l10n.deleteAccountQ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Your profile, saved passengers, saved addresses and notifications will be deleted and you will be logged out on all devices. '
-                'Past tickets are kept only as anonymous records for tax and refunds. This cannot be undone.',
+              Text(
+                context.l10n.deleteAccountBody,
                 style: TextStyle(fontSize: 13.5),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Type DELETE to confirm',
+              Text(
+                context.l10n.typeDeleteToConfirm,
                 style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 6),
@@ -616,14 +673,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             TextButton(
               onPressed: ctrl.text.trim().toUpperCase() == 'DELETE'
                   ? () => Navigator.pop(ctx, true)
                   : null,
               style: TextButton.styleFrom(foregroundColor: AppColors.red),
-              child: const Text('Delete'),
+              child: Text(context.l10n.delete),
             ),
           ],
         ),
@@ -636,7 +693,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await Session.instance.deleteAccount();
       if (!context.mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Your account has been deleted.')),
+        SnackBar(content: Text(context.l10n.accountDeleted)),
       );
       Navigator.pushNamedAndRemoveUntil(context, '/login', (_) => false);
     } catch (e) {

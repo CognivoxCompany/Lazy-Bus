@@ -3,6 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -23,30 +24,30 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return HeaderScaffold(
-      title: 'Forgot Password',
-      subtitle: 'Reset your password via OTP verification',
+      title: context.l10n.forgotPassword,
+      subtitle: context.l10n.forgotSubtitle,
       children: [
         SectionCard(
-          title: 'Account Recovery',
+          title: context.l10n.accountRecovery,
           icon: Icons.lock_reset_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Enter your registered mobile number or email address to receive an OTP.',
+                context.l10n.forgotHint,
                 style: TextStyle(color: AppColors.textGrey, fontSize: 13.5),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _ctrl,
-                decoration: const InputDecoration(
-                  hintText: 'Mobile number or Email',
+                decoration: InputDecoration(
+                  hintText: context.l10n.mobileOrEmail,
                   prefixIcon: Icon(Icons.person_outline),
                 ),
               ),
               const SizedBox(height: 18),
               GradientButton.blue(
-                label: 'Send Recovery OTP',
+                label: context.l10n.sendRecoveryOtp,
                 trailingIcon: Icons.arrow_forward,
                 onTap: () {
                   final target = _ctrl.text.trim().isEmpty

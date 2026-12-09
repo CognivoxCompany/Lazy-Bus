@@ -8,6 +8,7 @@ import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class OffersScreen extends StatefulWidget {
   const OffersScreen({super.key});
@@ -41,10 +42,10 @@ class _OffersScreenState extends State<OffersScreen> {
 
   String _terms(OfferInfo c) => [
     if (c.offerText.isNotEmpty && c.offerText != c.text) c.offerText,
-    if (c.minBookingAmount > 0) 'Min booking ${rupee(c.minBookingAmount)}',
+    if (c.minBookingAmount > 0) context.l10n.minBooking(rupee(c.minBookingAmount)),
     if (c.validTo.isNotEmpty)
-      'Valid till ${prettyDate(c.validTo).substring(5)}',
-    if (c.newUsersOnly) 'New users only',
+      context.l10n.validTill(dayMonthYear(c.validTo)),
+    if (c.newUsersOnly) context.l10n.newUsersOnly,
   ].join(' • ');
 
   Widget _status(IconData icon, String text, {bool retry = false}) => AppCard(
@@ -57,7 +58,7 @@ class _OffersScreenState extends State<OffersScreen> {
           TextButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh),
-            label: const Text('Try again'),
+            label: Text(context.l10n.tryAgain),
           ),
       ],
     ),
@@ -67,8 +68,8 @@ class _OffersScreenState extends State<OffersScreen> {
   Widget build(BuildContext context) {
     final offers = _offers;
     return HeaderScaffold(
-      title: 'Offers & Coupons',
-      subtitle: 'Save more on every bus ticket booking',
+      title: context.l10n.offersCoupons,
+      subtitle: context.l10n.offersSub,
       showBack: false,
       showMenu: true,
       showBell: true,
@@ -84,7 +85,7 @@ class _OffersScreenState extends State<OffersScreen> {
         else if (offers.isEmpty)
           _status(
             Icons.local_offer_outlined,
-            'No offers right now. Check back soon for new deals!',
+            context.l10n.noOffersCheckBack,
           )
         else
           ...offers.map(
@@ -143,7 +144,7 @@ class _OffersScreenState extends State<OffersScreen> {
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
-                            'Code: ${c.code}',
+                            context.l10n.codeValue(c.code),
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               color: AppColors.primary,
@@ -158,7 +159,7 @@ class _OffersScreenState extends State<OffersScreen> {
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: c.code));
                       ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Coupon ${c.code} copied!')),
+                        SnackBar(content: Text(context.l10n.couponCopied(c.code))),
                       );
                     },
                     icon: const Icon(
@@ -180,18 +181,18 @@ class _OffersScreenState extends State<OffersScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Refer & Earn ₹100',
+              Text(
+                context.l10n.referEarn100,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 4),
               Text(
-                'Invite your friends to LazyBus and earn ₹100 on their first booking.',
+                context.l10n.inviteFriendsDesc,
                 style: TextStyle(fontSize: 13, color: AppColors.textGrey),
               ),
               const SizedBox(height: 12),
               GradientButton.blue(
-                label: 'Invite Friends Now',
+                label: context.l10n.inviteFriendsNow,
                 icon: Icons.share_outlined,
                 height: 44,
                 fontSize: 14.5,

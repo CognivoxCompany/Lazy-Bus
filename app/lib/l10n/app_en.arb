@@ -1,0 +1,1310 @@
+{
+  "@@locale": "en",
+  "monthsShort": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+  "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+  "errNoInternet": "No internet connection. Please check your network.",
+  "errServerSlow": "Server is taking too long. Please try again.",
+  "errServerUnreachable": "Could not reach the server. Please try again.",
+  "errSomethingWrongCode": "Something went wrong ({code}).",
+  "@errSomethingWrongCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errGoogleNoAccount": "Google did not return your account. Please try again.",
+  "errGoogleUnavailable": "Google login is not available right now. Please use Email.",
+  "errGoogleFailed": "Google login failed. Please try again or use Email.",
+  "errLoginFailed": "Login failed. Please try again.",
+  "errInvalidMobile": "Please enter a valid 10-digit mobile number.",
+  "errWrongOtp": "Wrong OTP. Please check and try again.",
+  "errOtpExpired": "This OTP has expired. Tap Resend OTP.",
+  "errTooManyAttempts": "Too many attempts. Please try again later or use Email.",
+  "errCheckInternet": "Could not reach the server. Check your internet and try again.",
+  "errPhoneOtpUnavailable": "Mobile OTP login is not available right now. Please use Email.",
+  "view": "View",
+  "supportCatBooking": "Booking",
+  "supportCatPayment": "Payment",
+  "supportCatRefund": "Refund",
+  "supportCatCancellation": "Cancellation",
+  "supportCatBusService": "Bus service",
+  "supportCatAccount": "Account / Login",
+  "supportCatApp": "App problem",
+  "supportCatOther": "Other",
+  "statusOpen": "Open",
+  "statusInProgress": "In progress",
+  "statusResolved": "Resolved",
+  "statusClosed": "Closed",
+  "upperDeck": "Upper Deck",
+  "lowerDeck": "Lower Deck",
+  "addressHome": "Home",
+  "addressWork": "Work",
+  "addressOther": "Other",
+  "nearLandmark": "Near {landmark}",
+  "@nearLandmark": {
+    "placeholders": {
+      "landmark": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownDevice": "Unknown device",
+  "percentOff": "{value}% OFF",
+  "@percentOff": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "rupeesOff": "₹{value} OFF",
+  "@rupeesOff": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "plusDays": "{time} (+{days} Day)",
+  "@plusDays": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "seatSuffix": " – Seat {seat}",
+  "@seatSuffix": {
+    "placeholders": {
+      "seat": {
+        "type": "String"
+      }
+    }
+  },
+  "appTagline": "Book Your Journey, Hassle-Free!",
+  "reviewsCount": "({count} Reviews)",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "newBadge": "✨ New",
+  "plusOneDay": "+1 Day",
+  "statusUpcoming": "Upcoming",
+  "statusTravelled": "Travelled",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "comingSoon": "{what} is coming soon.",
+  "@comingSoon": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "thisFeature": "This feature",
+  "couldNotLoadCities": "Could not load cities.",
+  "tryAgain": "Try again",
+  "noRoutesRunning": "No routes are running right now.",
+  "navHome": "Home",
+  "navSearch": "Search",
+  "navMyBookings": "My Bookings",
+  "navOffers": "Offers",
+  "navProfile": "Profile",
+  "splashFastBooking": "Fast\nBooking",
+  "splashSecurePayments": "Secure\nPayments",
+  "splashExcitingOffers": "Exciting\nOffers",
+  "splashSupport": "24×7\nSupport",
+  "splashCoaches": "Pan-India AC & Sleeper Coaches",
+  "loading": "Loading...",
+  "skip": "Skip",
+  "onbTravelSmart": "Travel Smart\nTravel Better",
+  "onbBookAnytime": "Book Bus Tickets Anytime,\nAnywhere in India",
+  "onbSafeJourneys": "Safe, Comfortable & On-Time Bus Journeys",
+  "onbFastBooking": "Fast Booking in Seconds",
+  "onbSecureTransactions": "Secure & Reliable Transactions",
+  "onbOffers": "Exciting Offers & Discounts",
+  "onbSupport": "24×7 Customer Support",
+  "onbBusTicket": "Bus Ticket",
+  "bookingConfirmed": "Booking Confirmed",
+  "onbEasyConvenient": "Easy & Convenient",
+  "onbBooking": "Booking",
+  "onbYourJourney": "Your Journey",
+  "onbOurPriority": "Our Priority",
+  "onbExploreIndia": "Explore India with {appName} ❤️",
+  "@onbExploreIndia": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "onbLetsGetStarted": "Let's Get Started!",
+  "onbFirstTicket": "Book your first bus ticket\nand start your journey today.",
+  "getStarted": "Get Started",
+  "skipForNow": "Skip for Now",
+  "forgotPassword": "Forgot Password",
+  "forgotSubtitle": "Reset your password via OTP verification",
+  "accountRecovery": "Account Recovery",
+  "forgotHint": "Enter your registered mobile number or email address to receive an OTP.",
+  "mobileOrEmail": "Mobile number or Email",
+  "sendRecoveryOtp": "Send Recovery OTP",
+  "sendingOtpTo": "Sending OTP to +91 {phone}…",
+  "@sendingOtpTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "errInvalidEmail": "Please enter a valid email address.",
+  "enterMobileNumber": "Enter Mobile Number",
+  "otpWillBeSent": "We will send a 6-digit OTP to verify your number",
+  "sendOtp": "Send OTP",
+  "loginWithEmail": "Login with Email",
+  "sendEmailOtp": "Send Email OTP",
+  "login": "Login",
+  "register": "Register",
+  "welcomeBack": "Welcome Back!",
+  "loginSubtitle": "Login to book your next journey",
+  "loginWithMobile": "Login with Mobile Number",
+  "otpOnPhone": "Get OTP on your phone",
+  "otpOnEmail": "Get OTP on your email",
+  "continueWithGoogle": "Continue with Google",
+  "quickSecureLogin": "Quick & Secure Login",
+  "createAccount": "Create Account",
+  "registerSubtitle": "Register to start booking bus tickets",
+  "firstName": "First Name",
+  "lastName": "Last Name",
+  "emailAddress": "Email Address",
+  "phoneNumber": "Phone Number",
+  "sendingOtp": "Sending OTP...",
+  "registerVerifyOtp": "Register & Verify OTP",
+  "enterFirstName": "Please enter your first name.",
+  "enterTenDigitMobile": "Please enter a 10-digit mobile number.",
+  "or": "OR",
+  "dataSafe": "Your data is safe with us",
+  "neverShare": "We never share your information",
+  "agreePrefix": "By continuing, you agree to our ",
+  "and": " and ",
+  "termsConditions": "Terms & Conditions",
+  "privacyPolicy": "Privacy Policy",
+  "agreeSuffix": "",
+  "errReachLazyBus": "Could not reach LazyBus. Check your internet and try again.",
+  "newOtpSent": "A new OTP has been sent to {target}",
+  "@newOtpSent": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "enterOtpMobile": "Enter the 6-digit OTP sent to your mobile.",
+  "enterOtpEmail": "Enter the 6-digit OTP sent to your email.",
+  "otpVerification": "OTP Verification",
+  "otpSentTo": "We've sent a 6-digit OTP to",
+  "didntReceiveOtp": "Didn't receive the OTP?  ",
+  "resendOtpIn": "Resend OTP ({seconds}s)",
+  "@resendOtpIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "resendOtp": "Resend OTP",
+  "pleaseWait": "Please wait…",
+  "verifyContinue": "Verify & Continue",
+  "backToLogin": "Back to Login",
+  "helloName": "Hello, {name} 👋",
+  "@helloName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Book bus tickets and travel across India",
+  "bookBusTickets": "Book Bus Tickets",
+  "from": "From",
+  "to": "To",
+  "journeyDate": "Journey Date",
+  "searchBuses": "Search Buses",
+  "helpSupport": "Help & Support",
+  "referEarn": "Refer & Earn",
+  "flatPrefix": "Flat ",
+  "useCode": "Use Code: ",
+  "popularRoutes": "Popular Routes",
+  "viewAll": "View All",
+  "fareOnwards": "{fare} onwards",
+  "@fareOnwards": {
+    "placeholders": {
+      "fare": {
+        "type": "String"
+      }
+    }
+  },
+  "trendingOffers": "Trending Offers",
+  "newUserOffer": "New User Offer",
+  "newUserOfferDesc": "Get up to ₹200 OFF on your first booking",
+  "filterAll": "All Filters",
+  "filterSortBy": "Sort By",
+  "filterBusType": "Bus Type",
+  "filterSeatType": "Seat Type",
+  "amenities": "Amenities",
+  "filterPriceRange": "Price Range",
+  "filterPriceRangePerSeat": "Price Range (Per Seat)",
+  "filterRatings": "Ratings",
+  "filterDepartureTime": "Departure Time",
+  "filterBusSeatType": "Bus & Seat Type",
+  "sortPriceLowHigh": "Price: Low to High",
+  "sortPriceHighLow": "Price: High to Low",
+  "sortDepartureEarly": "Departure: Early",
+  "sortRatingsHighLow": "Ratings: High to Low",
+  "busAc": "AC",
+  "busNonAc": "Non-AC",
+  "busSleeper": "Sleeper",
+  "busSeater": "Seater",
+  "amenityWifi": "Wi-Fi",
+  "amenityCharging": "Charging",
+  "amenityTv": "TV",
+  "amenityWaterBottle": "Water Bottle",
+  "amenityBlanket": "Blanket",
+  "slotBefore6am": "Before 6 AM",
+  "slot6amTo12pm": "6 AM - 12 PM",
+  "slot12pmTo6pm": "12 PM - 6 PM",
+  "slotAfter6pm": "After 6 PM",
+  "filtersSort": "Filters & Sort",
+  "filtersSubtitle": "Refine your search to find the best bus",
+  "clearAll": "Clear All",
+  "applyFilters": "Apply Filters",
+  "errLoadBuses": "Could not load buses. Please try again.",
+  "availableBuses": "Available Buses",
+  "passengersCount": "{count, plural, =1{1 Passenger} other{{count} Passengers}}",
+  "@passengersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortChip": "Sort ↑↓",
+  "filters": "Filters",
+  "searchingBuses": "Searching buses…",
+  "searchFailed": "Search failed",
+  "busesFound": "{count, plural, =1{1 Bus Found} other{{count} Buses Found}}",
+  "@busesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tryAgainCaps": "Try Again",
+  "noBusesOn": "No buses from {from} to {to} on {date}",
+  "@noBusesOn": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "changeDate": "Change Date",
+  "tryAnotherDate": "Try another date or route.",
+  "noBusesMatch": "No buses match these filters",
+  "clearFilters": "Clear Filters",
+  "popular": "Popular",
+  "perSeat": "per seat",
+  "seatsAvailable": "{count, plural, =1{1 Seat Available} other{{count} Seats Available}}",
+  "@seatsAvailable": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fillingFast": "🔥 Filling Fast",
+  "selectSeats": "Select Seats",
+  "errLoadBusDetails": "Could not load bus details.",
+  "busDetails": "Bus Details",
+  "selectSeat": "Select Seat",
+  "popularCrown": "👑 Popular",
+  "retry": "Retry",
+  "exteriorView": "Exterior View",
+  "lowerBerth": "Lower Berth",
+  "morePhotos": "+6 Photos",
+  "boardingDroppingPoints": "Boarding & Dropping Points",
+  "boardingAt": "Boarding: {name}",
+  "@boardingAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "droppingAt": "Dropping: {name}",
+  "@droppingAt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsTapToChange": "{boarding} boarding · {dropping} dropping points — tap to change",
+  "@pointsTapToChange": {
+    "placeholders": {
+      "boarding": {
+        "type": "String"
+      },
+      "dropping": {
+        "type": "String"
+      }
+    }
+  },
+  "cancellationPolicyLine": "Cancellation allowed up to {hours} hours before departure · Max {seats} seats per booking",
+  "@cancellationPolicyLine": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingsReviews": "Ratings & Reviews",
+  "noReviewsYet": "No reviews yet. Travellers can rate this bus after their trip.",
+  "reviewsCountN": "({count, plural, =1{1 Review} other{{count} Reviews}})",
+  "@reviewsCountN": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSubtitle": "Find the best buses for your journey",
+  "passengers": "Passengers",
+  "quickOptions": "Quick Options",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "thisWeekend": "This Weekend",
+  "fromToDifferent": "From and To cities must be different.",
+  "trustSafe": "Safe & Secure\nBooking",
+  "trustWideRange": "Wide Range\nof Buses",
+  "trustBestPrices": "Best Prices\n& Offers",
+  "pickBusFirst": "Please search and pick a bus first.",
+  "maxSeatsSelected": "Maximum {max} seats can be selected",
+  "@maxSeatsSelected": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "selectAtLeastOneSeat": "Please select at least 1 seat",
+  "loginToBookSeats": "Please login to book seats",
+  "totalFareSeats": "Total Fare ({count, plural, =1{1 Seat} other{{count} Seats}})",
+  "@totalFareSeats": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noSeatsSelected": "No seats selected",
+  "seatsList": "Seats: {seats}",
+  "@seatsList": {
+    "placeholders": {
+      "seats": {
+        "type": "String"
+      }
+    }
+  },
+  "holding": "Holding...",
+  "continueBtn": "Continue",
+  "seatAvailable": "Available",
+  "seatSelected": "Selected",
+  "seatBooked": "Booked",
+  "seatLadies": "Ladies",
+  "seatLayoutUnavailable": "Seat layout is not available for this bus.",
+  "front": "Front",
+  "errLoadStops": "Could not load the stops.",
+  "boardingDropping": "Boarding & Dropping",
+  "boardingDroppingSubtitle": "Select your preferred boarding and dropping points",
+  "continueToPassengerDetails": "Continue to Passenger Details",
+  "seats": "Seats",
+  "adultsCount": "{count, plural, =1{1 Adult} other{{count} Adults}}",
+  "@adultsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "totalFare": "Total Fare",
+  "selectBoardingPoint": "Select Boarding Point",
+  "whereBoard": "Where will you board the bus?",
+  "selectDroppingPoint": "Select Dropping Point",
+  "whereGetDown": "Where will you get down from the bus?",
+  "plusNDay": "+{days} Day",
+  "@plusNDay": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "errPassengerName": "Enter the full name of passenger {n}",
+  "@errPassengerName": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "errPassengerAge": "Enter a valid age for passenger {n}",
+  "@errPassengerAge": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "errValidMobile": "Enter a valid 10-digit mobile number",
+  "errValidEmail": "Enter a valid email",
+  "savedTravellers": "Saved Travellers",
+  "nameMe": "{name} (Me)",
+  "@nameMe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alreadyAdded": "Already added",
+  "genderAgeYears": "{gender} • {age} years",
+  "@genderAgeYears": {
+    "placeholders": {
+      "gender": {
+        "type": "String"
+      },
+      "age": {
+        "type": "String"
+      }
+    }
+  },
+  "passengerDetails": "Passenger Details",
+  "passengerDetailsSubtitle": "Enter passenger and contact information",
+  "fareDetails": "Fare Details",
+  "continueToPayment": "Continue to Payment",
+  "boarding": "Boarding",
+  "dropping": "Dropping",
+  "passengerDetailsCount": "Passenger Details ({count})",
+  "@passengerDetailsCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "passengerNSeat": "Passenger {n} • Seat {seat}",
+  "@passengerNSeat": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "seat": {
+        "type": "String"
+      }
+    }
+  },
+  "passengerN": "Passenger {n}",
+  "@passengerN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "saved": "Saved",
+  "primary": "Primary",
+  "fullNameReq": "Full Name *",
+  "ageReq": "Age *",
+  "genderReq": "Gender *",
+  "contactInformation": "Contact Information",
+  "mobileNumberReq": "Mobile Number *",
+  "emailForConfirmation": "Email (for booking confirmation)",
+  "bookingOptions": "Booking Options",
+  "whatsappDetails": "Send booking details on WhatsApp",
+  "gstInvoice": "I need GST invoice (Business travel)",
+  "savePassengersFuture": "Save passengers for future bookings",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "genderOther": "Other",
+  "selectSeatsFirst": "Please select your seats first.",
+  "couponApplied": "{code} applied! You saved {amount}",
+  "@couponApplied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "enterCouponCode": "Enter a coupon code",
+  "availableOffers": "Available Offers",
+  "noOffersNow": "No offers available right now.",
+  "apply": "Apply",
+  "bookingSummary": "Booking Summary",
+  "bookingSummarySubtitle": "Review your booking and apply offers",
+  "totalAmount": "Total Amount",
+  "fareRules": "Fare Rules",
+  "proceedToPayment": "Proceed to Payment",
+  "edit": "Edit",
+  "applyCouponOffer": "Apply Coupon / Offer",
+  "enterCouponHint": "Enter coupon code",
+  "remove": "Remove",
+  "viewAllOffers": "View all offers >",
+  "seatFareCalc": "Seat Fare ({price} × {count})",
+  "@seatFareCalc": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "convenienceFee": "Convenience Fee",
+  "offerDiscountCode": "Offer Discount ({code})",
+  "@offerDiscountCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "totalPayableAmount": "Total Payable Amount",
+  "freeCancellation": "Free Cancellation",
+  "cancelUpToRefund": "Cancel up to {hours} hours before departure and get the fare refunded.",
+  "@cancelUpToRefund": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  },
+  "selectSeatsAddPassengers": "Please select seats and add passenger details first.",
+  "selectSeatsAgain": "Select seats again",
+  "ok": "OK",
+  "paymentReceived": "Payment received",
+  "paymentNotConfirmed": "We could not confirm your booking yet ({error}). If money was deducted, it will be confirmed or refunded automatically. Check My Bookings or contact support with payment ID {paymentId}.",
+  "@paymentNotConfirmed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      },
+      "paymentId": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentCancelledSeats": "Payment cancelled. Your seats stay reserved for a few minutes – tap Pay to try again.",
+  "paymentFailedMsg": "Payment failed: {message}",
+  "@paymentFailedMsg": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "pleaseTryAgain": "please try again",
+  "payMethodUpiDesc": "Pay using Google Pay, PhonePe, Paytm, etc.",
+  "payMethodCard": "Credit / Debit Card",
+  "payMethodCardDesc": "Visa, Mastercard, Rupay & more",
+  "payMethodNetBanking": "Net Banking",
+  "payMethodNetBankingDesc": "All major banks supported",
+  "payMethodWallets": "Wallets",
+  "payMethodWalletsDesc": "Paytm, Amazon Pay, Mobikwik & more",
+  "payment": "Payment",
+  "paymentSubtitle": "Complete your booking securely",
+  "totalPayable": "Total Payable",
+  "securePayment": "Secure Payment",
+  "pleaseWaitDots": "Please wait...",
+  "payAmount": "Pay {amount}",
+  "@payAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "viewDetails": "View Details >",
+  "seatFare": "Seat Fare",
+  "discountCode": "Discount ({code})",
+  "@discountCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "selectPaymentMethod": "Select Payment Method",
+  "recommended": "Recommended",
+  "securePayment100": "100% Secure Payment",
+  "paymentProtected": "Your payment is protected with industry standard encryption.",
+  "goToHome": "Go to Home",
+  "bookingConfirmedExcl": "Booking Confirmed!",
+  "ticketBookedSuccess": "Your bus ticket has been booked successfully.",
+  "bookingIdValue": "Booking ID: {id}",
+  "@bookingIdValue": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "duration": "Duration",
+  "totalPaid": "Total Paid",
+  "eTicketGenerated": "E-Ticket Generated",
+  "tapViewETicket": "Tap here to view your E-Ticket & QR pass",
+  "downloadTicketPdf": "Download Ticket (PDF)",
+  "shareOnWhatsApp": "Share on WhatsApp",
+  "tripDetails": "Trip Details",
+  "boardingPoint": "Boarding Point",
+  "droppingPoint": "Dropping Point",
+  "whatsNext": "What's Next?",
+  "getTravelUpdates": "Get Travel Updates",
+  "realTimeAlerts": "Real-time alerts on trip",
+  "viewETicket": "View E-Ticket",
+  "qrPassRules": "QR pass & rules",
+  "eTicket": "E-Ticket",
+  "bookingConfirmedTick": "✓ Booking Confirmed",
+  "share": "Share",
+  "downloadPdf": "Download\nPDF",
+  "addToCalendar": "Add to\nCalendar",
+  "goToMyBookings": "Go to My Bookings",
+  "bookingIdPnr": "Booking ID (PNR)",
+  "scanForCheckIn": "Scan for Check-in",
+  "paymentSuccessful": "Payment Successful",
+  "bookingValidForTravel": "Your booking is confirmed and ticket is valid for travel.",
+  "importantInstructions": "Important Instructions",
+  "instrCarryId": "Carry a valid Govt. ID (Aadhaar, PAN, DL, etc.) during travel.",
+  "instrReachEarly": "Reach the boarding point at least 15–20 minutes before departure.",
+  "instrShowTicket": "Show this e-ticket (printed or on mobile) to the bus staff during boarding.",
+  "instrCancellation": "Cancellation is allowed up to 4 hours before departure.",
+  "all": "All",
+  "noBookingsInTab": "No {tab} bookings.",
+  "@noBookingsInTab": {
+    "placeholders": {
+      "tab": {
+        "type": "String"
+      }
+    }
+  },
+  "myBookingsSubtitle": "Manage your bus tickets, cancel or download",
+  "viewFullHistory": "View Full Booking History",
+  "noBookingsYetLong": "No bookings yet. Your tickets will show here after you book a bus.",
+  "loadMore": "Load more",
+  "refunded": "Refunded",
+  "viewTicket": "View Ticket",
+  "cancel": "Cancel",
+  "cancellationWindowClosed": "Cancellation window has closed for this trip. Please contact support.",
+  "downloadPdf1": "Download PDF",
+  "bookingHistory": "Booking History",
+  "bookingHistorySubtitle": "Your complete travel and booking records",
+  "searchHistoryHint": "Search by Booking ID, Route or Operator",
+  "filter": "Filter",
+  "totalBookings": "Total Bookings",
+  "allBookingHistory": "All Booking History",
+  "newestFirst": "↑↓ Newest First v",
+  "oldestFirst": "↑↓ Oldest First v",
+  "noBookingsYet": "No bookings yet.",
+  "noBookingsMatch": "No bookings match your search.",
+  "seatsInline": "Seats: {seats}   ",
+  "@seatsInline": {
+    "placeholders": {
+      "seats": {
+        "type": "String"
+      }
+    }
+  },
+  "passengersInline": "Passengers: {count}   ",
+  "@passengersInline": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFooter": "Booking history shows your past, upcoming and cancelled bookings with payment and refund details.",
+  "cannotCancelOnline": "This booking can no longer be cancelled online. Please contact support.",
+  "cancelBookingQ": "Cancel Booking?",
+  "pnrSeatsLine": "PNR {pnr} • Seats {seats}",
+  "@pnrSeatsLine": {
+    "placeholders": {
+      "pnr": {
+        "type": "String"
+      },
+      "seats": {
+        "type": "String"
+      }
+    }
+  },
+  "refundAmount": "Refund amount",
+  "refundNote": "Convenience fee is not refunded. The refund goes to your original payment method in 5–7 working days.",
+  "reasonOptional": "Reason (optional)",
+  "keepBooking": "Keep Booking",
+  "cancelBooking": "Cancel Booking",
+  "bookingCancelledRefund": "Booking cancelled. {amount} will be refunded in 5–7 working days.",
+  "@bookingCancelledRefund": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingCancelled": "Booking cancelled.",
+  "errTicketPdf": "Could not create the ticket PDF. Please try again.",
+  "errShareMenu": "Could not open the share menu.",
+  "tripTimeUnavailable": "Trip time is not available for this ticket.",
+  "noCalendarApp": "No calendar app found on this phone.",
+  "profileUpdated": "Profile updated",
+  "takePhoto": "Take Photo",
+  "chooseFromGallery": "Choose from Gallery",
+  "removePhoto": "Remove Photo",
+  "photoRemoved": "Profile photo removed",
+  "photoUpdated": "Profile photo updated",
+  "myProfile": "My Profile",
+  "myProfileSubtitle": "Manage your account, bookings and preferences",
+  "mobileNotAdded": "Mobile number not added",
+  "editProfile": "Edit Profile",
+  "personalInformation": "Personal Information",
+  "personalInfoProfileSub": "Update your name, mobile, email and more",
+  "savedPassengers": "Saved Passengers",
+  "savedTravellersCount": "{count} saved travellers",
+  "@savedTravellersCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "manageFrequentTravellers": "Manage frequent travellers",
+  "savedAddresses": "Saved Addresses",
+  "savedAddressesCount": "{count} saved addresses",
+  "@savedAddressesCount": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "manageLocations": "Manage your boarding & dropping locations",
+  "paymentMethods": "Payment Methods",
+  "paymentMethodsSub": "UPI, Cards, Net Banking and Wallets",
+  "appSettings": "App Settings",
+  "appSettingsSub": "Notifications, language, theme and more",
+  "helpSupportSub": "Get help, raise a request or chat with us",
+  "termsPolicies": "Terms & Policies",
+  "termsPoliciesSub": "Privacy Policy, Terms of Use, Cancellation Policy",
+  "logout": "Logout",
+  "logoutSub": "Sign out from your account",
+  "addressLimit": "You can save up to {limit} addresses.",
+  "@addressLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "addressSaved": "Address saved",
+  "addressUpdated": "Address updated",
+  "defaultAddressSet": "{title} is now your default address",
+  "@defaultAddressSet": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "removeAddressQ": "Remove address?",
+  "removeAddressBody": "{title} ({line}) will be removed from your saved addresses.",
+  "@removeAddressBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "keep": "Keep",
+  "addressRemoved": "Address removed",
+  "savedAddressesSub": "Your usual boarding & dropping locations",
+  "addAddress": "Add Address",
+  "noSavedAddresses": "No saved addresses yet. Add your home, office or hostel to find nearby boarding points faster.",
+  "defaultBadge": "Default",
+  "setAsDefault": "Set as default",
+  "errAddressName": "Give this address a name, e.g. Hostel",
+  "errAddressLine": "Enter the address (house / street / area)",
+  "errCity": "Enter the city",
+  "errPinCode": "PIN code must be 6 digits",
+  "editAddress": "Edit Address",
+  "addressNameField": "Address name *  (e.g. Hostel)",
+  "addressLineField": "House / Street / Area *",
+  "landmark": "Landmark",
+  "cityReq": "City *",
+  "pinCode": "PIN code",
+  "state": "State",
+  "makeDefaultAddress": "Make this my default address",
+  "saving": "Saving...",
+  "saveAddress": "Save Address",
+  "passengerLimit": "You can save up to {limit} passengers.",
+  "@passengerLimit": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "passengerSaved": "Passenger saved",
+  "passengerUpdated": "Passenger updated",
+  "removePassengerQ": "Remove passenger?",
+  "removePassengerBody": "{name} will be removed from your saved passengers.",
+  "@removePassengerBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "passengerRemoved": "Passenger removed",
+  "savedPassengersSub": "Manage frequent travellers for faster booking",
+  "addPassenger": "Add Passenger",
+  "noSavedPassengers": "No saved passengers yet. Add family and friends you travel with to fill their details in one tap.",
+  "meBadge": "Me",
+  "errFullName": "Enter the full name",
+  "errValidAge": "Enter a valid age",
+  "editPassenger": "Edit Passenger",
+  "thisIsMe": "This is me",
+  "savePassenger": "Save Passenger",
+  "enterYourFirstName": "Enter your first name",
+  "firstNameReq": "First Name *",
+  "mobileForBookings": "Mobile Number (for bookings)",
+  "email": "Email",
+  "gender": "Gender",
+  "dateOfBirth": "Date of Birth",
+  "selectDate": "Select date",
+  "saveChanges": "Save Changes",
+  "minBooking": "Min booking {amount}",
+  "@minBooking": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "validTill": "Valid till {date}",
+  "@validTill": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newUsersOnly": "New users only",
+  "offersCoupons": "Offers & Coupons",
+  "offersSub": "Save more on every bus ticket booking",
+  "noOffersCheckBack": "No offers right now. Check back soon for new deals!",
+  "codeValue": "Code: {code}",
+  "@codeValue": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "couponCopied": "Coupon {code} copied!",
+  "@couponCopied": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "referEarn100": "Refer & Earn ₹100",
+  "inviteFriendsDesc": "Invite your friends to LazyBus and earn ₹100 on their first booking.",
+  "inviteFriendsNow": "Invite Friends Now",
+  "notifTabBookings": "Bookings",
+  "notifTabUpdates": "Updates",
+  "yesterday": "Yesterday",
+  "earlier": "Earlier",
+  "notifications": "Notifications",
+  "notificationsSub": "Booking updates and promotional offers",
+  "noNotificationsYet": "No notifications yet. Booking updates and offers will show here.",
+  "markAllRead": "Mark all as read",
+  "errLoadReferral": "Could not load your referral details.",
+  "inviteCopied": "Invite message copied! Paste it in WhatsApp, Telegram or any app.",
+  "enterFriendsCode": "Enter a friend's code",
+  "enterReferralCode": "Enter the referral code.",
+  "codeAppliedReward": "Code applied! You both get the reward after your first trip.",
+  "errApplyCode": "Could not apply the code.",
+  "applying": "Applying…",
+  "referSub": "Invite your friends, they book and you both earn rewards!",
+  "inviteEarnRewards": "Invite Friends &\nEarn Rewards!",
+  "get100PerFriend": "Get ₹100 for every friend who completes their first bus trip.",
+  "yourReferralCode": "Your Referral Code",
+  "referralCodeCopied": "Referral code copied!",
+  "yourEarnings": "Your Earnings",
+  "shareLink": "Link",
+  "shareContacts": "Contacts",
+  "shareMore": "More",
+  "haveReferralCode": "Have a friend's referral code? Enter it",
+  "joinedWithCode": "Joined with {name}'s code",
+  "@joinedWithCode": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tapToRetry": "{error}  Tap to retry.",
+  "@tapToRetry": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "howItWorks": "How It Works?",
+  "stepInvite": "1. Invite",
+  "stepInviteDesc": "Share your referral code or link",
+  "stepFriendBooks": "2. Friend Books",
+  "stepFriendBooksDesc": "Friend completes first bus trip",
+  "stepEarn": "3. Earn Rewards",
+  "bothGetReward": "You both get ₹{reward}",
+  "@bothGetReward": {
+    "placeholders": {
+      "reward": {
+        "type": "String"
+      }
+    }
+  },
+  "yourReferralStats": "Your Referral Stats",
+  "friendsInvited": "Friends Invited",
+  "tripsDone": "Trips Done",
+  "totalEarned": "Total Earned",
+  "rewardsHistory": "Rewards History",
+  "noRewardsYet": "No rewards yet. Invite a friend to get started!",
+  "thisDevice": "This device",
+  "sessionActive": "Active",
+  "sessionExpired": "Expired",
+  "loggedOut": "Logged out",
+  "loginActivity": "Login Activity",
+  "loginActivitySheetSub": "Devices that signed in to your account recently",
+  "deviceLoggedOut": "That device has been logged out.",
+  "logOut": "Log out",
+  "loggedOutOthers": "Logged out of {count} other device(s).",
+  "@loggedOutOthers": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "logOutAllOthers": "Log out of all other devices",
+  "fontSmall": "Small",
+  "fontMedium": "Medium",
+  "fontLarge": "Large",
+  "language": "Language",
+  "languageSub": "Choose your preferred language",
+  "languageNotSaved": "Language changed on this phone, but it could not be saved to your account.",
+  "fontSize": "Font Size",
+  "fontPreview": "Book your bus ticket in a few taps",
+  "fontNotSaved": "Font size changed on this phone, but it could not be saved to your account.",
+  "settings": "Settings",
+  "settingsSub": "Manage your app preferences",
+  "account": "Account",
+  "personalInfoSub": "View and update your personal details",
+  "manageFrequentTravelers": "Manage your frequent travelers",
+  "appPreferences": "App Preferences",
+  "theme": "Theme",
+  "themeSub": "Light / Dark mode",
+  "fontSizeSub": "Adjust text size for better readability",
+  "pushNotifications": "Push Notifications",
+  "pushNotificationsSub": "Get booking updates and offers",
+  "emailNotifications": "Email Notifications",
+  "emailNotificationsSub": "Receive booking confirmations and offers",
+  "smsNotifications": "SMS Notifications",
+  "smsNotificationsSub": "Get important alerts on your mobile",
+  "security": "Security",
+  "changePassword": "Change Password",
+  "changePasswordSub": "Update your account password",
+  "biometricLogin": "Biometric Login",
+  "biometricLoginSub": "Use fingerprint or face ID",
+  "loginActivitySub": "View your recent login sessions",
+  "supportLegal": "Support & Legal",
+  "termsSub": "Read our terms of use",
+  "privacySub": "How we protect your data",
+  "aboutApp": "About {appName}",
+  "@aboutApp": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutAppSub": "App version and more information",
+  "deleteAccount": "Delete Account",
+  "deleteAccountSub": "Permanently remove your account and data",
+  "deleteAccountQ": "Delete account?",
+  "deleteAccountBody": "Your profile, saved passengers, saved addresses and notifications will be deleted and you will be logged out on all devices. Past tickets are kept only as anonymous records for tax and refunds. This cannot be undone.",
+  "typeDeleteToConfirm": "Type DELETE to confirm",
+  "delete": "Delete",
+  "accountDeleted": "Your account has been deleted.",
+  "raiseRequest": "Raise Request",
+  "category": "Category",
+  "subject": "Subject",
+  "subjectHint": "e.g. Refund not received",
+  "describeProblem": "Describe the problem",
+  "describeProblemHint": "Booking number, what happened, when…",
+  "subjectMin": "Subject must be at least 5 characters.",
+  "describeMin": "Please describe the problem (at least 10 characters).",
+  "requestRaised": "Request {ticketNo} raised. Our team will get back to you shortly.",
+  "@requestRaised": {
+    "placeholders": {
+      "ticketNo": {
+        "type": "String"
+      }
+    }
+  },
+  "sending": "Sending…",
+  "submit": "Submit",
+  "couldNotOpen": "Could not open {what} on this phone.",
+  "@couldNotOpen": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "theDialer": "the dialer",
+  "yourEmailApp": "your email app",
+  "sendFeedback": "Send Feedback",
+  "feedbackHint": "Share your experience or suggestions...",
+  "feedbackMin": "Please write a little more (at least 5 characters).",
+  "thanksFeedback": "Thanks for your feedback!",
+  "faqTitle": "Frequently Asked Questions",
+  "helpSupportHeaderSub": "We're here to help you, anytime!",
+  "howCanWeHelp": "How can we help you?",
+  "helpCardSub": "Get support for booking, payments, refunds and more.",
+  "callUs": "Call Us",
+  "chatWithUs": "Chat with us",
+  "emailUs": "Email Us",
+  "liveChat": "Live Chat",
+  "comingSoonShort": "Coming soon",
+  "faqsTitle": "Frequently Asked Questions (FAQs)",
+  "myRequests": "My Requests",
+  "myRequestsHelpSub": "Track replies on your support requests",
+  "sendFeedbackSub": "Share your experience and suggestions",
+  "aboutUs": "About Us",
+  "knowMoreAbout": "Know more about {appName}",
+  "@knowMoreAbout": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyHelpSub": "How we collect, use and protect your data",
+  "termsHelpSub": "Rules and guidelines for using {appName}",
+  "@termsHelpSub": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "stillNeedHelp": "Still need help?",
+  "stillNeedHelpSub": "Raise a support request and our team will get back shortly.",
+  "myRequestsSub": "Track your support requests",
+  "noRequestsYet": "No requests yet",
+  "noRequestsSub": "Raise a request for any booking, payment or refund problem.",
+  "loadingDots": "Loading…",
+  "repliesCount": "{count, plural, =1{1 reply} other{{count} replies}}",
+  "@repliesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "writeMessageFirst": "Write a message first.",
+  "raisedOn": "Raised {date}",
+  "@raisedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingNoValue": "Booking {no}",
+  "@bookingNoValue": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "supportWillReply": "Our support team will reply here. You will also get a notification.",
+  "lazyBusSupport": "LazyBus Support",
+  "you": "You",
+  "requestClosed": "This request is closed. Raise a new one if you still need help.",
+  "writeReply": "Write a reply…",
+  "lastUpdated": "Last updated {date}",
+  "@lastUpdated": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cancellationPolicy": "Cancellation Policy",
+  "contactUs": "Contact Us",
+  "staticPrivacyBody": "{appName} respects your privacy. We collect only the details needed to book bus tickets, send boarding alerts, and process refunds securely.\n\n• Phone number & email are used for OTP login and ticket delivery.\n• Payment information is processed through encrypted gateways.\n• We never sell or share your personal details with third parties.",
+  "@staticPrivacyBody": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "staticTermsBody": "Welcome to {appName}.\n\n• Passengers must carry a valid Govt. photo ID during bus travel.\n• Reach your boarding point 15–20 minutes prior to departure.\n• Free cancellation is allowed up to 4 hours before departure unless specified otherwise by the bus operator.",
+  "@staticTermsBody": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      }
+    }
+  },
+  "staticAboutBody": "{appName} by {company} makes intercity bus travel across India simple, fast, and reliable.\n\nSearch buses, pick your preferred seats, choose convenient boarding & dropping points, apply coupons, and get instant E-Tickets.\n\nSupport: {email}\nPhone: {phone}",
+  "@staticAboutBody": {
+    "placeholders": {
+      "appName": {
+        "type": "String"
+      },
+      "company": {
+        "type": "String"
+      },
+      "email": {
+        "type": "String"
+      },
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "pmCouldNotOpenTicket": "Could not open the ticket.",
+  "pmRefundDetails": "Refund details",
+  "pmPaymentDetails": "Payment details",
+  "pmStatus": "Status",
+  "pmFailed": "Failed",
+  "pmSuccessful": "Successful",
+  "pmMethod": "Method",
+  "pmDate": "Date",
+  "pmTrip": "Trip",
+  "pmTravelDate": "Travel date",
+  "pmBooking": "Booking",
+  "pmPnr": "PNR",
+  "pmReference": "Reference",
+  "pmReferenceCopied": "Reference copied",
+  "pmRefundNote": "Refunds reach your original payment method in 5–7 working days. If it has not arrived after that, share this reference with your bank or with us.",
+  "pmViewTicket": "View ticket",
+  "pmRefund": "Refund",
+  "pmPaid": "Paid",
+  "pmEntryLine": "{kind} via {method} • {date}",
+  "@pmEntryLine": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pmSubtitle": "How you pay, and your payments & refunds",
+  "pmPayYourWay": "Pay your way at checkout",
+  "pmUpi": "UPI",
+  "pmCards": "Cards",
+  "pmNetBanking": "Net Banking",
+  "pmWallets": "Wallets",
+  "pmSecureNote": "Payments are processed securely by Razorpay. LazyBus never stores your card or UPI details, so there is nothing saved here to remove.",
+  "pmTotalPaid": "Total paid",
+  "pmTotalRefunded": "Total refunded",
+  "pmHistory": "Payment History",
+  "pmPayments": "Payments",
+  "pmRefunds": "Refunds",
+  "pmNoRefunds": "No refunds yet.",
+  "pmNoPayments": "No payments yet. Your ticket payments will show here.",
+  "pmMethodCard": "Card",
+  "pmMethodWallet": "Wallet",
+  "pmMethodCash": "Cash",
+  "pmMethodOnline": "Online",
+  "pmBookingNo": "Booking {no}",
+  "@pmBookingNo": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      }
+    }
+  },
+  "lcSubtitle": "Ask us anything about your trip",
+  "lcChatLine": "Chat {no} • {status}",
+  "@lcChatLine": {
+    "placeholders": {
+      "no": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "lcGreeting": "Hi! 👋 This is LazyBus Support. Tell us how we can help — booking, payment, refund or your trip. Our team will reply here as soon as possible.",
+  "lcWaiting": "Waiting for our team… You will also get a notification when we reply.",
+  "lcNewChat": "Start a new chat",
+  "lcResolved": "Resolved",
+  "lcClosed": "Closed",
+  "lcReplying": "Support is replying",
+  "lcWaitingSupport": "Waiting for support",
+  "lcSupportName": "LazyBus Support",
+  "lcHintNew": "Type to start a new chat…",
+  "lcHint": "Type a message…",
+  "chatNow": "Chat now",
+  "themeLightName": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "Phone setting",
+  "themeSystemSub": "Light or dark, same as your phone",
+  "themeSaveFailed": "Theme changed on this phone, but it could not be saved to your account."
+}

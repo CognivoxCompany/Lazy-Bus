@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import 'api_client.dart';
 
 /// One row of the money ledger: a payment for a booking, or a refund of it.
@@ -37,16 +38,16 @@ class PaymentEntry {
 
   String get methodLabel => switch (method) {
     'upi' => 'UPI',
-    'card' => 'Card',
-    'netbanking' => 'Net Banking',
-    'wallet' => 'Wallet',
-    'cash' => 'Cash',
-    _ => method.isEmpty ? 'Online' : method,
+    'card' => l10nNow.pmMethodCard,
+    'netbanking' => l10nNow.pmNetBanking,
+    'wallet' => l10nNow.pmMethodWallet,
+    'cash' => l10nNow.pmMethodCash,
+    _ => method.isEmpty ? l10nNow.pmMethodOnline : method,
   };
 
   /// "Patna → Ranchi"
   String get route =>
-      fromCity.isEmpty ? 'Booking $bookingNo' : '$fromCity → $toCity';
+      fromCity.isEmpty ? l10nNow.pmBookingNo(bookingNo) : '$fromCity → $toCity';
 
   factory PaymentEntry.fromJson(Map<String, dynamic> j) {
     final b = (j['booking'] as Map?)?.cast<String, dynamic>() ?? const {};

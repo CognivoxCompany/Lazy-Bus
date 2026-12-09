@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../models/models.dart';
 import 'buttons.dart';
+import '../../l10n/l10n.dart';
 
 /// Rupees with paise when there are any: 1050 -> "₹1,050", 1050.5 -> "₹1,050.50".
 String money(num v) {
@@ -127,7 +128,7 @@ class RatingChip extends StatelessWidget {
           ),
           const SizedBox(width: 3),
           Text(
-            showReviews ? '($count Reviews)' : '($count)',
+            showReviews ? context.l10n.reviewsCount(count) : '($count)',
             style: const TextStyle(fontSize: 12),
           ),
         ],
@@ -196,7 +197,7 @@ class NewBusChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
-        '✨ New',
+        context.l10n.newBadge,
         style: TextStyle(
           fontWeight: FontWeight.w800,
           fontSize: 12,
@@ -297,11 +298,11 @@ class TimeRow extends StatelessWidget {
                   children: [
                     Text(arrTime, style: t),
                     if (nextDay)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 4),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
                         child: Text(
-                          '+1 Day',
-                          style: TextStyle(
+                          context.l10n.plusOneDay,
+                          style: const TextStyle(
                             color: AppColors.orange,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -501,14 +502,21 @@ class OperatorHeader extends StatelessWidget {
             ],
           ),
         ),
-        trailing ??
-            (rating != null
-                ? RatingChip(
-                    rating: rating!,
-                    count: ratingCount!,
-                    showReviews: true,
-                  )
-                : const SizedBox()),
+        // Shrinks to fit when the label is long (e.g. Hindi), never overflows.
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child:
+                trailing ??
+                (rating != null
+                    ? RatingChip(
+                        rating: rating!,
+                        count: ratingCount!,
+                        showReviews: true,
+                      )
+                    : const SizedBox()),
+          ),
+        ),
       ],
     );
   }
@@ -601,7 +609,7 @@ class StatusChip extends StatelessWidget {
     switch (status) {
       case BookingStatus.upcoming:
         return _Chip(
-          'Upcoming',
+          context.l10n.statusUpcoming,
           Icons.calendar_today_outlined,
           AppColors.green,
           AppColors.greenLight,
@@ -609,20 +617,20 @@ class StatusChip extends StatelessWidget {
       case BookingStatus.completed:
         return travelledLabel
             ? _Chip(
-                'Travelled',
+                context.l10n.statusTravelled,
                 Icons.calendar_today_outlined,
                 AppColors.primary,
                 AppColors.tint,
               )
             : _Chip(
-                'Completed',
+                context.l10n.statusCompleted,
                 Icons.check_circle,
                 AppColors.green,
                 AppColors.greenLight,
               );
       case BookingStatus.cancelled:
         return _Chip(
-          'Cancelled',
+          context.l10n.statusCancelled,
           Icons.cancel_outlined,
           AppColors.red,
           AppColors.redLight,
@@ -673,10 +681,14 @@ class BottomPriceBar extends StatelessWidget {
   final String buttonText;
   final VoidCallback onTap;
 
+  /// Label above the amount (e.g. "Total Fare") instead of below it.
+  final bool labelOnTop;
+
   const BottomPriceBar({
     super.key,
     required this.amount,
     required this.label,
+    this.labelOnTop = false,
     this.middle,
     required this.buttonText,
     required this.onTap,
@@ -707,7 +719,7 @@ class BottomPriceBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (label.startsWith('Total Fare'))
+              if (labelOnTop)
                 Text(label, style: const TextStyle(fontSize: 13)),
               Text(
                 amount,
@@ -716,7 +728,7 @@ class BottomPriceBar extends StatelessWidget {
                   fontWeight: FontWeight.w900,
                 ),
               ),
-              if (!label.startsWith('Total Fare'))
+              if (!labelOnTop)
                 Text(
                   label,
                   style: TextStyle(

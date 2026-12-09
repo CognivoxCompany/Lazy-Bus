@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class ReferEarnScreen extends StatefulWidget {
   const ReferEarnScreen({super.key});
@@ -28,7 +29,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
       final d = await ApiClient.instance.get('/customer/referral');
       if (mounted) setState(() { _data = d; _error = null; });
     } catch (e) {
-      if (mounted) setState(() => _error = e is ApiException ? e.message : 'Could not load your referral details.');
+      if (mounted) setState(() => _error = e is ApiException ? e.message : context.l10n.errLoadReferral);
     }
   }
 
@@ -43,14 +44,13 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
     final text = (_data?['shareText'] as String?) ?? '';
     if (text.isEmpty) return;
     Clipboard.setData(ClipboardData(text: text));
-    _toast('Invite message copied! Paste it in WhatsApp, Telegram or any app.');
+    _toast(context.l10n.inviteCopied);
   }
 
   String _date(String? iso) {
     final d = DateTime.tryParse(iso ?? '')?.toLocal();
     if (d == null) return '';
-    const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return '${d.day.toString().padLeft(2, '0')} ${m[d.month - 1]} ${d.year}';
+    return '${d.day.toString().padLeft(2, '0')} ${monthShort(d.month)} ${d.year}';
   }
 
   void _enterCode() {
@@ -60,32 +60,32 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text("Enter a friend's code"),
+          title: Text(context.l10n.enterFriendsCode),
           content: TextField(
             controller: ctrl,
             textCapitalization: TextCapitalization.characters,
             decoration: const InputDecoration(hintText: 'e.g. RAHUL7K2Q'),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
             ElevatedButton(
               onPressed: busy
                   ? null
                   : () async {
                       final code = ctrl.text.trim();
-                      if (code.length < 4) return _toast('Enter the referral code.');
+                      if (code.length < 4) return _toast(context.l10n.enterReferralCode);
                       setLocal(() => busy = true);
                       try {
                         final d = await ApiClient.instance.post('/customer/referral/apply', {'code': code});
                         if (ctx.mounted) Navigator.pop(ctx);
                         if (mounted) setState(() => _data = d);
-                        _toast('Code applied! You both get the reward after your first trip.');
+                        _toast(l10nNow.codeAppliedReward);
                       } catch (e) {
                         setLocal(() => busy = false);
-                        _toast(e is ApiException ? e.message : 'Could not apply the code.');
+                        _toast(e is ApiException ? e.message : l10nNow.errApplyCode);
                       }
                     },
-              child: Text(busy ? 'Applying…' : 'Apply'),
+              child: Text(busy ? context.l10n.applying : context.l10n.apply),
             ),
           ],
         ),
@@ -102,8 +102,8 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
     final earned = '₹${(stats['totalEarned'] as num?)?.toInt() ?? 0}';
     final history = ((d?['history'] as List?) ?? const []).cast<Map>();
     return HeaderScaffold(
-      title: 'Refer & Earn',
-      subtitle: 'Invite your friends, they book and you both earn rewards!',
+      title: context.l10n.referEarn,
+      subtitle: context.l10n.referSub,
       headerHeight: 195,
       children: [
         AppCard(
@@ -111,16 +111,16 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Invite Friends &\nEarn Rewards!',
+                    Text(context.l10n.inviteEarnRewards,
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w900)),
                     SizedBox(height: 6),
                     Text(
-                      'Get ₹100 for every friend who completes their first bus trip.',
+                      context.l10n.get100PerFriend,
                       style: TextStyle(fontSize: 12.5),
                     ),
                   ],
@@ -151,7 +151,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Your Referral Code',
+                        Text(context.l10n.yourReferralCode,
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textGrey)),
                         const SizedBox(height: 4),
@@ -159,7 +159,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                           onTap: () {
                             if (d == null) return;
                             Clipboard.setData(ClipboardData(text: code));
-                            _toast('Referral code copied!');
+                            _toast(context.l10n.referralCodeCopied);
                           },
                           child: Container(
                             padding: const EdgeInsets.symmetric(
@@ -199,7 +199,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Your Earnings',
+                        Text(context.l10n.yourEarnings,
                             style: TextStyle(
                                 fontSize: 12, color: AppColors.textGrey)),
                         const SizedBox(height: 6),
@@ -222,7 +222,7 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
               ),
               const SizedBox(height: 14),
               GradientButton.blue(
-                label: 'Invite Friends Now',
+                label: context.l10n.inviteFriendsNow,
                 icon: Icons.share_outlined,
                 height: 46,
                 fontSize: 15,
@@ -233,82 +233,82 @@ class _ReferEarnScreenState extends State<ReferEarnScreen> {
                 children: [
                   Expanded(child: _shareIcon(Icons.chat, 'WhatsApp', AppColors.green)),
                   Expanded(child: _shareIcon(Icons.send, 'Telegram', const Color(0xFF0088CC))),
-                  Expanded(child: _shareIcon(Icons.link, 'Link', AppColors.primary)),
-                  Expanded(child: _shareIcon(Icons.person_outline, 'Contacts', AppColors.orange)),
-                  Expanded(child: _shareIcon(Icons.more_horiz, 'More', AppColors.textGrey)),
+                  Expanded(child: _shareIcon(Icons.link, context.l10n.shareLink, AppColors.primary)),
+                  Expanded(child: _shareIcon(Icons.person_outline, context.l10n.shareContacts, AppColors.orange)),
+                  Expanded(child: _shareIcon(Icons.more_horiz, context.l10n.shareMore, AppColors.textGrey)),
                 ],
               ),
               if (d?['canApplyCode'] == true)
                 TextButton(
                   onPressed: _enterCode,
-                  child: const Text("Have a friend's referral code? Enter it"),
+                  child: Text(context.l10n.haveReferralCode),
                 ),
               if (d?['referredBy'] is Map)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    "Joined with ${(d!['referredBy'] as Map)['name']}'s code",
+                    context.l10n.joinedWithCode('${(d!['referredBy'] as Map)['name']}'),
                     style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                   ),
                 ),
               if (_error != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: TextButton(onPressed: _load, child: Text('$_error  Tap to retry.')),
+                  child: TextButton(onPressed: _load, child: Text(context.l10n.tapToRetry('$_error'))),
                 ),
             ],
           ),
         ),
-        const SectionTitle('How It Works?'),
+        SectionTitle(context.l10n.howItWorks),
         AppCard(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
           child: Row(
             children: [
-              _step(Icons.person_add_outlined, '1. Invite',
-                  'Share your referral code or link', AppColors.purple),
+              _step(Icons.person_add_outlined, context.l10n.stepInvite,
+                  context.l10n.stepInviteDesc, AppColors.purple),
               const Icon(Icons.arrow_forward, size: 16),
-              _step(Icons.directions_bus_outlined, '2. Friend Books',
-                  'Friend completes first bus trip', AppColors.primary),
+              _step(Icons.directions_bus_outlined, context.l10n.stepFriendBooks,
+                  context.l10n.stepFriendBooksDesc, AppColors.primary),
               const Icon(Icons.arrow_forward, size: 16),
-              _step(Icons.card_giftcard_outlined, '3. Earn Rewards',
-                  'You both get ₹$reward', AppColors.green),
+              _step(Icons.card_giftcard_outlined, context.l10n.stepEarn,
+                  context.l10n.bothGetReward('$reward'), AppColors.green),
             ],
           ),
         ),
-        const SectionTitle('Your Referral Stats'),
+        SectionTitle(context.l10n.yourReferralStats),
         Row(
           children: [
             StatBox(
               icon: Icons.groups,
               value: '${stats['invited'] ?? 0}',
-              label: 'Friends Invited',
+              label: context.l10n.friendsInvited,
               color: AppColors.primary,
               bg: AppColors.tint,
             ),
             StatBox(
               icon: Icons.local_offer,
               value: '${stats['completed'] ?? 0}',
-              label: 'Trips Done',
+              label: context.l10n.tripsDone,
               color: AppColors.green,
               bg: AppColors.greenLight,
             ),
             StatBox(
               icon: Icons.monetization_on,
               value: earned,
-              label: 'Total Earned',
+              label: context.l10n.totalEarned,
               color: AppColors.orange,
               bg: AppColors.orangeLight,
             ),
           ],
         ),
         const SizedBox(height: 10),
-        const SectionTitle('Rewards History'),
+        SectionTitle(context.l10n.rewardsHistory),
         AppCard(
           padding: EdgeInsets.zero,
           child: history.isEmpty
               ? Padding(
                   padding: EdgeInsets.all(16),
-                  child: Text('No rewards yet. Invite a friend to get started!',
+                  child: Text(context.l10n.noRewardsYet,
                       style: TextStyle(fontSize: 12.5, color: AppColors.textGrey)),
                 )
               : Column(

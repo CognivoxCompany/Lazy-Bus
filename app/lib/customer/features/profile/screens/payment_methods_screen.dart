@@ -5,6 +5,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/network/booking_api.dart';
 import '../../../../core/network/payments_api.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../l10n/l10n.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
@@ -92,7 +93,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
       Navigator.pop(context);
       supportToast(
         context,
-        e is ApiException ? e.message : 'Could not open the ticket.',
+        e is ApiException ? e.message : context.l10n.pmCouldNotOpenTicket,
       );
     }
   }
@@ -111,7 +112,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                p.isRefund ? 'Refund details' : 'Payment details',
+                p.isRefund ? context.l10n.pmRefundDetails : context.l10n.pmPaymentDetails,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -127,28 +128,27 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              _row('Status', p.failed ? 'Failed' : 'Successful'),
-              _row('Method', p.methodLabel),
-              _row('Date', supportDateTime(p.createdAt)),
-              _row('Trip', p.route),
-              if (p.travelDate.isNotEmpty) _row('Travel date', p.travelDate),
-              if (p.bookingNo.isNotEmpty) _row('Booking', p.bookingNo),
-              if (p.pnr.isNotEmpty) _row('PNR', p.pnr),
+              _row(context.l10n.pmStatus, p.failed ? context.l10n.pmFailed : context.l10n.pmSuccessful),
+              _row(context.l10n.pmMethod, p.methodLabel),
+              _row(context.l10n.pmDate, supportDateTime(p.createdAt)),
+              _row(context.l10n.pmTrip, p.route),
+              if (p.travelDate.isNotEmpty) _row(context.l10n.pmTravelDate, p.travelDate),
+              if (p.bookingNo.isNotEmpty) _row(context.l10n.pmBooking, p.bookingNo),
+              if (p.pnr.isNotEmpty) _row(context.l10n.pmPnr, p.pnr),
               if (p.reference.isNotEmpty)
                 _row(
-                  'Reference',
+                  context.l10n.pmReference,
                   p.reference,
                   onCopy: () {
                     Clipboard.setData(ClipboardData(text: p.reference));
                     Navigator.pop(ctx);
-                    supportToast(context, 'Reference copied');
+                    supportToast(context, context.l10n.pmReferenceCopied);
                   },
                 ),
               if (p.isRefund) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'Refunds reach your original payment method in 5–7 working days. '
-                  'If it has not arrived after that, share this reference with your bank or with us.',
+                  context.l10n.pmRefundNote,
                   style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
                 ),
               ],
@@ -160,7 +160,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                     _openTicket(p);
                   },
                   icon: const Icon(Icons.confirmation_number_outlined),
-                  label: const Text('View ticket'),
+                  label: Text(context.l10n.pmViewTicket),
                 ),
             ],
           ),
@@ -293,7 +293,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                '${p.isRefund ? 'Refund' : 'Paid'} via ${p.methodLabel} • ${supportDateTime(p.createdAt)}',
+                context.l10n.pmEntryLine(p.isRefund ? context.l10n.pmRefund : context.l10n.pmPaid, p.methodLabel, supportDateTime(p.createdAt)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: AppColors.textGrey),
@@ -315,7 +315,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
             ),
             if (p.failed)
               Pill(
-                'Failed',
+                context.l10n.pmFailed,
                 color: AppColors.red,
                 bg: AppColors.redLight,
                 fontSize: 10.5,
@@ -329,25 +329,25 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
   @override
   Widget build(BuildContext context) {
     return HeaderScaffold(
-      title: 'Payment Methods',
-      subtitle: 'How you pay, and your payments & refunds',
+      title: context.l10n.paymentMethods,
+      subtitle: context.l10n.pmSubtitle,
       headerHeight: 180,
       children: [
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Pay your way at checkout',
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
+              Text(
+                context.l10n.pmPayYourWay,
+                style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  _method(Icons.qr_code_2_rounded, 'UPI'),
-                  _method(Icons.credit_card, 'Cards'),
-                  _method(Icons.account_balance_outlined, 'Net Banking'),
-                  _method(Icons.account_balance_wallet_outlined, 'Wallets'),
+                  _method(Icons.qr_code_2_rounded, context.l10n.pmUpi),
+                  _method(Icons.credit_card, context.l10n.pmCards),
+                  _method(Icons.account_balance_outlined, context.l10n.pmNetBanking),
+                  _method(Icons.account_balance_wallet_outlined, context.l10n.pmWallets),
                 ],
               ),
               const SizedBox(height: 12),
@@ -362,7 +362,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Payments are processed securely by Razorpay. LazyBus never stores your card or UPI details, so there is nothing saved here to remove.',
+                      context.l10n.pmSecureNote,
                       style: TextStyle(
                         fontSize: 12.5,
                         color: AppColors.textGrey,
@@ -376,20 +376,20 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
         ),
         Row(
           children: [
-            _total('Total paid', _paid, AppColors.textDark),
+            _total(context.l10n.pmTotalPaid, _paid, AppColors.textDark),
             const SizedBox(width: 12),
-            _total('Total refunded', _refunded, AppColors.green),
+            _total(context.l10n.pmTotalRefunded, _refunded, AppColors.green),
           ],
         ),
         const SizedBox(height: 16),
-        const SectionTitle('Payment History'),
+        SectionTitle(context.l10n.pmHistory),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _chip('', 'All'),
-              _chip('payment', 'Payments'),
-              _chip('refund', 'Refunds'),
+              _chip('', context.l10n.all),
+              _chip('payment', context.l10n.pmPayments),
+              _chip('refund', context.l10n.pmRefunds),
             ],
           ),
         ),
@@ -413,7 +413,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                 TextButton.icon(
                   onPressed: _load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -430,8 +430,8 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                 const SizedBox(height: 8),
                 Text(
                   _kind == 'refund'
-                      ? 'No refunds yet.'
-                      : 'No payments yet. Your ticket payments will show here.',
+                      ? context.l10n.pmNoRefunds
+                      : context.l10n.pmNoPayments,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -448,7 +448,7 @@ class _PaymentMethodsScreenState extends State<PaymentMethodsScreen> {
                     )
                   : TextButton(
                       onPressed: () => _load(next: true),
-                      child: const Text('Load more'),
+                      child: Text(context.l10n.loadMore),
                     ),
             ),
           if (_error != null)

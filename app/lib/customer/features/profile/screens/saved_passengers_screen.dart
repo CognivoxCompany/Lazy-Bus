@@ -5,6 +5,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Profile → Saved Passengers: frequent travellers to fill Passenger Details.
 class SavedPassengersScreen extends StatefulWidget {
@@ -41,12 +42,12 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
 
   Future<void> _edit([SavedPassenger? p]) async {
     if (p == null && (_list?.length ?? 0) >= AccountApi.passengerLimit) {
-      _toast('You can save up to ${AccountApi.passengerLimit} passengers.');
+      _toast(context.l10n.passengerLimit('${AccountApi.passengerLimit}'));
       return;
     }
     final saved = await showPassengerForm(context, p);
     if (saved != null && mounted) {
-      _toast(p == null ? 'Passenger saved' : 'Passenger updated');
+      _toast(p == null ? context.l10n.passengerSaved : context.l10n.passengerUpdated);
       _load();
     }
   }
@@ -55,17 +56,17 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Remove passenger?'),
-        content: Text('${p.name} will be removed from your saved passengers.'),
+        title: Text(context.l10n.removePassengerQ),
+        content: Text(context.l10n.removePassengerBody(p.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Keep'),
+            child: Text(context.l10n.keep),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.red),
-            child: const Text('Remove'),
+            child: Text(context.l10n.remove),
           ),
         ],
       ),
@@ -75,7 +76,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
       await _api.deletePassenger(p.id);
       if (!mounted) return;
       setState(() => _list?.removeWhere((x) => x.id == p.id));
-      _toast('Passenger removed');
+      _toast(context.l10n.passengerRemoved);
     } catch (e) {
       if (mounted) _toast('$e');
     }
@@ -85,8 +86,8 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
   Widget build(BuildContext context) {
     final list = _list;
     return HeaderScaffold(
-      title: 'Saved Passengers',
-      subtitle: 'Manage frequent travellers for faster booking',
+      title: context.l10n.savedPassengers,
+      subtitle: context.l10n.savedPassengersSub,
       headerHeight: 180,
       bottomBar: Container(
         color: AppColors.surface,
@@ -97,7 +98,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
           12 + MediaQuery.of(context).padding.bottom,
         ),
         child: GradientButton(
-          label: 'Add Passenger',
+          label: context.l10n.addPassenger,
           icon: Icons.person_add_alt_1_outlined,
           height: 48,
           onTap: () => _edit(),
@@ -118,7 +119,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
                 TextButton.icon(
                   onPressed: _load,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+                  label: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -139,7 +140,7 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
                 ),
                 SizedBox(height: 8),
                 Text(
-                  'No saved passengers yet. Add family and friends you travel with to fill their details in one tap.',
+                  context.l10n.noSavedPassengers,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -179,12 +180,12 @@ class _SavedPassengersScreenState extends State<SavedPassengersScreen> {
                             ),
                             if (p.isSelf) ...[
                               const SizedBox(width: 6),
-                              const Pill('Me'),
+                              Pill(context.l10n.meBadge),
                             ],
                           ],
                         ),
                         Text(
-                          '${p.genderLabel} • ${p.age} years',
+                          context.l10n.genderAgeYears(genderName(p.genderLabel), '${p.age}'),
                           style: TextStyle(
                             fontSize: 12.5,
                             color: AppColors.textGrey,
@@ -258,11 +259,11 @@ class _PassengerFormState extends State<_PassengerForm> {
     final name = _name.text.trim();
     final age = int.tryParse(_age.text.trim());
     if (name.length < 2) {
-      setState(() => _error = 'Enter the full name');
+      setState(() => _error = context.l10n.errFullName);
       return;
     }
     if (age == null || age < 1 || age > 120) {
-      setState(() => _error = 'Enter a valid age');
+      setState(() => _error = context.l10n.errValidAge);
       return;
     }
     setState(() {
@@ -343,7 +344,7 @@ class _PassengerFormState extends State<_PassengerForm> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              widget.p == null ? 'Add Passenger' : 'Edit Passenger',
+              widget.p == null ? context.l10n.addPassenger : context.l10n.editPassenger,
               style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 12),
@@ -354,7 +355,7 @@ class _PassengerFormState extends State<_PassengerForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Full Name *', style: TextStyle(fontSize: 12)),
+                      Text(context.l10n.fullNameReq, style: TextStyle(fontSize: 12)),
                       const SizedBox(height: 4),
                       TextField(
                         controller: _name,
@@ -369,7 +370,7 @@ class _PassengerFormState extends State<_PassengerForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Age *', style: TextStyle(fontSize: 12)),
+                      Text(context.l10n.ageReq, style: TextStyle(fontSize: 12)),
                       const SizedBox(height: 4),
                       TextField(
                         controller: _age,
@@ -381,13 +382,13 @@ class _PassengerFormState extends State<_PassengerForm> {
               ],
             ),
             const SizedBox(height: 10),
-            const Text('Gender *', style: TextStyle(fontSize: 12)),
+            Text(context.l10n.genderReq, style: TextStyle(fontSize: 12)),
             const SizedBox(height: 4),
             Row(
               children: [
-                _genderBtn('male', 'Male', Icons.male),
-                _genderBtn('female', 'Female', Icons.female),
-                _genderBtn('other', 'Other', Icons.person_outline),
+                _genderBtn('male', context.l10n.genderMale, Icons.male),
+                _genderBtn('female', context.l10n.genderFemale, Icons.female),
+                _genderBtn('other', context.l10n.genderOther, Icons.person_outline),
               ],
             ),
             CheckboxListTile(
@@ -395,7 +396,7 @@ class _PassengerFormState extends State<_PassengerForm> {
               onChanged: (v) => setState(() => _isSelf = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              title: const Text('This is me', style: TextStyle(fontSize: 14)),
+              title: Text(context.l10n.thisIsMe, style: TextStyle(fontSize: 14)),
             ),
             if (_error != null)
               Padding(
@@ -409,7 +410,7 @@ class _PassengerFormState extends State<_PassengerForm> {
                 ),
               ),
             GradientButton(
-              label: _saving ? 'Saving...' : 'Save Passenger',
+              label: _saving ? context.l10n.saving : context.l10n.savePassenger,
               icon: Icons.check,
               height: 48,
               onTap: _saving ? () {} : _save,

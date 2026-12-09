@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/network/api_client.dart';
 import '../../core/network/catalog_api.dart';
 import '../../core/theme/app_colors.dart';
+import '../../l10n/l10n.dart';
 
 /// Bottom sheet with the cities LazyBus runs from (or to). Returns the city
 /// picked, or null. For "To", cities served from [from] are listed first.
@@ -60,7 +61,7 @@ class _CitySheetState extends State<_CitySheet> {
                   child: Text(
                     snap.error is ApiException
                         ? '${snap.error}'
-                        : 'Could not load cities.',
+                        : context.l10n.couldNotLoadCities,
                     textAlign: TextAlign.center,
                   ),
                 ),
@@ -68,7 +69,7 @@ class _CitySheetState extends State<_CitySheet> {
                   onPressed: () => setState(
                     () => _future = CatalogApi.instance.cities(refresh: true),
                   ),
-                  child: const Text('Try again'),
+                  child: Text(context.l10n.tryAgain),
                 ),
               ],
             ),
@@ -79,9 +80,9 @@ class _CitySheetState extends State<_CitySheet> {
             ? list.from
             : (widget.from == null ? list.to : list.toFrom(widget.from!));
         if (cities.isEmpty) {
-          return const SizedBox(
+          return SizedBox(
             height: 160,
-            child: Center(child: Text('No routes are running right now.')),
+            child: Center(child: Text(context.l10n.noRoutesRunning)),
           );
         }
         return ListView.separated(

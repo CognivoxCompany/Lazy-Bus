@@ -1,3 +1,4 @@
+import '../../l10n/l10n.dart';
 import '../../shared/models/models.dart';
 import 'api_client.dart';
 
@@ -102,7 +103,9 @@ class CatalogApi {
       return Coupon(
         (m['code'] ?? '') as String,
         // Banner reads "Flat <title>", e.g. "Flat 10% OFF" / "Flat ₹100 OFF".
-        m['discountType'] == 'percent' ? '$value% OFF' : '₹$value OFF',
+        m['discountType'] == 'percent'
+            ? l10nNow.percentOff('$value')
+            : l10nNow.rupeesOff('$value'),
         desc.isNotEmpty ? desc : (m['offerText'] ?? '') as String,
         value,
       );

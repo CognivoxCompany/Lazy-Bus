@@ -11,6 +11,7 @@ import '../../../../shared/widgets/header_scaffold.dart';
 import '../widgets/support_widgets.dart';
 import 'live_chat_screen.dart';
 import 'my_requests_screen.dart';
+import '../../../../l10n/l10n.dart';
 
 class HelpSupportScreen extends StatefulWidget {
   const HelpSupportScreen({super.key});
@@ -20,7 +21,7 @@ class HelpSupportScreen extends StatefulWidget {
 }
 
 class _HelpSupportScreenState extends State<HelpSupportScreen> {
-  /// FAQs shown on this screen; the rest open from "View All".
+  /// FAQs shown on this screen; the rest open from context.l10n.viewAll.
   static const _faqPreview = 5;
 
   SiteInfo? _site;
@@ -61,13 +62,13 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   Future<void> _launch(Uri uri, String what) async {
     try {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && mounted) supportToast(context, 'Could not open $what on this phone.');
+      if (!ok && mounted) supportToast(context, context.l10n.couldNotOpen(what));
     } catch (_) {
-      if (mounted) supportToast(context, 'Could not open $what on this phone.');
+      if (mounted) supportToast(context, context.l10n.couldNotOpen(what));
     }
   }
 
-  void _call() => _launch(Uri(scheme: 'tel', path: '+$_phoneDigits'), 'the dialer');
+  void _call() => _launch(Uri(scheme: 'tel', path: '+$_phoneDigits'), context.l10n.theDialer);
 
   void _whatsApp() => _launch(
         Uri.https('wa.me', '/$_phoneDigits', {'text': 'Hi ${AppConstants.appName} support, I need help with '}),
@@ -76,7 +77,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
 
   void _mail() => _launch(
         Uri(scheme: 'mailto', path: _email, query: 'subject=${Uri.encodeComponent('${AppConstants.appName} support')}'),
-        'your email app',
+        context.l10n.yourEmailApp,
       );
 
   void _liveChat() => Navigator.push(
@@ -85,7 +86,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       );
 
   static String _err(Object e) =>
-      e is ApiException ? e.message : 'Could not reach LazyBus. Check your internet and try again.';
+      e is ApiException ? e.message : l10nNow.errReachLazyBus;
 
   void _toast(BuildContext context, String msg) => supportToast(context, msg);
 
@@ -96,37 +97,37 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Send Feedback'),
+          title: Text(context.l10n.sendFeedback),
           content: TextField(
             controller: ctrl,
             maxLines: 3,
             maxLength: 2000,
-            decoration: const InputDecoration(
-                hintText: 'Share your experience or suggestions...'),
+            decoration: InputDecoration(
+                hintText: context.l10n.feedbackHint),
           ),
           actions: [
             TextButton(
-                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+                onPressed: () => Navigator.pop(ctx), child: Text(context.l10n.cancel)),
             ElevatedButton(
               onPressed: busy
                   ? null
                   : () async {
                       final text = ctrl.text.trim();
                       if (text.length < 5) {
-                        _toast(context, 'Please write a little more (at least 5 characters).');
+                        _toast(context, context.l10n.feedbackMin);
                         return;
                       }
                       setLocal(() => busy = true);
                       try {
                         await ApiClient.instance.post('/customer/feedback', {'message': text});
                         if (ctx.mounted) Navigator.pop(ctx);
-                        if (context.mounted) _toast(context, 'Thanks for your feedback!');
+                        if (context.mounted) _toast(context, context.l10n.thanksFeedback);
                       } catch (e) {
                         setLocal(() => busy = false);
                         if (context.mounted) _toast(context, _err(e));
                       }
                     },
-              child: Text(busy ? 'Sending…' : 'Submit'),
+              child: Text(busy ? context.l10n.sending : context.l10n.submit),
             ),
           ],
         ),
@@ -161,9 +162,9 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
           controller: scroll,
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Text('Frequently Asked Questions',
+              child: Text(context.l10n.faqTitle,
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             ),
             for (final f in faqs) _faqTile(f),
@@ -176,8 +177,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
   @override
   Widget build(BuildContext context) {
     return HeaderScaffold(
-      title: 'Help & Support',
-      subtitle: "We're here to help you, anytime!",
+      title: context.l10n.helpSupport,
+      subtitle: context.l10n.helpSupportHeaderSub,
       headerHeight: 190,
       children: [
         AppCard(
@@ -200,11 +201,11 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('How can we help you?',
+                    Text(context.l10n.howCanWeHelp,
                         style: TextStyle(
                             fontSize: 18, fontWeight: FontWeight.w800)),
                     SizedBox(height: 3),
-                    Text('Get support for booking, payments, refunds and more.',
+                    Text(context.l10n.helpCardSub,
                         style: TextStyle(
                             fontSize: 12.5, color: AppColors.textGrey)),
                   ],
@@ -215,19 +216,19 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
         ),
         Row(
           children: [
-            _contactTile(Icons.call_outlined, 'Call Us', _phone,
+            _contactTile(Icons.call_outlined, context.l10n.callUs, _phone,
                 AppColors.primary, _call),
             _contactTile(Icons.chat_bubble_outline, 'WhatsApp',
-                'Chat with us', AppColors.green, _whatsApp),
-            _contactTile(Icons.email_outlined, 'Email Us', _email,
+                context.l10n.chatWithUs, AppColors.green, _whatsApp),
+            _contactTile(Icons.email_outlined, context.l10n.emailUs, _email,
                 AppColors.purple, _mail),
-            _contactTile(Icons.forum_outlined, 'Live Chat',
-                'Chat now', AppColors.orange, _liveChat),
+            _contactTile(Icons.forum_outlined, context.l10n.liveChat,
+                context.l10n.chatNow, AppColors.orange, _liveChat),
           ],
         ),
         const SizedBox(height: 12),
-        SectionTitle('Frequently Asked Questions (FAQs)',
-            action: _allFaqs.length > _faqPreview ? 'View All' : null,
+        SectionTitle(context.l10n.faqsTitle,
+            action: _allFaqs.length > _faqPreview ? context.l10n.viewAll : null,
             onAction: _allFaqsSheet),
         AppCard(
           padding: EdgeInsets.zero,
@@ -243,8 +244,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 dense: true,
                 icon: Icons.confirmation_number_outlined,
                 iconColor: AppColors.orange,
-                title: 'My Requests',
-                subtitle: 'Track replies on your support requests',
+                title: context.l10n.myRequests,
+                subtitle: context.l10n.myRequestsHelpSub,
                 onTap: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const MyRequestsScreen())),
               ),
@@ -253,8 +254,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 dense: true,
                 icon: Icons.feedback_outlined,
                 iconColor: AppColors.purple,
-                title: 'Send Feedback',
-                subtitle: 'Share your experience and suggestions',
+                title: context.l10n.sendFeedback,
+                subtitle: context.l10n.sendFeedbackSub,
                 onTap: () => _showFeedbackDialog(context),
               ),
               const Divider(height: 1),
@@ -262,8 +263,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 dense: true,
                 icon: Icons.business_outlined,
                 iconColor: AppColors.primary,
-                title: 'About Us',
-                subtitle: 'Know more about ${AppConstants.appName}',
+                title: context.l10n.aboutUs,
+                subtitle: context.l10n.knowMoreAbout(AppConstants.appName),
                 onTap: () => Navigator.pushNamed(context, '/static',
                     arguments: 'About Us'),
               ),
@@ -272,8 +273,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 dense: true,
                 icon: Icons.verified_user_outlined,
                 iconColor: AppColors.green,
-                title: 'Privacy Policy',
-                subtitle: 'How we collect, use and protect your data',
+                title: context.l10n.privacyPolicy,
+                subtitle: context.l10n.privacyHelpSub,
                 onTap: () => Navigator.pushNamed(context, '/static',
                     arguments: 'Privacy Policy'),
               ),
@@ -282,8 +283,8 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 dense: true,
                 icon: Icons.description_outlined,
                 iconColor: AppColors.primary,
-                title: 'Terms & Conditions',
-                subtitle: 'Rules and guidelines for using ${AppConstants.appName}',
+                title: context.l10n.termsConditions,
+                subtitle: context.l10n.termsHelpSub(AppConstants.appName),
                 onTap: () => Navigator.pushNamed(context, '/static',
                     arguments: 'Terms & Conditions'),
               ),
@@ -302,10 +303,10 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Still need help?',
+                    Text(context.l10n.stillNeedHelp,
                         style: TextStyle(
                             fontWeight: FontWeight.w800, fontSize: 15)),
-                    Text('Raise a support request and our team will get back shortly.',
+                    Text(context.l10n.stillNeedHelpSub,
                         style: TextStyle(
                             fontSize: 11.5, color: AppColors.textGrey)),
                   ],
@@ -315,7 +316,7 @@ class _HelpSupportScreenState extends State<HelpSupportScreen> {
               SizedBox(
                 width: 132,
                 child: GradientButton.blue(
-                  label: 'Raise Request',
+                  label: context.l10n.raiseRequest,
                   icon: Icons.add_circle_outline,
                   height: 40,
                   fontSize: 12,

@@ -3,6 +3,43 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
+import '../../../../l10n/l10n.dart';
+
+/// Filter, sort and section names are kept in English as ids (the bus list
+/// matches on them); this gives the name shown in the app's language.
+String filterLabel(BuildContext context, String id) {
+  final t = context.l10n;
+  return switch (id) {
+    'All Filters' => t.filterAll,
+    'Sort By' => t.filterSortBy,
+    'Bus Type' => t.filterBusType,
+    'Seat Type' => t.filterSeatType,
+    'Amenities' => t.amenities,
+    'Price Range' => t.filterPriceRange,
+    'Price Range (Per Seat)' => t.filterPriceRangePerSeat,
+    'Ratings' => t.filterRatings,
+    'Departure Time' => t.filterDepartureTime,
+    'Bus & Seat Type' => t.filterBusSeatType,
+    'Price: Low to High' => t.sortPriceLowHigh,
+    'Price: High to Low' => t.sortPriceHighLow,
+    'Departure: Early' => t.sortDepartureEarly,
+    'Ratings: High to Low' => t.sortRatingsHighLow,
+    'AC' => t.busAc,
+    'Non-AC' => t.busNonAc,
+    'Sleeper' => t.busSleeper,
+    'Seater' => t.busSeater,
+    'Wi-Fi' => t.amenityWifi,
+    'Charging' => t.amenityCharging,
+    'TV' => t.amenityTv,
+    'Water Bottle' => t.amenityWaterBottle,
+    'Blanket' => t.amenityBlanket,
+    'Before 6 AM' => t.slotBefore6am,
+    '6 AM - 12 PM' => t.slot6amTo12pm,
+    '12 PM - 6 PM' => t.slot12pmTo6pm,
+    'After 6 PM' => t.slotAfter6pm,
+    _ => id,
+  };
+}
 
 class BusFilterOptions {
   final String sortBy;
@@ -141,14 +178,14 @@ class _FilterSheetState extends State<FilterSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Filters & Sort',
+                        context.l10n.filtersSort,
                         style: TextStyle(
                           fontSize: 19,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       Text(
-                        'Refine your search to find the best bus',
+                        context.l10n.filtersSubtitle,
                         style: TextStyle(
                           fontSize: 12.5,
                           color: AppColors.textGrey,
@@ -209,7 +246,7 @@ class _FilterSheetState extends State<FilterSheet> {
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  item.$2,
+                                  filterLabel(context, item.$2),
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: active
@@ -275,7 +312,7 @@ class _FilterSheetState extends State<FilterSheet> {
                                           RadioDot(selected: sel),
                                           const SizedBox(width: 6),
                                           Text(
-                                            s,
+                                            filterLabel(context, s),
                                             style: const TextStyle(
                                               fontSize: 12,
                                               fontWeight: FontWeight.w600,
@@ -449,7 +486,7 @@ class _FilterSheetState extends State<FilterSheet> {
               children: [
                 Expanded(
                   child: OutlineBtn(
-                    label: 'Clear All',
+                    label: context.l10n.clearAll,
                     color: AppColors.primaryDark,
                     height: 48,
                     onTap: () => setState(() => _f = const BusFilterOptions()),
@@ -459,7 +496,7 @@ class _FilterSheetState extends State<FilterSheet> {
                 Expanded(
                   flex: 2,
                   child: GradientButton(
-                    label: 'Apply Filters',
+                    label: context.l10n.applyFilters,
                     height: 48,
                     fontSize: 15.5,
                     onTap: () => Navigator.pop(context, _f),
@@ -476,7 +513,7 @@ class _FilterSheetState extends State<FilterSheet> {
   Widget _head(String text) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Text(
-      text,
+      filterLabel(context, text),
       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
     ),
   );
@@ -488,7 +525,10 @@ class _FilterSheetState extends State<FilterSheet> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Checkbox(value: val, onChanged: (v) => setState(() => onChanged(v!))),
-          Text(label, style: const TextStyle(fontSize: 12.5)),
+          Text(
+            filterLabel(context, label),
+            style: const TextStyle(fontSize: 12.5),
+          ),
         ],
       ),
     );

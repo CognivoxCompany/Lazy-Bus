@@ -8,6 +8,7 @@ import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class PaymentScreen extends StatefulWidget {
   const PaymentScreen({super.key});
@@ -63,7 +64,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
   Future<void> _pay() async {
     if (_busy) return;
     if (_draft.bus == null || _draft.seats.isEmpty || _draft.passengers.isEmpty) {
-      _toast('Please select seats and add passenger details first.');
+      _toast(context.l10n.selectSeatsAddPassengers);
       return;
     }
     setState(() => _busy = true);
@@ -122,12 +123,12 @@ class _PaymentScreenState extends State<PaymentScreen> {
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Select seats again'),
+        title: Text(context.l10n.selectSeatsAgain),
         content: Text(msg),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('OK'),
+            child: Text(context.l10n.ok),
           ),
         ],
       ),
@@ -165,16 +166,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Payment received'),
+          title: Text(context.l10n.paymentReceived),
           content: Text(
-            'We could not confirm your booking yet ($e). If money was deducted, '
-            'it will be confirmed or refunded automatically. Check My Bookings or '
-            'contact support with payment ID ${r.paymentId ?? ''}.',
+            context.l10n.paymentNotConfirmed('$e', r.paymentId ?? ''),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('OK'),
+              child: Text(context.l10n.ok),
             ),
           ],
         ),
@@ -204,8 +203,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
     setState(() => _busy = false);
     final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
     _toast(cancelled
-        ? 'Payment cancelled. Your seats stay reserved for a few minutes – tap Pay to try again.'
-        : 'Payment failed: ${r.message ?? 'please try again'}');
+        ? context.l10n.paymentCancelledSeats
+        : context.l10n.paymentFailedMsg(r.message ?? context.l10n.pleaseTryAgain));
   }
 
   @override
@@ -217,10 +216,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final total = _draft.total;
 
     final methods = [
-      (Icons.qr_code_2_rounded, 'UPI', 'Pay using Google Pay, PhonePe, Paytm, etc.', true),
-      (Icons.credit_card_rounded, 'Credit / Debit Card', 'Visa, Mastercard, Rupay & more', false),
-      (Icons.account_balance_rounded, 'Net Banking', 'All major banks supported', false),
-      (Icons.account_balance_wallet_outlined, 'Wallets', 'Paytm, Amazon Pay, Mobikwik & more', false),
+      (Icons.qr_code_2_rounded, 'UPI', context.l10n.payMethodUpiDesc, true),
+      (Icons.credit_card_rounded, context.l10n.payMethodCard, context.l10n.payMethodCardDesc, false),
+      (Icons.account_balance_rounded, context.l10n.payMethodNetBanking, context.l10n.payMethodNetBankingDesc, false),
+      (Icons.account_balance_wallet_outlined, context.l10n.payMethodWallets, context.l10n.payMethodWalletsDesc, false),
     ];
 
     final upiApps = [
@@ -232,34 +231,34 @@ class _PaymentScreenState extends State<PaymentScreen> {
     ];
 
     return HeaderScaffold(
-      title: 'Payment',
-      subtitle: 'Complete your booking securely',
+      title: context.l10n.payment,
+      subtitle: context.l10n.paymentSubtitle,
       headerHeight: 185,
       bottomBar: BottomPriceBar(
         amount: money(total),
-        label: 'Total Payable',
-        middle: const FittedBox(
+        label: context.l10n.totalPayable,
+        middle: FittedBox(
           fit: BoxFit.scaleDown,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.verified_user, color: AppColors.green, size: 17),
               SizedBox(width: 4),
-              Text('Secure Payment',
+              Text(context.l10n.securePayment,
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             ],
           ),
         ),
-        buttonText: _busy ? 'Please wait...' : 'Pay ${money(total)}',
+        buttonText: _busy ? context.l10n.pleaseWaitDots : context.l10n.payAmount(money(total)),
         onTap: _pay,
       ),
       children: [
         SectionCard(
-          title: 'Booking Summary',
+          title: context.l10n.bookingSummary,
           icon: Icons.confirmation_number_outlined,
           trailing: InkWell(
             onTap: () => Navigator.pop(context),
-            child: const Text('View Details >',
+            child: Text(context.l10n.viewDetails,
                 style: TextStyle(
                     color: AppColors.primary, fontWeight: FontWeight.w700)),
           ),
@@ -277,8 +276,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     const SizedBox(height: 6),
                     _SmallLine(Icons.calendar_today_outlined,
                         prettyDate(bus.travelDate.isNotEmpty ? bus.travelDate : apiDate(_draft.date))),
-                    _SmallLine(Icons.people_outline, '${_draft.seats.length} Passengers'),
-                    _SmallLine(Icons.event_seat_outlined, 'Seats: ${_draft.seats.join(', ')}'),
+                    _SmallLine(Icons.people_outline, context.l10n.passengersCount(_draft.seats.length)),
+                    _SmallLine(Icons.event_seat_outlined, context.l10n.seatsList(_draft.seats.join(', '))),
                   ],
                 ),
               ),
@@ -288,21 +287,21 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 flex: 4,
                 child: Column(
                   children: [
-                    _miniRow('Seat Fare', rupee(seatFare)),
-                    _miniRow('Convenience Fee',
+                    _miniRow(context.l10n.seatFare, rupee(seatFare)),
+                    _miniRow(context.l10n.convenienceFee,
                         money(q?.convenienceFee ?? _draft.convenienceFee)),
                     if (q != null && q.gst > 0)
                       _miniRow('GST', money(q.gst)),
                     if (discount > 0)
-                      _miniRow('Discount (${q!.couponCode})',
+                      _miniRow(context.l10n.discountCode(q!.couponCode),
                           '- ${money(discount)}',
                           color: AppColors.green),
                     const Divider(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Flexible(
-                          child: Text('Total Payable',
+                        Flexible(
+                          child: Text(context.l10n.totalPayable,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -323,7 +322,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
           ),
         ),
         SectionCard(
-          title: 'Select Payment Method',
+          title: context.l10n.selectPaymentMethod,
           icon: Icons.account_balance_wallet_outlined,
           child: Column(
             children: [
@@ -366,7 +365,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                           fontWeight: FontWeight.w800,
                                           fontSize: 15)),
                                   if (m.$4)
-                                    const Pill('Recommended', fontSize: 10.5),
+                                    Pill(context.l10n.recommended, fontSize: 10.5),
                                 ],
                               ),
                               Text(m.$3,
@@ -416,7 +415,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         AppCard(
           color: AppColors.greenLight,
           borderColor: AppColors.greenBorder,
-          child: const Row(
+          child: Row(
             children: [
               Icon(Icons.verified_user, color: AppColors.green, size: 28),
               SizedBox(width: 12),
@@ -424,13 +423,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('100% Secure Payment',
+                    Text(context.l10n.securePayment100,
                         style: TextStyle(
                             color: AppColors.green,
                             fontWeight: FontWeight.w800,
                             fontSize: 14.5)),
                     Text(
-                        'Your payment is protected with industry standard encryption.',
+                        context.l10n.paymentProtected,
                         style: TextStyle(fontSize: 12)),
                   ],
                 ),

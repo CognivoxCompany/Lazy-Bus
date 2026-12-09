@@ -8,6 +8,7 @@ import '../../../../shared/widgets/buttons.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../bookings/widgets/ticket_tools.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class BookingSuccessScreen extends StatelessWidget {
   final Booking? booking;
@@ -30,7 +31,7 @@ class BookingSuccessScreen extends StatelessWidget {
           children: [
             Expanded(
               child: OutlineBtn(
-                label: 'Go to Home',
+                label: context.l10n.goToHome,
                 icon: Icons.home_outlined,
                 color: AppColors.primary,
                 height: 48,
@@ -41,7 +42,7 @@ class BookingSuccessScreen extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: GradientButton(
-                label: 'My Bookings',
+                label: context.l10n.navMyBookings,
                 icon: Icons.confirmation_number_outlined,
                 height: 48,
                 fontSize: 15,
@@ -92,12 +93,12 @@ class BookingSuccessScreen extends StatelessWidget {
                               color: Colors.white, size: 36),
                         ),
                         const SizedBox(height: 8),
-                        const Text('Booking Confirmed!',
+                        Text(context.l10n.bookingConfirmedExcl,
                             style: TextStyle(
                                 color: Colors.white,
                                 fontSize: 25,
                                 fontWeight: FontWeight.w900)),
-                        const Text('Your bus ticket has been booked successfully.',
+                        Text(context.l10n.ticketBookedSuccess,
                             style: TextStyle(color: Colors.white70, fontSize: 13)),
                         const SizedBox(height: 8),
                         Container(
@@ -108,7 +109,7 @@ class BookingSuccessScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             border: Border.all(color: Colors.white38),
                           ),
-                          child: Text('Booking ID: ${booking.pnr}',
+                          child: Text(context.l10n.bookingIdValue(booking.pnr),
                               style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700)),
@@ -137,22 +138,22 @@ class BookingSuccessScreen extends StatelessWidget {
                         InfoStrip([
                           InfoItem(
                               icon: Icons.event_seat_outlined,
-                              label: 'Seats',
+                              label: context.l10n.seats,
                               value: booking.seats,
                               valueSize: 13.5),
                           InfoItem(
                               icon: Icons.people_outline,
-                              label: 'Passengers',
+                              label: context.l10n.passengers,
                               value: '${booking.passengers}',
                               valueSize: 14),
                           InfoItem(
                               icon: Icons.access_time,
-                              label: 'Duration',
+                              label: context.l10n.duration,
                               value: booking.duration,
                               valueSize: 13.5),
                           InfoItem(
                               icon: Icons.confirmation_number_outlined,
-                              label: 'Total Paid',
+                              label: context.l10n.totalPaid,
                               value: booking.total > 0
                                   ? money(booking.total)
                                   : rupee(booking.amount),
@@ -167,7 +168,7 @@ class BookingSuccessScreen extends StatelessWidget {
                     borderColor: AppColors.greenBorder,
                     onTap: () =>
                         Navigator.pushNamed(context, '/ticket', arguments: booking),
-                    child: const Row(
+                    child: Row(
                       children: [
                         Icon(Icons.confirmation_number_rounded,
                             color: AppColors.green, size: 30),
@@ -176,12 +177,12 @@ class BookingSuccessScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('E-Ticket Generated',
+                              Text(context.l10n.eTicketGenerated,
                                   style: TextStyle(
                                       color: AppColors.green,
                                       fontWeight: FontWeight.w800,
                                       fontSize: 15.5)),
-                              Text('Tap here to view your E-Ticket & QR pass',
+                              Text(context.l10n.tapViewETicket,
                                   style: TextStyle(fontSize: 12.5)),
                             ],
                           ),
@@ -194,7 +195,7 @@ class BookingSuccessScreen extends StatelessWidget {
                     children: [
                       Expanded(
                         child: OutlineBtn(
-                          label: 'Download Ticket (PDF)',
+                          label: context.l10n.downloadTicketPdf,
                           icon: Icons.download_rounded,
                           onTap: () => downloadTicketPdf(context, booking),
                         ),
@@ -202,7 +203,7 @@ class BookingSuccessScreen extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: OutlineBtn(
-                          label: 'Share on WhatsApp',
+                          label: context.l10n.shareOnWhatsApp,
                           icon: Icons.chat_outlined,
                           color: AppColors.green,
                           onTap: () => shareOnWhatsApp(context, booking),
@@ -212,30 +213,30 @@ class BookingSuccessScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   SectionCard(
-                    title: 'Trip Details',
+                    title: context.l10n.tripDetails,
                     icon: Icons.directions_bus_outlined,
                     child: Column(
                       children: [
-                        _tripStop(AppColors.green, 'Boarding Point',
+                        _tripStop(AppColors.green, context.l10n.boardingPoint,
                             board.name, board.time),
                         const Divider(height: 16),
-                        _tripStop(AppColors.red, 'Dropping Point',
+                        _tripStop(AppColors.red, context.l10n.droppingPoint,
                             drop.name, drop.time),
                       ],
                     ),
                   ),
                   SectionCard(
-                    title: "What's Next?",
+                    title: context.l10n.whatsNext,
                     icon: Icons.event_note_outlined,
                     child: Row(
                       children: [
                         _nextTile(Icons.notifications_none_rounded,
-                            'Get Travel Updates', 'Real-time alerts on trip',
+                            context.l10n.getTravelUpdates, context.l10n.realTimeAlerts,
                             AppColors.primary,
                             () => Navigator.pushNamed(context, '/notifications')),
                         const SizedBox(width: 8),
-                        _nextTile(Icons.cancel_outlined, 'View E-Ticket',
-                            'QR pass & rules', AppColors.green,
+                        _nextTile(Icons.cancel_outlined, context.l10n.viewETicket,
+                            context.l10n.qrPassRules, AppColors.green,
                             () => Navigator.pushNamed(context, '/ticket',
                                 arguments: booking)),
                       ],

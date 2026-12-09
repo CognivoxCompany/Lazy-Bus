@@ -5,6 +5,7 @@ import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../l10n/l10n.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -15,7 +16,12 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   static const _tabKeys = ['all', 'booking', 'offer', 'update'];
-  static const _tabLabels = ['All', 'Bookings', 'Offers', 'Updates'];
+  List<String> get _tabLabels => [
+        context.l10n.all,
+        context.l10n.notifTabBookings,
+        context.l10n.navOffers,
+        context.l10n.notifTabUpdates,
+      ];
   final _api = AccountApi.instance;
 
   int _tab = 0;
@@ -120,27 +126,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return 'Earlier';
   }
 
-  static const _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-
   static String _time(DateTime t) {
     final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
     final clock =
         '${h.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')} ${t.hour >= 12 ? 'PM' : 'AM'}';
     return _section(t) == 'Earlier'
-        ? '${t.day} ${_months[t.month - 1]}'
+        ? '${t.day} ${monthShort(t.month)}'
         : clock;
   }
 
@@ -184,8 +175,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final anyUnread = _items.any((n) => !n.read);
 
     return HeaderScaffold(
-      title: 'Notifications',
-      subtitle: 'Booking updates and promotional offers',
+      title: context.l10n.notifications,
+      subtitle: context.l10n.notificationsSub,
       headerHeight: 190,
       children: [
         SingleChildScrollView(
@@ -257,14 +248,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _error ?? 'No notifications yet. Booking updates and offers will show here.',
+                  _error ?? context.l10n.noNotificationsYet,
                   textAlign: TextAlign.center,
                 ),
                 if (_error != null)
                   TextButton.icon(
                     onPressed: _load,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+                    label: Text(context.l10n.tryAgain),
                   ),
               ],
             ),
@@ -287,7 +278,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        sec,
+                        switch (sec) {
+                          'Today' => context.l10n.today,
+                          'Yesterday' => context.l10n.yesterday,
+                          _ => context.l10n.earlier,
+                        },
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w800,
@@ -296,7 +291,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       if (sec == first && anyUnread)
                         InkWell(
                           onTap: _markAll,
-                          child: const Row(
+                          child: Row(
                             children: [
                               Icon(
                                 Icons.check_circle_outline,
@@ -305,7 +300,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               ),
                               SizedBox(width: 4),
                               Text(
-                                'Mark all as read',
+                                context.l10n.markAllRead,
                                 style: TextStyle(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.w600,
@@ -411,7 +406,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   )
                 : TextButton(
                     onPressed: () => _load(more: true),
-                    child: const Text('Load more'),
+                    child: Text(context.l10n.loadMore),
                   ),
           ),
       ],

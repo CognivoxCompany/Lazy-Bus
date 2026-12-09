@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import '../config/api_config.dart';
+import '../../l10n/l10n.dart';
 
 /// Error with a message that can be shown to the user as it is.
 class ApiException implements Exception {
@@ -101,11 +102,11 @@ class ApiClient {
     try {
       res = await run().timeout(_timeout);
     } on SocketException {
-      throw ApiException('No internet connection. Please check your network.');
+      throw ApiException(l10nNow.errNoInternet);
     } on TimeoutException {
-      throw ApiException('Server is taking too long. Please try again.');
+      throw ApiException(l10nNow.errServerSlow);
     } on http.ClientException {
-      throw ApiException('Could not reach the server. Please try again.');
+      throw ApiException(l10nNow.errServerUnreachable);
     }
     Map<String, dynamic> json = {};
     try {
@@ -117,7 +118,7 @@ class ApiClient {
       final msg = details is Map && details.isNotEmpty
           ? details.values.join(' ')
           : (json['message'] as String?) ??
-                'Something went wrong (${res.statusCode}).';
+                l10nNow.errSomethingWrongCode('${res.statusCode}');
       throw ApiException(msg, status: res.statusCode, body: json);
     }
     final data = json['data'];
