@@ -32,6 +32,30 @@ class _LoginScreenState extends State<LoginScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
+  /// Mobile OTP: Firebase sends the SMS, then the OTP screen opens.
+  Future<void> _sendPhoneOtp(String raw) async {
+    var phone = raw.replaceAll(RegExp(r'\D'), '');
+    if (phone.length == 12 && phone.startsWith('91')) phone = phone.substring(2);
+    if (!RegExp(r'^[6-9]\d{9}$').hasMatch(phone)) {
+      _toast('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (_busy) return;
+    setState(() => _busy = true);
+    _toast('Sending OTP to +91 $phone…');
+    try {
+      final sms = await Session.instance.sendPhoneOtp(phone);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      Navigator.pushNamed(context, '/otp',
+          arguments: OtpArgs(phone: phone, sms: sms));
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _google() async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -112,7 +136,7 @@ class _LoginScreenState extends State<LoginScreen> {
               trailingIcon: Icons.arrow_forward,
               onTap: () {
                 Navigator.pop(ctx);
-                _toast('Mobile OTP login is coming soon. Please use Email for now.');
+                _sendPhoneOtp(_phoneCtrl.text);
               },
             ),
           ],

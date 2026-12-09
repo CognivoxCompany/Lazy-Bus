@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -94,17 +96,9 @@ class Session extends ChangeNotifier {
           'Google did not return your account. Please try again.',
         );
       }
-      final cred = await FirebaseAuth.instance.signInWithCredential(
+      await _firebaseLogin(
         GoogleAuthProvider.credential(idToken: googleIdToken),
       );
-      final idToken = await cred.user?.getIdToken();
-      if (idToken == null) {
-        throw ApiException('Google login failed. Please try again.');
-      }
-      final data = await _api.post('/auth/firebase', {
-        'idToken': idToken,
-      }, false);
-      await _save(data);
       return true;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) return false;
@@ -117,6 +111,78 @@ class Session extends ChangeNotifier {
       throw ApiException('Google login failed. Please try again or use Email.');
     }
   }
+
+  /// Firebase sign-in, then the backend login with Firebase's ID token.
+  Future<void> _firebaseLogin(AuthCredential credential) async {
+    final cred = await FirebaseAuth.instance.signInWithCredential(credential);
+    final idToken = await cred.user?.getIdToken();
+    if (idToken == null) throw ApiException('Login failed. Please try again.');
+    final data = await _api.post('/auth/firebase', {'idToken': idToken}, false);
+    await _save(data);
+  }
+
+  /// Android can read the SMS itself; the OTP screen listens and logs in.
+  final autoPhoneCredential = ValueNotifier<PhoneAuthCredential?>(null);
+
+  /// Mobile OTP: Firebase sends the SMS. `phone` is 10 digits (India).
+  Future<PhoneOtp> sendPhoneOtp(String phone, {int? resendToken}) {
+    final done = Completer<PhoneOtp>();
+    autoPhoneCredential.value = null;
+    FirebaseAuth.instance
+        .verifyPhoneNumber(
+          phoneNumber: '+91$phone',
+          forceResendingToken: resendToken,
+          timeout: const Duration(seconds: 60),
+          codeSent: (id, token) {
+            if (!done.isCompleted) done.complete(PhoneOtp(id, token));
+          },
+          verificationCompleted: (credential) =>
+              autoPhoneCredential.value = credential,
+          verificationFailed: (e) {
+            debugPrint('[phone] ${e.code}: ${e.message}');
+            if (!done.isCompleted) done.completeError(_phoneError(e));
+          },
+          codeAutoRetrievalTimeout: (_) {},
+        )
+        .catchError((Object e) {
+          if (!done.isCompleted) {
+            done.completeError(e is FirebaseAuthException ? _phoneError(e) : e);
+          }
+        });
+    return done.future;
+  }
+
+  /// Checks the 6-digit SMS code and logs in.
+  Future<void> verifyPhoneOtp(String verificationId, String code) =>
+      loginWithPhoneCredential(
+        PhoneAuthProvider.credential(
+          verificationId: verificationId,
+          smsCode: code,
+        ),
+      );
+
+  Future<void> loginWithPhoneCredential(PhoneAuthCredential credential) async {
+    try {
+      await _firebaseLogin(credential);
+    } on FirebaseAuthException catch (e) {
+      debugPrint('[phone] ${e.code}: ${e.message}');
+      throw _phoneError(e);
+    }
+  }
+
+  static ApiException _phoneError(FirebaseAuthException e) => ApiException(
+    switch (e.code) {
+      'invalid-phone-number' => 'Please enter a valid 10-digit mobile number.',
+      'invalid-verification-code' => 'Wrong OTP. Please check and try again.',
+      'session-expired' ||
+      'code-expired' => 'This OTP has expired. Tap Resend OTP.',
+      'too-many-requests' || 'quota-exceeded' =>
+        'Too many attempts. Please try again later or use Email.',
+      'network-request-failed' =>
+        'Could not reach the server. Check your internet and try again.',
+      _ => 'Mobile OTP login is not available right now. Please use Email.',
+    },
+  );
 
   Future<void> _save(Map<String, dynamic> data) async {
     final token = data['token'] as String?;
@@ -201,4 +267,11 @@ class Session extends ChangeNotifier {
     await prefs.remove(_tokenKey);
     notifyListeners();
   }
+}
+
+/// A sent SMS code: what the OTP screen needs to check it or send it again.
+class PhoneOtp {
+  final String verificationId;
+  final int? resendToken;
+  const PhoneOtp(this.verificationId, this.resendToken);
 }

@@ -12,7 +12,18 @@ class OtpArgs {
   final String email;
   final int resendAfter;
   final Map<String, String>? register;
-  const OtpArgs({required this.email, this.resendAfter = 60, this.register});
+
+  /// Mobile OTP login: 10-digit number and the SMS Firebase sent.
+  final String phone;
+  final PhoneOtp? sms;
+  const OtpArgs({
+    this.email = '',
+    this.resendAfter = 60,
+    this.register,
+    this.phone = '',
+    this.sms,
+  });
+  bool get isPhone => sms != null;
 }
 
 class OtpScreen extends StatefulWidget {
@@ -29,12 +40,38 @@ class _OtpScreenState extends State<OtpScreen> {
   int _seconds = 0;
   Timer? _timer;
   bool _busy = false;
+  PhoneOtp? _sms;
+
+  String get _target => widget.args.isPhone
+      ? '+91 ${widget.args.phone}'
+      : widget.args.email;
 
   @override
   void initState() {
     super.initState();
+    _sms = widget.args.sms;
     _startTimer(widget.args.resendAfter);
     WidgetsBinding.instance.addPostFrameCallback((_) => _nodes[0].requestFocus());
+    Session.instance.autoPhoneCredential.addListener(_onAutoSms);
+  }
+
+  /// Android read the SMS itself: log in without typing.
+  Future<void> _onAutoSms() async {
+    final credential = Session.instance.autoPhoneCredential.value;
+    if (credential == null || _busy || !widget.args.isPhone) return;
+    final code = credential.smsCode ?? '';
+    for (var k = 0; k < 6; k++) {
+      _ctrls[k].text = k < code.length ? code[k] : '';
+    }
+    setState(() => _busy = true);
+    try {
+      await Session.instance.loginWithPhoneCredential(credential);
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
+    } catch (e) {
+      _toast(_message(e));
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _startTimer(int seconds) {
@@ -53,6 +90,7 @@ class _OtpScreenState extends State<OtpScreen> {
 
   @override
   void dispose() {
+    Session.instance.autoPhoneCredential.removeListener(_onAutoSms);
     _timer?.cancel();
     for (final c in _ctrls) {
       c.dispose();
@@ -75,13 +113,21 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_busy || _seconds > 0) return;
     setState(() => _busy = true);
     try {
-      final wait = await Session.instance.sendEmailOtp(widget.args.email);
+      var wait = 60;
+      if (widget.args.isPhone) {
+        _sms = await Session.instance.sendPhoneOtp(
+          widget.args.phone,
+          resendToken: _sms?.resendToken,
+        );
+      } else {
+        wait = await Session.instance.sendEmailOtp(widget.args.email);
+      }
       for (final c in _ctrls) {
         c.clear();
       }
       _nodes[0].requestFocus();
       _startTimer(wait);
-      _toast('A new OTP has been sent to ${widget.args.email}');
+      _toast('A new OTP has been sent to $_target');
     } catch (e) {
       _toast(_message(e));
     } finally {
@@ -93,13 +139,17 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_busy) return;
     final code = _ctrls.map((c) => c.text.trim()).join();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      _toast('Enter the 6-digit OTP sent to your email.');
+      _toast('Enter the 6-digit OTP sent to your ${widget.args.isPhone ? 'mobile' : 'email'}.');
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
-      await Session.instance.verifyEmailOtp(widget.args.email, code, register: widget.args.register);
+      if (widget.args.isPhone) {
+        await Session.instance.verifyPhoneOtp(_sms!.verificationId, code);
+      } else {
+        await Session.instance.verifyEmailOtp(widget.args.email, code, register: widget.args.register);
+      }
       if (!mounted) return;
       Navigator.pushNamedAndRemoveUntil(context, '/home', (_) => false);
     } catch (e) {
@@ -196,11 +246,15 @@ class _OtpScreenState extends State<OtpScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.email_outlined,
-                                size: 18, color: AppColors.primaryDark),
+                            Icon(
+                                widget.args.isPhone
+                                    ? Icons.phone_android
+                                    : Icons.email_outlined,
+                                size: 18,
+                                color: AppColors.primaryDark),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: Text(widget.args.email,
+                              child: Text(_target,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                       fontSize: 17, fontWeight: FontWeight.w800)),
