@@ -169,14 +169,15 @@ async function summary(user) {
     }] : []),
   ].filter((h) => h.status !== 'rewarded' || h.amount > 0).sort((a, b) => new Date(b.date) - new Date(a.date));
   const earned = history.filter((h) => h.status === 'rewarded').reduce((a, h) => a + h.amount, 0);
-  const link = `${env.siteUrl}/login?ref=${code}`;
+  // Invites point to the app on Play Store; the code travels in the install referrer too.
+  const link = `${env.playStoreUrl}&referrer=${encodeURIComponent(`ref=${code}`)}`;
   const you = ruleText(prog.referrerReward);
   const friend = ruleText(prog.friendReward);
   return {
     enabled: prog.enabled,
     code,
     link,
-    shareText: `Book bus tickets on LazyBus with my code ${code}${friend ? ` and get ${friend}` : ''} after your first trip! ${link}`,
+    shareText: `Book bus tickets on LazyBus with my code ${code}${friend ? ` and get ${friend}` : ''} after your first trip! Download the app: ${link}`,
     rewardPerReferral: pendingAmount(prog.referrerReward),
     reward: { you: prog.referrerReward, friend: prog.friendReward, youText: you, friendText: friend },
     minTripAmount: prog.minTripAmount,

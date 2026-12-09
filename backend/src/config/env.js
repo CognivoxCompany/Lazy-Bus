@@ -17,7 +17,8 @@ const env = {
   nodeEnv,
   isProduction: nodeEnv === 'production',
   mongoUri: process.env.MONGO_URI || '',
-  siteUrl: (process.env.SITE_URL || 'https://www.lazybus.in').replace(/\/+$/, ''), // customer website (referral links)
+  siteUrl: (process.env.SITE_URL || 'https://www.lazybus.in').replace(/\/+$/, ''), // customer website
+  playStoreUrl: process.env.PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=com.cognivox.lazybus', // referral share links
   jwt: {
     secret: requireJwtSecret(),
     expiresIn: process.env.JWT_EXPIRES_IN || '7d',
