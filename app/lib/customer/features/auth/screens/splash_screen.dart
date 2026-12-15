@@ -21,17 +21,17 @@ class _SplashScreenState extends State<SplashScreen> {
     _start();
   }
 
-  /// Shows the splash at least ~2s while a saved login is checked, then opens Home or Onboarding.
+  /// Shows the splash at least ~2s while a saved login is checked, then opens Home or Login.
   Future<void> _start() async {
     final results = await Future.wait([
       Session.instance.restore().catchError((_) => false),
       Future.delayed(const Duration(milliseconds: 2200), () => true),
     ]);
     if (!mounted || _left) return;
-    // Logged in, or skipped login before → Home; first time → Onboarding.
+    // Logged in, or skipped login before → Home; otherwise → Login.
     final guest = !results[0] && await LoginGate.skipped();
     if (!mounted || _left) return;
-    _go(results[0] || guest ? '/home' : '/onboarding');
+    _go(results[0] || guest ? '/home' : '/login');
   }
 
   bool _left = false;

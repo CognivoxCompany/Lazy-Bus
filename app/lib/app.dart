@@ -10,7 +10,6 @@ import 'core/theme/app_theme.dart';
 import 'l10n/l10n.dart';
 import 'customer/features/auth/screens/forgot_password_screen.dart';
 import 'customer/features/auth/screens/login_screen.dart';
-import 'customer/features/auth/screens/onboarding_screen.dart';
 import 'customer/features/auth/screens/otp_screen.dart';
 import 'customer/features/auth/screens/splash_screen.dart';
 import 'customer/features/booking/screens/boarding_point_screen.dart';
@@ -133,9 +132,6 @@ class _LazyBusAppState extends State<LazyBusApp> with WidgetsBindingObserver {
         switch (settings.name) {
           case '/':
             page = const SplashScreen();
-            break;
-          case '/onboarding':
-            page = const OnboardingScreen();
             break;
           case '/login':
             page = LoginScreen(prompt: settings.arguments as LoginPrompt?);
