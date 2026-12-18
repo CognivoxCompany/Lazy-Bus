@@ -327,6 +327,8 @@
   "clearFilters": "Clear Filters",
   "popular": "Popular",
   "perSeat": "per seat",
+  "sleeperFare": "Sleeper {price}",
+  "@sleeperFare": { "placeholders": { "price": { "type": "String" } } },
   "seatsAvailable": "{count, plural, =1{1 Seat Available} other{{count} Seats Available}}",
   "@seatsAvailable": {
     "placeholders": {

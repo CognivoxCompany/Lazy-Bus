@@ -4,6 +4,7 @@ const Booking = require('../models/Booking');
 const Bus = require('../models/Bus');
 const { todayIST } = require('../utils/time');
 const STATE_CITIES = require('../data/stateCities');
+const { stopsOf, canBoard, canDrop } = require('../utils/segment');
 
 /** Active schedules that have not ended yet. */
 const liveSchedules = () => ({
@@ -17,14 +18,37 @@ async function liveRoutes() {
   return Route.find({ _id: { $in: routeIds }, status: 'active' }).select('code fromCity toCity distanceKm durationMinutes stops').lean();
 }
 
+/**
+ * Places customers can search: route end cities and every boarding / dropping stop on the way.
+ * pairs = every (from, to) the app can offer, the "to" always later on the same route.
+ */
 async function cities() {
   const routes = await liveRoutes();
-  const sort = (a) => [...new Set(a)].sort((x, y) => x.localeCompare(y));
-  return {
-    from: sort(routes.map((r) => r.fromCity)),
-    to: sort(routes.map((r) => r.toCity)),
-    pairs: routes.map((r) => ({ from: r.fromCity, to: r.toCity })),
-  };
+  const from = new Map();
+  const to = new Map();
+  const pairs = new Map();
+  const add = (m, name) => { const n = String(name || '').trim(); if (n && !m.has(n.toLowerCase())) m.set(n.toLowerCase(), n); };
+  routes.forEach((r) => {
+    const stops = stopsOf(r);
+    const last = stops.length - 1;
+    // Names a stop can be searched by: its own name, plus the route's end city for the first / last stop.
+    const names = stops.map((st, k) => [st.name, k === 0 ? r.fromCity : null, k === last ? r.toCity : null].filter(Boolean));
+    stops.forEach((st, i) => {
+      if (!canBoard(st) || i === last) return;
+      names[i].forEach((n) => add(from, n));
+      for (let j = i + 1; j < stops.length; j++) {
+        if (!canDrop(stops[j])) continue;
+        names[j].forEach((m) => {
+          add(to, m);
+          names[i].forEach((n) => {
+            if (n.toLowerCase() !== m.toLowerCase()) pairs.set(`${n.toLowerCase()}|${m.toLowerCase()}`, { from: n, to: m });
+          });
+        });
+      }
+    });
+  });
+  const sort = (m) => [...m.values()].sort((x, y) => x.localeCompare(y));
+  return { from: sort(from), to: sort(to), pairs: [...pairs.values()] };
 }
 
 /** Home cards for these routes: lowest fare, trips, bookings in the last 90 days and a bus photo. */

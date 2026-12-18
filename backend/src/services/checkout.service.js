@@ -13,7 +13,7 @@ const ApiError = require('../utils/ApiError');
 const { getSettingsDoc } = require('./settings.service');
 const { priceSchedule } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse } = require('./coupon.service');
-const { loadTrip, pickStop, computeFare, tripSnapshot, getBooking } = require('./booking.service');
+const { loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, getBooking } = require('./booking.service');
 const { myHold } = require('./seatLock.service');
 const { bookingAlerts, customerAlerts, couponLimitCheck, alert } = require('./notification.service');
 const payments = require('./payment.service');
@@ -39,8 +39,12 @@ async function quote(user, input) {
   const trip = await loadTrip(input.scheduleId, input.travelDate);
   const seatCount = input.seats.length;
   if (seatCount > settings.maxSeatsPerBooking) throw ApiError.badRequest(`Maximum ${settings.maxSeatsPerBooking} seats per booking.`);
-  const price = await priceSchedule(trip.schedule, trip.route, trip.bus, trip.operator, input.travelDate, settings);
-  const plain = computeFare(price, seatCount, settings);
+  const stops = {
+    boarding: pickStop(trip.route, input.boardingPoint, 'boarding', trip.route.fromCity),
+    dropping: pickStop(trip.route, input.droppingPoint, 'dropping', trip.route.toCity),
+  };
+  const price = await priceSchedule(trip.schedule, trip.route, trip.bus, trip.operator, input.travelDate, settings, stops);
+  const plain = computeFare(price, input.seats, settings);
   let coupon = null;
   if (input.couponCode) {
     coupon = await checkCoupon(input.couponCode, {
@@ -48,12 +52,14 @@ async function quote(user, input) {
       phone: input.phone || user.phone || user.contactPhone,
     });
   }
-  const fare = coupon ? computeFare(price, seatCount, settings, undefined, coupon) : plain;
+  const fare = coupon ? computeFare(price, input.seats, settings, undefined, coupon) : plain;
   const { coupon: _c, couponRule, ...shown } = fare;
   return {
     fare: shown,
     coupon: coupon && { code: coupon.coupon.code, title: coupon.coupon.name, discount: coupon.discount },
     seats: input.seats,
+    boardingPoint: stops.boarding,
+    droppingPoint: stops.dropping,
   };
 }
 
@@ -88,7 +94,7 @@ async function createCheckout(user, input) {
 
   const boardingPoint = pickStop(route, input.boardingPoint, 'boarding', route.fromCity);
   const droppingPoint = pickStop(route, input.droppingPoint, 'dropping', route.toCity);
-  const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings);
+  const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings, { boarding: boardingPoint, dropping: droppingPoint });
   const contact = {
     name: (input.contact.name || input.passengers[0].name).trim(),
     phone: input.contact.phone.trim(),
@@ -96,10 +102,10 @@ async function createCheckout(user, input) {
   };
   let coupon = null;
   if (input.couponCode) {
-    const seatTotal = money(price.seatFare * seats.length);
+    const seatTotal = seatTotalOf(price, seats);
     coupon = await checkCoupon(input.couponCode, { routeId: route._id, seatTotal, phone: contact.phone, paymentMethod: input.paymentMethod });
   }
-  const fare = computeFare(price, seats.length, settings, undefined, coupon);
+  const fare = computeFare(price, seats, settings, undefined, coupon);
 
   const id = new mongoose.Types.ObjectId();
   try {

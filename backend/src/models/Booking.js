@@ -52,6 +52,7 @@ const bookingSchema = new mongoose.Schema(
 
     fare: {
       seatFare: { type: Number, required: true },
+      sleeperFare: Number, // Seater + Sleeper buses: fare of one berth
       baseFare: Number, // schedule fare before rules/surge
       fareRule: { type: String, default: '' }, // name of the rule applied, if any
       surgePercent: { type: Number, default: 0 },

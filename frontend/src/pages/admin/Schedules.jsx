@@ -15,7 +15,8 @@ const to12h = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   return `${String(((h + 11) % 12) + 1).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
-const EMPTY = { route: '', bus: '', departureTime: '21:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: '', validFrom: '', validTo: '', status: 'active' };
+const EMPTY = { route: '', bus: '', departureTime: '21:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: '', sleeperFare: '', validFrom: '', validTo: '', status: 'active' };
+const isMixedType = (t) => /Seater \+ Sleeper/.test(t || '');
 
 function ScheduleForm({ initial, onClose, onSaved }) {
   const [form, setForm] = useState(initial);
@@ -44,7 +45,10 @@ function ScheduleForm({ initial, onClose, onSaved }) {
   const save = async () => {
     setSaving(true);
     setError('');
-    const body = { route: form.route, bus: form.bus, departureTime: form.departureTime, days: form.days, baseFare: Number(form.baseFare), status: form.status };
+    const body = {
+      route: form.route, bus: form.bus, departureTime: form.departureTime, days: form.days, baseFare: Number(form.baseFare), status: form.status,
+      sleeperFare: mixed ? Number(form.sleeperFare) : null,
+    };
     if (form.validFrom) body.validFrom = form.validFrom;
     if (form.validTo) body.validTo = form.validTo;
     try {
@@ -59,7 +63,11 @@ function ScheduleForm({ initial, onClose, onSaved }) {
 
   const loading = !routes || !buses;
   const route = routes?.find((r) => r._id === form.route);
-  const canSave = !saving && !loading && form.route && form.bus && form.departureTime && form.days.length && Number(form.baseFare) > 0;
+  const bus = buses?.find((b) => b._id === form.bus);
+  const mixed = isMixedType(bus?.type);
+  const lastStopFare = route?.stops?.length ? route.stops[route.stops.length - 1].fare || 0 : 0;
+  const canSave = !saving && !loading && form.route && form.bus && form.departureTime && form.days.length && Number(form.baseFare) > 0
+    && (!mixed || Number(form.sleeperFare) > 0);
 
   return (
     <Modal
@@ -118,9 +126,19 @@ function ScheduleForm({ initial, onClose, onSaved }) {
             )}
           </div>
           <div className="form-field">
-            <label>Base Fare per Seat (₹) *</label>
+            <label>{mixed ? 'Seat Fare (₹) *' : 'Base Fare per Seat (₹) *'}</label>
             <input type="number" min={1} className="form-control" value={form.baseFare} onChange={(e) => set('baseFare', e.target.value)} />
+            <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 4 }}>
+              Poore route ka kiraya.{lastStopFare > 0 && ` Route ke aakhri stop ka fare ₹${lastStopFare} hai; beech ke stops ka kiraya isi anupaat me lagega.`}
+            </div>
           </div>
+          {mixed && (
+            <div className="form-field">
+              <label>Sleeper Fare per Berth (₹) *</label>
+              <input type="number" min={1} className="form-control" value={form.sleeperFare} onChange={(e) => set('sleeperFare', e.target.value)} />
+              <div style={{ fontSize: 11.5, color: '#64748b', marginTop: 4 }}>Ye Seater + Sleeper bus hai: upar ki sleeper berth ka poore route ka kiraya.</div>
+            </div>
+          )}
           <div className="form-field" style={{ gridColumn: '1 / -1' }}>
             <label>Runs on *</label>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -171,7 +189,7 @@ export default function Schedules() {
 
   const toForm = (sc) => ({
     _id: sc._id, route: sc.route?._id || '', bus: sc.bus?._id || '', departureTime: sc.departureTime, days: sc.days,
-    baseFare: sc.baseFare, validFrom: sc.validFrom || '', validTo: sc.validTo || '', status: sc.status,
+    baseFare: sc.baseFare, sleeperFare: sc.sleeperFare || '', validFrom: sc.validFrom || '', validTo: sc.validTo || '', status: sc.status,
   });
 
   return (
@@ -250,7 +268,7 @@ export default function Schedules() {
                       {daysLabel(sc.days)}
                       {(sc.validFrom || sc.validTo) && <div style={{ fontSize: 11, color: '#64748b' }}>{sc.validFrom || '…'} to {sc.validTo || '…'}</div>}
                     </td>
-                    <td><strong>{formatINR(sc.baseFare)}</strong></td>
+                    <td><strong>{formatINR(sc.baseFare)}</strong>{sc.sleeperFare ? <div style={{ fontSize: 11, color: '#64748b' }}>Sleeper {formatINR(sc.sleeperFare)}</div> : null}</td>
                     <td><StatusBadge status={cap(sc.status)} /></td>
                     <td>
                       <div className="action-btn-group">

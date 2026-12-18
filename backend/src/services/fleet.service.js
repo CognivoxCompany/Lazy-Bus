@@ -12,6 +12,7 @@ const mongoose = require('mongoose');
 const { todayIST, istToDate, addDays } = require('../utils/time');
 const { uploadImage, destroyImage } = require('./media.service');
 const { logBaseFare } = require('./pricing.service');
+const { isMixedType } = require('../utils/seatLayout');
 
 const countBy = (rows) => Object.fromEntries(rows.map((r) => [String(r._id), r.n]));
 async function statusSummary(Model, statuses) {
@@ -98,9 +99,9 @@ const buses = makeCrud({
       if (!op) throw ApiError.badRequest('Selected operator does not exist.');
       if (op.status === 'suspended') throw ApiError.badRequest('Cannot assign a bus to a suspended operator.');
     }
-    if (!bus.isNew && bus.isModified('totalSeats')) {
+    if (!bus.isNew && (bus.isModified('totalSeats') || bus.isModified('sleeperSeats') || bus.isModified('type'))) {
       const upcoming = await Booking.exists({ bus: bus._id, status: 'confirmed', travelDate: { $gte: todayIST() } });
-      if (upcoming) throw ApiError.conflict('Seat count cannot change while this bus has upcoming bookings.');
+      if (upcoming) throw ApiError.conflict('Bus type or seat count cannot change while this bus has upcoming bookings.');
     }
     // Keep schedules' operator in sync when a bus moves to another operator.
     if (!bus.isNew && bus.isModified('operator')) {
@@ -182,11 +183,21 @@ function checkStops(route) {
     throw ApiError.badRequest('From and To cities must be different.');
   }
   let last = -1;
-  (route.stops || []).forEach((s, i) => {
-    if (s.offsetMinutes < last) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}) is earlier than the stop before it.`);
+  let lastFare = -1;
+  const stops = route.stops || [];
+  const names = new Set();
+  stops.forEach((s, i) => {
+    const key = s.name.trim().toLowerCase();
+    if (names.has(key)) throw ApiError.badRequest(`Stop "${s.name}" is added twice.`);
+    names.add(key);
+    if (s.offsetMinutes < last) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}): time is earlier than the stop before it.`);
     if (s.offsetMinutes > route.durationMinutes) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}) is after the journey ends.`);
+    if ((s.fare || 0) < lastFare) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}): fare is lower than the stop before it. Fare is counted from the first stop.`);
     last = s.offsetMinutes;
+    lastFare = s.fare || 0;
   });
+  if (stops.length && (stops[0].offsetMinutes || 0) !== 0) throw ApiError.badRequest(`First stop (${stops[0].name}) must be at 0 h 0 min: the bus departs from there.`);
+  if (stops.length && (stops[0].fare || 0) !== 0) throw ApiError.badRequest(`First stop (${stops[0].name}) fare must be ₹0: fares are counted from it.`);
 }
 
 /** Per-route schedule count, distinct buses and lowest active fare. */
@@ -332,10 +343,13 @@ const schedules = makeCrud({
     if (s.isModified('route')) {
       if (!(await Route.exists({ _id: s.route }))) throw ApiError.badRequest('Selected route does not exist.');
     }
-    if (s.isModified('bus')) {
-      const bus = await Bus.findById(s.bus).lean();
-      if (!bus) throw ApiError.badRequest('Selected bus does not exist.');
-      s.operator = bus.operator;
+    const bus = await Bus.findById(s.bus).lean();
+    if (!bus) throw ApiError.badRequest('Selected bus does not exist.');
+    if (s.isModified('bus')) s.operator = bus.operator;
+    if (isMixedType(bus.type)) {
+      if (!s.sleeperFare) throw ApiError.badRequest('This is a Seater + Sleeper bus: enter the sleeper fare too.');
+    } else {
+      s.sleeperFare = null;
     }
     if (s.validFrom && s.validTo && s.validFrom > s.validTo) throw ApiError.badRequest('Valid-from date must be before valid-to date.');
     s.days = [...new Set(s.days)].sort();

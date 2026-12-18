@@ -20,6 +20,7 @@ const busRules = {
   regNo: r.text('Registration number', 20, { min: 4, pattern: /^[A-Za-z0-9 -]+$/, msg: 'Registration number may only use letters, digits, spaces and -.' }),
   type: r.oneOf('Bus type', C.BUS_TYPES),
   totalSeats: r.number('Total seats', 1, 60, { integer: true }),
+  sleeperSeats: r.optional(r.number('Sleeper berths', 0, 59, { integer: true })),
   seatNumbers: r.optional(r.list('Seat numbers', seatLabel, { max: 60, unique: true })),
   model: r.optional(r.text('Model', 60, { min: 0 })),
   year: r.optional(r.number('Year', 1990, currentYear + 1, { integer: true })),
@@ -35,6 +36,7 @@ const stopRules = {
   city: r.optional(r.text('Stop city', 80, { min: 0 })),
   type: r.optional(r.oneOf('Stop type', C.STOP_TYPES)),
   offsetMinutes: r.optional(r.number('Minutes after departure', 0, 4320, { integer: true })),
+  fare: r.optional(r.number('Stop fare', 0, 50000)),
 };
 const routeRules = {
   code: r.text('Route code', 20, { min: 3, pattern: /^[A-Za-z0-9-]+$/, msg: 'Route code may only use letters, digits and - (e.g. DEL-JAI).' }),
@@ -52,6 +54,8 @@ const scheduleRules = {
   departureTime: r.time('Departure time'),
   days: r.list('Days', (v) => (Number.isInteger(v) && v >= 0 && v <= 6 ? null : 'days must be 0 (Sun) to 6 (Sat).'), { min: 1, max: 7, unique: true }),
   baseFare: r.number('Base fare', 1, 50000),
+  // Seater + Sleeper buses: fare of one sleeper berth (null clears it).
+  sleeperFare: r.optional(r.rule((v) => (v === null || (typeof v === 'number' && v >= 1 && v <= 50000) ? null : 'Sleeper fare must be between 1 and 50000.'))),
   validFrom: r.optional(r.isoDate('Valid from')),
   validTo: r.optional(r.isoDate('Valid to')),
   status: r.optional(r.oneOf('Status', C.SCHEDULE_STATUS)),

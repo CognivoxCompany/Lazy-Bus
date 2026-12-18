@@ -15,14 +15,18 @@ class SeatInfo {
   /// Booked by a woman.
   final bool ladies;
 
+  /// Fare of this seat (a sleeper berth can cost more than a seat).
+  final int price;
+
   const SeatInfo(
     this.seatNo,
     this.row,
     this.col,
     this.sleeper,
     this.status,
-    this.ladies,
-  );
+    this.ladies, [
+    this.price = 0,
+  ]);
 
   bool get taken => status == 'booked' || status == 'held';
 
@@ -33,6 +37,7 @@ class SeatInfo {
     j['kind'] == 'sleeper',
     (j['status'] ?? 'available') as String,
     j['ladies'] == true,
+    ((j['price'] ?? 0) as num).round(),
   );
 }
 
@@ -66,7 +71,10 @@ class SeatDeck {
 
 class SeatMap {
   final List<SeatDeck> decks;
-  final int price;
+  final int price; // per seat
+
+  /// Per sleeper berth on a Seater + Sleeper bus, else null.
+  final int? sleeperPrice;
   final int seatsLeft;
   final int maxSeatsPerBooking;
   final int convenienceFee;
@@ -77,8 +85,19 @@ class SeatMap {
     this.seatsLeft,
     this.maxSeatsPerBooking,
     this.convenienceFee,
-    this.myHold,
-  );
+    this.myHold, [
+    this.sleeperPrice,
+  ]);
+
+  /// Fare of one seat label (falls back to the seat fare).
+  int priceOf(String seatNo) {
+    for (final d in decks) {
+      for (final s in d.seats) {
+        if (s.seatNo == seatNo && s.price > 0) return s.price;
+      }
+    }
+    return price;
+  }
 
   factory SeatMap.fromJson(Map<String, dynamic> j) {
     final pricing = (j['pricing'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -92,6 +111,7 @@ class SeatMap {
       ((j['maxSeatsPerBooking'] ?? 6) as num).toInt(),
       ((pricing['convenienceFee'] ?? 0) as num).round(),
       ((hold?['seats'] as List?) ?? const []).map((s) => '$s').toList(),
+      (j['sleeperPrice'] as num?)?.round(),
     );
   }
 }
@@ -117,7 +137,17 @@ class FareQuote {
     required this.total,
     this.couponCode = '',
     this.couponTitle = '',
+    this.sleeperFare,
   });
+
+  /// Seater + Sleeper buses: fare of one berth ("U1", "U2"…), else null.
+  final int? sleeperFare;
+
+  /// Fare of one seat label.
+  int fareOf(String seatNo) =>
+      sleeperFare != null && RegExp(r'^U\d+$').hasMatch(seatNo)
+      ? sleeperFare!
+      : seatFare;
 
   factory FareQuote.fromJson(Map<String, dynamic> j) {
     final f = (j['fare'] as Map?)?.cast<String, dynamic>() ?? {};
@@ -133,6 +163,7 @@ class FareQuote {
       total: n('total'),
       couponCode: (c?['code'] ?? '') as String,
       couponTitle: (c?['title'] ?? '') as String,
+      sleeperFare: (f['sleeperFare'] as num?)?.round(),
     );
   }
 }
@@ -212,8 +243,20 @@ class BookingApi {
           .query;
 
   /// Sends the token (when signed in) so my own held seats come back as `mine`.
-  Future<SeatMap> seatMap(String scheduleId, String travelDate) async {
-    final q = Uri(queryParameters: {'date': travelDate}).query;
+  /// [boarding] / [dropping]: the customer's stops, so seat prices are for that part of the route.
+  Future<SeatMap> seatMap(
+    String scheduleId,
+    String travelDate, {
+    String boarding = '',
+    String dropping = '',
+  }) async {
+    final q = Uri(
+      queryParameters: {
+        'date': travelDate,
+        if (boarding.isNotEmpty) 'boarding': boarding,
+        if (dropping.isNotEmpty) 'dropping': dropping,
+      },
+    ).query;
     final data = await _api.get('/public/trips/$scheduleId/seats?$q');
     return SeatMap.fromJson(data);
   }
@@ -242,11 +285,15 @@ class BookingApi {
     required List<String> seats,
     String couponCode = '',
     String phone = '',
+    String boardingPoint = '',
+    String droppingPoint = '',
   }) async {
     final data = await _api.post('/customer/bookings/quote', {
       'scheduleId': scheduleId,
       'travelDate': travelDate,
       'seats': seats,
+      if (boardingPoint.isNotEmpty) 'boardingPoint': boardingPoint,
+      if (droppingPoint.isNotEmpty) 'droppingPoint': droppingPoint,
       if (couponCode.isNotEmpty) 'couponCode': couponCode,
       if (phone.isNotEmpty) 'phone': phone,
     });

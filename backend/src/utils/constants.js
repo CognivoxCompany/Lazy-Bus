@@ -5,7 +5,7 @@ module.exports = {
 
   OPERATOR_STATUS: Object.freeze(['active', 'pending', 'suspended']),
   BUS_STATUS: Object.freeze(['active', 'maintenance', 'inactive']),
-  BUS_TYPES: Object.freeze(['AC Seater', 'AC Sleeper', 'Non-AC Seater', 'Non-AC Sleeper', 'AC Semi Sleeper', 'AC Premium']),
+  BUS_TYPES: Object.freeze(['AC Seater', 'AC Sleeper', 'Non-AC Seater', 'Non-AC Sleeper', 'AC Semi Sleeper', 'AC Premium', 'AC Seater + Sleeper', 'Non-AC Seater + Sleeper']),
   AMENITIES: Object.freeze([
     'AC', 'Wi-Fi', 'Charging Port', 'Sleeper Berth', 'Pillow', 'Blanket', 'TV / Entertainment',
     'Water Bottle', 'Restroom', 'Snacks / Meal', 'Reading Light', 'GPS', 'CCTV', 'Emergency Exit',

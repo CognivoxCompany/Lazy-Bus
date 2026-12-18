@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/auth/login_gate.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/booking_api.dart';
@@ -62,7 +63,12 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       _error = null;
     });
     try {
-      final map = await _api.seatMap(b.scheduleId, b.travelDate);
+      final map = await _api.seatMap(
+        b.scheduleId,
+        b.travelDate,
+        boarding: _draft.boardingName,
+        dropping: _draft.droppingName,
+      );
       if (!mounted) return;
       final status = {
         for (final d in map.decks)
@@ -128,7 +134,8 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     final b = _bus;
     if (b == null || !_live) return;
     // Guests log in here; after login the booking carries on from this step.
-    if (!await LoginGate.ensure(context, context.l10n.loginToBook) || !mounted) return;
+    if (!await LoginGate.ensure(context, context.l10n.loginToBook) || !mounted)
+      return;
     setState(() => _busy = true);
     try {
       final seats = _sortedSeats;
@@ -152,9 +159,12 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _bus ?? DummyData.buses.first;
-    final price = _map?.price ?? bus.price;
     final seats = _sortedSeats;
-    final total = seats.length * price;
+    // Each seat at its own fare (a sleeper berth may cost more).
+    final total = seats.fold<int>(
+      0,
+      (sum, s) => sum + (_map?.priceOf(s) ?? _draft.fareOf(s)),
+    );
     final decks = _map?.decks ?? const <SeatDeck>[];
 
     return HeaderScaffold(
@@ -166,7 +176,9 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
         labelOnTop: true,
         label: context.l10n.totalFareSeats(seats.length),
         middle: Text(
-          seats.isEmpty ? context.l10n.noSeatsSelected : context.l10n.seatsList(seats.join(', ')),
+          seats.isEmpty
+              ? context.l10n.noSeatsSelected
+              : context.l10n.seatsList(seats.join(', ')),
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
@@ -183,13 +195,29 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _legend(context.l10n.seatAvailable, AppColors.surface, AppColors.border),
+                _legend(
+                  context.l10n.seatAvailable,
+                  AppColors.surface,
+                  AppColors.border,
+                ),
                 const SizedBox(width: 10),
-                _legend(context.l10n.seatSelected, AppColors.orange, AppColors.orange),
+                _legend(
+                  context.l10n.seatSelected,
+                  AppColors.orange,
+                  AppColors.orange,
+                ),
                 const SizedBox(width: 10),
-                _legend(context.l10n.seatBooked, AppColors.seatLegendBooked, AppColors.seatLegendBooked),
+                _legend(
+                  context.l10n.seatBooked,
+                  AppColors.seatLegendBooked,
+                  AppColors.seatLegendBooked,
+                ),
                 const SizedBox(width: 10),
-                _legend(context.l10n.seatLadies, AppColors.seatLadies, const Color(0xFFE91E63)),
+                _legend(
+                  context.l10n.seatLadies,
+                  AppColors.seatLadies,
+                  const Color(0xFFE91E63),
+                ),
               ],
             ),
           ),
@@ -203,11 +231,16 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
           AppCard(
             child: Column(
               children: [
-                Icon(Icons.event_seat_outlined,
-                    size: 40, color: AppColors.textGrey),
+                Icon(
+                  Icons.event_seat_outlined,
+                  size: 40,
+                  color: AppColors.textGrey,
+                ),
                 const SizedBox(height: 8),
-                Text(_error ?? context.l10n.seatLayoutUnavailable,
-                    textAlign: TextAlign.center),
+                Text(
+                  _error ?? context.l10n.seatLayoutUnavailable,
+                  textAlign: TextAlign.center,
+                ),
                 if (_live) ...[
                   const SizedBox(height: 10),
                   TextButton.icon(
@@ -232,7 +265,12 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
               child: Row(
                 children: [
                   for (var i = 0; i < decks.length; i++)
-                    _deckTab(decks[i].label, i),
+                    _deckTab(
+                      _map?.sleeperPrice == null
+                          ? decks[i].label
+                          : '${decks[i].label} • ${rupee(decks[i].seats.isNotEmpty ? decks[i].seats.first.price : _map!.price)}',
+                      i,
+                    ),
                 ],
               ),
             ),
@@ -251,18 +289,24 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(deck.label,
-                  style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textGrey,
-                      fontWeight: FontWeight.w700)),
+              Text(
+                deck.label,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: AppColors.textGrey,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               Row(
                 children: [
-                  Text(context.l10n.front,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textGrey,
-                          fontWeight: FontWeight.w700)),
+                  Text(
+                    context.l10n.front,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textGrey,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   // Driver's seat marker (front of the bus).
                   Container(
@@ -271,8 +315,11 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                       color: AppColors.tint,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(Icons.airline_seat_recline_normal_rounded,
-                        size: 20, color: AppColors.primaryDark),
+                    child: Icon(
+                      Icons.airline_seat_recline_normal_rounded,
+                      size: 20,
+                      color: AppColors.primaryDark,
+                    ),
                   ),
                 ],
               ),
@@ -283,9 +330,11 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             final cells = <Widget>[];
             for (var c = 1; c <= deck.cols; c++) {
               final seat = deck.at(r + 1, c);
-              cells.add(Expanded(
-                child: seat == null ? const SizedBox() : _seatBox(seat),
-              ));
+              cells.add(
+                Expanded(
+                  child: seat == null ? const SizedBox() : _seatBox(seat),
+                ),
+              );
               if (c < deck.cols) {
                 cells.add(SizedBox(width: c == deck.aisleAfter ? 34 : 10));
               }
@@ -384,19 +433,28 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             Expanded(
               child: Center(
                 child: isBooked && !isLadies
-                    ? Icon(Icons.close_rounded,
-                        size: 16, color: AppColors.textGrey)
+                    ? Icon(
+                        Icons.close_rounded,
+                        size: 16,
+                        color: AppColors.textGrey,
+                      )
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(seat.seatNo,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 13,
-                                  color: textColor)),
+                          Text(
+                            seat.seatNo,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                              color: textColor,
+                            ),
+                          ),
                           if (isLadies)
-                            Icon(Icons.woman_rounded,
-                                size: 13, color: textColor),
+                            Icon(
+                              Icons.woman_rounded,
+                              size: 13,
+                              color: textColor,
+                            ),
                         ],
                       ),
               ),

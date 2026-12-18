@@ -9,7 +9,8 @@ const scheduleSchema = new mongoose.Schema(
     operator: { type: mongoose.Schema.Types.ObjectId, ref: 'Operator', required: true, index: true }, // from bus
     departureTime: { type: String, required: true, match: /^([01]\d|2[0-3]):[0-5]\d$/ }, // IST, HH:mm
     days: { type: [Number], required: true }, // 0 = Sunday … 6 = Saturday
-    baseFare: { type: Number, required: true, min: 1, max: 50000 },
+    baseFare: { type: Number, required: true, min: 1, max: 50000 }, // seat (or berth) fare, whole route
+    sleeperFare: { type: Number, min: 1, max: 50000, default: null }, // Seater + Sleeper buses: berth fare, whole route
     validFrom: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
     validTo: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
     status: { type: String, enum: SCHEDULE_STATUS, default: 'active' },

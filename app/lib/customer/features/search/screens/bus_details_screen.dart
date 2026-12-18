@@ -40,6 +40,8 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
       final d = await CatalogApi.instance.tripDetails(
         bus.scheduleId,
         bus.travelDate,
+        boarding: bus.depPlace,
+        dropping: bus.arrPlace,
       );
       _draft.selectBus(d.bus);
       if (mounted) setState(() => _details = d);
@@ -80,7 +82,9 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
       headerHeight: 170,
       bottomBar: BottomPriceBar(
         amount: rupee(bus.price),
-        label: context.l10n.perSeat,
+        label: bus.sleeperPrice == null
+            ? context.l10n.perSeat
+            : '${context.l10n.perSeat} • ${context.l10n.sleeperFare(rupee(bus.sleeperPrice!))}',
         middle: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -261,14 +265,19 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                         AppColors.red,
                         context.l10n.droppingAt(drop.name),
                         drop.address,
-                        live ? drop.timeLabel : context.l10n.plusDays(drop.time, '1'),
+                        live
+                            ? drop.timeLabel
+                            : context.l10n.plusDays(drop.time, '1'),
                       ),
                       if (live && bus.hasPoints) ...[
                         const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            context.l10n.pointsTapToChange('${bus.boardingPoints.length}', '${bus.droppingPoints.length}'),
+                            context.l10n.pointsTapToChange(
+                              '${bus.boardingPoints.length}',
+                              '${bus.droppingPoints.length}',
+                            ),
                             style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.textGrey,
@@ -293,7 +302,10 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    context.l10n.cancellationPolicyLine('${bus.cancellationCutoffHours}', '${bus.maxSeatsPerBooking}'),
+                    context.l10n.cancellationPolicyLine(
+                      '${bus.cancellationCutoffHours}',
+                      '${bus.maxSeatsPerBooking}',
+                    ),
                     style: const TextStyle(fontSize: 12.5),
                   ),
                 ),
@@ -370,10 +382,7 @@ class _BusDetailsScreenState extends State<BusDetailsScreen> {
                   const SizedBox(height: 4),
                   Text(
                     context.l10n.reviewsCountN(count),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textGrey,
-                    ),
+                    style: TextStyle(fontSize: 12, color: AppColors.textGrey),
                   ),
                 ],
               ),

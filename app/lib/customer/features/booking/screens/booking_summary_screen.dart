@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/data/dummy_data.dart';
@@ -56,6 +57,8 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       seats: _draft.seats,
       couponCode: c,
       phone: _draft.mobile,
+      boardingPoint: _draft.boardingName,
+      droppingPoint: _draft.droppingName,
     );
     try {
       final q = await run(code);
@@ -119,7 +122,8 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       context: context,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (ctx) => ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(ctx).size.height * 0.7,
@@ -130,8 +134,10 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.l10n.availableOffers,
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+              Text(
+                context.l10n.availableOffers,
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 12),
               Flexible(
                 child: FutureBuilder<List<OfferInfo>>(
@@ -159,38 +165,51 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                     return ListView(
                       shrinkWrap: true,
                       children: list
-                          .map((c) => AppCard(
-                                onTap: () {
-                                  Navigator.pop(ctx);
-                                  _applyCode(c.code);
-                                },
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.local_offer_outlined,
-                                        color: AppColors.orange),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text('${c.code} • ${c.title}',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.w800)),
-                                          Text(c.text,
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  color: AppColors.textGrey)),
-                                        ],
-                                      ),
+                          .map(
+                            (c) => AppCard(
+                              onTap: () {
+                                Navigator.pop(ctx);
+                                _applyCode(c.code);
+                              },
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.local_offer_outlined,
+                                    color: AppColors.orange,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${c.code} • ${c.title}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        Text(
+                                          c.text,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: AppColors.textGrey,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    Text(context.l10n.apply,
-                                        style: TextStyle(
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.w800)),
-                                  ],
-                                ),
-                              ))
+                                  ),
+                                  Text(
+                                    context.l10n.apply,
+                                    style: TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
                           .toList(),
                     );
                   },
@@ -206,11 +225,28 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
-    final bStop = _draft.boardingStop ?? DummyData.boardingPoints[_draft.boardingIndex.clamp(0, DummyData.boardingPoints.length - 1)];
-    final dStop = _draft.droppingStop ?? DummyData.droppingPoints[_draft.droppingIndex.clamp(0, DummyData.droppingPoints.length - 1)];
+    final bStop =
+        _draft.boardingStop ??
+        DummyData.boardingPoints[_draft.boardingIndex.clamp(
+          0,
+          DummyData.boardingPoints.length - 1,
+        )];
+    final dStop =
+        _draft.droppingStop ??
+        DummyData.droppingPoints[_draft.droppingIndex.clamp(
+          0,
+          DummyData.droppingPoints.length - 1,
+        )];
     final q = _draft.quote;
     final seatPrice = q?.seatFare ?? bus.price;
-    final seatFare = q?.seatTotal ?? seatPrice * _draft.seats.length;
+    final seatFare = q?.seatTotal ?? _draft.seatFare;
+    // Seats and sleeper berths may have different fares.
+    final oneFare =
+        _draft.seats
+            .map((s) => q?.fareOf(s) ?? _draft.fareOf(s))
+            .toSet()
+            .length <=
+        1;
     final discount = q?.discount ?? 0;
     final cutoff = bus.cancellationCutoffHours;
 
@@ -228,11 +264,14 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
             children: [
               Icon(Icons.info_outline, size: 17, color: AppColors.primary),
               SizedBox(width: 4),
-              Text(context.l10n.fareRules,
-                  style: TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13)),
+              Text(
+                context.l10n.fareRules,
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                ),
+              ),
             ],
           ),
         ),
@@ -256,28 +295,33 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
               const Divider(height: 22),
               InfoStrip([
                 InfoItem(
-                    icon: Icons.event_seat_outlined,
-                    label: context.l10n.seats,
-                    value: _draft.seats.join(', ')),
+                  icon: Icons.event_seat_outlined,
+                  label: context.l10n.seats,
+                  value: _draft.seats.join(', '),
+                ),
                 InfoItem(
-                    icon: Icons.location_on_outlined,
-                    label: context.l10n.boarding,
-                    value: bStop.name,
-                    extra: bStop.time,
-                    valueSize: 13.5),
+                  icon: Icons.location_on_outlined,
+                  label: context.l10n.boarding,
+                  value: bStop.name,
+                  extra: bStop.time,
+                  valueSize: 13.5,
+                ),
                 InfoItem(
-                    icon: Icons.location_on,
-                    iconColor: AppColors.red,
-                    label: context.l10n.dropping,
-                    value: dStop.name,
-                    extra: dStop.time,
-                    valueSize: 13.5),
+                  icon: Icons.location_on,
+                  iconColor: AppColors.red,
+                  label: context.l10n.dropping,
+                  value: dStop.name,
+                  extra: dStop.time,
+                  valueSize: 13.5,
+                ),
               ]),
             ],
           ),
         ),
         SectionCard(
-          title: context.l10n.passengerDetailsCount('${_draft.passengers.length}'),
+          title: context.l10n.passengerDetailsCount(
+            '${_draft.passengers.length}',
+          ),
           icon: Icons.groups_outlined,
           trailing: InkWell(
             onTap: () => Navigator.pop(context),
@@ -292,7 +336,10 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                 children: [
                   Icon(Icons.edit, size: 15, color: AppColors.primary),
                   SizedBox(width: 4),
-                  Text(context.l10n.edit, style: TextStyle(fontWeight: FontWeight.w700)),
+                  Text(
+                    context.l10n.edit,
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ],
               ),
             ),
@@ -304,14 +351,19 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
                   children: [
-                    const Icon(Icons.person_outline,
-                        color: AppColors.primary, size: 20),
+                    const Icon(
+                      Icons.person_outline,
+                      color: AppColors.primary,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         '${i + 1}. ${p.name}  (${genderName(p.gender)}, ${p.age})',
                         style: const TextStyle(
-                            fontSize: 14.5, fontWeight: FontWeight.w700),
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                     if (i == 0) Pill(context.l10n.primary),
@@ -336,8 +388,10 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                       readOnly: _draft.couponCode.isNotEmpty,
                       decoration: InputDecoration(
                         hintText: context.l10n.enterCouponHint,
-                        prefixIcon: Icon(Icons.confirmation_number_outlined,
-                            color: Color(0xFFE91E63)),
+                        prefixIcon: Icon(
+                          Icons.confirmation_number_outlined,
+                          color: Color(0xFFE91E63),
+                        ),
                       ),
                     ),
                   ),
@@ -346,19 +400,25 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                     onPressed: _quoting
                         ? null
                         : _draft.couponCode.isNotEmpty
-                            ? _removeCoupon
-                            : () => _applyCode(_couponCtrl.text),
+                        ? _removeCoupon
+                        : () => _applyCode(_couponCtrl.text),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 13),
+                        horizontal: 14,
+                        vertical: 13,
+                      ),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
                     ),
                     child: Text(
-                        _draft.couponCode.isNotEmpty ? context.l10n.remove : context.l10n.apply,
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                      _draft.couponCode.isNotEmpty
+                          ? context.l10n.remove
+                          : context.l10n.apply,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ],
               ),
@@ -369,26 +429,38 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                 borderRadius: BorderRadius.circular(10),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 10),
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.orangeLight,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.local_offer_rounded,
-                          size: 18, color: AppColors.orange),
+                      const Icon(
+                        Icons.local_offer_rounded,
+                        size: 18,
+                        color: AppColors.orange,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(context.l10n.availableOffers,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w800)),
+                        child: Text(
+                          context.l10n.availableOffers,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                      Text(context.l10n.viewAllOffers,
-                          style: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary)),
+                      Text(
+                        context.l10n.viewAllOffers,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -421,25 +493,47 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
               if (_quoteError != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(_quoteError!,
-                      style: const TextStyle(
-                          color: AppColors.red, fontWeight: FontWeight.w700)),
+                  child: Text(
+                    _quoteError!,
+                    style: const TextStyle(
+                      color: AppColors.red,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              _fareRow(context.l10n.seatFareCalc(rupee(seatPrice), '${_draft.seats.length}'),
-                  rupee(seatFare)),
+              _fareRow(
+                oneFare
+                    ? context.l10n.seatFareCalc(
+                        rupee(
+                          _draft.seats.isEmpty
+                              ? seatPrice
+                              : (q?.fareOf(_draft.seats.first) ??
+                                    _draft.fareOf(_draft.seats.first)),
+                        ),
+                        '${_draft.seats.length}',
+                      )
+                    : context.l10n.seatsList(_draft.seats.join(', ')),
+                rupee(seatFare),
+              ),
               const SizedBox(height: 8),
-              _fareRow(context.l10n.convenienceFee,
-                  money(q?.convenienceFee ?? _draft.convenienceFee)),
+              _fareRow(
+                context.l10n.convenienceFee,
+                money(q?.convenienceFee ?? _draft.convenienceFee),
+              ),
               if (q != null && q.gst > 0) ...[
                 const SizedBox(height: 8),
-                _fareRow('GST (${q.gstRate.toStringAsFixed(q.gstRate % 1 == 0 ? 0 : 1)}%)',
-                    money(q.gst)),
+                _fareRow(
+                  'GST (${q.gstRate.toStringAsFixed(q.gstRate % 1 == 0 ? 0 : 1)}%)',
+                  money(q.gst),
+                ),
               ],
               if (discount > 0) ...[
                 const SizedBox(height: 8),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.greenLight,
                     borderRadius: BorderRadius.circular(8),
@@ -448,16 +542,22 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(context.l10n.offerDiscountCode(q!.couponCode),
-                            style: const TextStyle(
-                                color: AppColors.green,
-                                fontWeight: FontWeight.w700)),
+                        child: Text(
+                          context.l10n.offerDiscountCode(q!.couponCode),
+                          style: const TextStyle(
+                            color: AppColors.green,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       const SizedBox(width: 8),
-                      Text('- ${money(discount)}',
-                          style: const TextStyle(
-                              color: AppColors.green,
-                              fontWeight: FontWeight.w800)),
+                      Text(
+                        '- ${money(discount)}',
+                        style: const TextStyle(
+                          color: AppColors.green,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -470,15 +570,22 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(
-                    child: Text(context.l10n.totalPayableAmount,
-                        style:
-                            TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    child: Text(
+                      context.l10n.totalPayableAmount,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                   ),
-                  Text(money(_draft.total),
-                      style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.orange)),
+                  Text(
+                    money(_draft.total),
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.orange,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -489,20 +596,28 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
           borderColor: AppColors.greenBorder,
           child: Row(
             children: [
-              const Icon(Icons.verified_user_outlined,
-                  color: AppColors.green, size: 28),
+              const Icon(
+                Icons.verified_user_outlined,
+                color: AppColors.green,
+                size: 28,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.l10n.freeCancellation,
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.green)),
-                    Text(context.l10n.cancelUpToRefund('$cutoff'),
-                        style: const TextStyle(fontSize: 12.5)),
+                    Text(
+                      context.l10n.freeCancellation,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.green,
+                      ),
+                    ),
+                    Text(
+                      context.l10n.cancelUpToRefund('$cutoff'),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
                   ],
                 ),
               ),
@@ -520,8 +635,10 @@ class _BookingSummaryScreenState extends State<BookingSummaryScreen> {
       children: [
         Expanded(child: Text(label, style: const TextStyle(fontSize: 14.5))),
         const SizedBox(width: 8),
-        Text(val,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+        Text(
+          val,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+        ),
       ],
     );
   }

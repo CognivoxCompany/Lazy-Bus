@@ -41,6 +41,8 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
       final d = await CatalogApi.instance.tripDetails(
         bus.scheduleId,
         bus.travelDate,
+        boarding: bus.depPlace,
+        dropping: bus.arrPlace,
       );
       _draft.selectBus(d.bus);
     } catch (e) {
@@ -59,16 +61,17 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
   List<int> get _droppingChoices {
     final all = _dropping;
     if (!_live) return List.generate(all.length, (i) => i);
-    final from = _draft.boardingPoint!.sortKey;
+    final from = _draft.boardingPoint!;
     return [
       for (var i = 0; i < all.length; i++)
-        if (all[i].sortKey > from) i,
+        if (from.isBefore(all[i])) i,
     ];
   }
 
   void _pickBoarding(int i) {
     setState(() {
       _draft.boardingIndex = i;
+      _draft.quote = null; // fare depends on the stops
       final choices = _droppingChoices;
       if (choices.isNotEmpty && !choices.contains(_draft.droppingIndex)) {
         _draft.droppingIndex = choices.last;
@@ -96,7 +99,9 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
           12 + MediaQuery.of(context).padding.bottom,
         ),
         child: GradientButton(
-          label: noSeats ? context.l10n.selectSeats : context.l10n.continueToPassengerDetails,
+          label: noSeats
+              ? context.l10n.selectSeats
+              : context.l10n.continueToPassengerDetails,
           trailingIcon: Icons.arrow_forward,
           onTap: () {
             if (_loading || _error != null) return;
@@ -213,7 +218,10 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                   return _stopTile(
                     p: p,
                     selected: sel,
-                    onTap: () => setState(() => _draft.droppingIndex = i),
+                    onTap: () => setState(() {
+                      _draft.droppingIndex = i;
+                      _draft.quote = null; // fare depends on the stops
+                    }),
                   );
                 }),
             ],
@@ -255,10 +263,7 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                   ),
                   Text(
                     p.address,
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: AppColors.textGrey,
-                    ),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
                   ),
                 ],
               ),

@@ -7,6 +7,7 @@ const stopSchema = new mongoose.Schema(
     city: { type: String, trim: true, maxlength: 80, default: '' },
     type: { type: String, enum: STOP_TYPES, default: 'both' },
     offsetMinutes: { type: Number, min: 0, max: 4320, default: 0 }, // minutes after departure
+    fare: { type: Number, min: 0, max: 50000, default: 0 }, // ₹ from the first stop to this one
   },
   { _id: false }
 );

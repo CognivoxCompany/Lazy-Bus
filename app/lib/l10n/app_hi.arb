@@ -199,6 +199,7 @@
   "clearFilters": "फ़िल्टर हटाएँ",
   "popular": "लोकप्रिय",
   "perSeat": "प्रति सीट",
+  "sleeperFare": "स्लीपर {price}",
   "seatsAvailable": "{count, plural, =1{1 सीट उपलब्ध} other{{count} सीटें उपलब्ध}}",
   "fillingFast": "🔥 तेज़ी से भर रही है",
   "selectSeats": "सीटें चुनें",

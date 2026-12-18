@@ -12,7 +12,7 @@ import { bookingsApi, paymentsApi, routesApi, schedulesApi, tripsApi } from '../
 import { formatINR } from '../../utils/formatters';
 import {
   BookingDetailModal, SeatPicker, TripCard, PAYMENT_METHODS, methodLabel, todayIST, fmtDate, fmtDateTime, to12h,
-  bookingLabel, paymentLabel, quoteFare, personName,
+  bookingLabel, paymentLabel, personName,
 } from '../../components/admin/BookingParts';
 
 /* ------------------------------------------------------------------ */
@@ -299,7 +299,8 @@ function NewBooking() {
     setCouponError('');
     try {
       const r = await bookingsApi.quote({
-        scheduleId: trip.scheduleId, travelDate: date, seatCount: seats.length, couponCode: code, paymentMethod: method,
+        scheduleId: trip.scheduleId, travelDate: date, seatCount: seats.length, seats, couponCode: code, paymentMethod: method,
+        ...(boarding && { boardingPoint: boarding }), ...(dropping && { droppingPoint: dropping }),
         ...(contact.phone.trim() && { phone: contact.phone.trim() }),
       });
       setCoupon({ ...r.data.coupon, fare: r.data.fare });
@@ -317,9 +318,22 @@ function NewBooking() {
     if (!trip || !seats.length) { setCoupon(null); return undefined; }
     const t = setTimeout(() => applyCoupon(appliedCode), 400);
     return () => clearTimeout(t);
-  }, [trip?.scheduleId, seats.length, method, contact.phone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [trip?.scheduleId, seats.join(), boarding, dropping, method, contact.phone]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const plainQuote = trip && pricing && seats.length ? quoteFare(trip.seatFare ?? trip.baseFare, seats.length, pricing) : null;
+  // Fare from the server: it depends on the boarding / dropping stops and on seat vs sleeper berth.
+  const [plainQuote, setPlainQuote] = useState(null);
+  useEffect(() => {
+    if (!trip || !seats.length) { setPlainQuote(null); return undefined; }
+    let alive = true;
+    const t = setTimeout(() => {
+      bookingsApi.quote({
+        scheduleId: trip.scheduleId, travelDate: date, seatCount: seats.length, seats, paymentMethod: method,
+        ...(boarding && { boardingPoint: boarding }), ...(dropping && { droppingPoint: dropping }),
+      }).then((r) => { if (alive) setPlainQuote(r.data.fare); }).catch((e) => { if (alive) { setPlainQuote(null); setError(e.message); } });
+    }, 250);
+    return () => { alive = false; clearTimeout(t); };
+  }, [trip?.scheduleId, date, seats.join(), boarding, dropping, method]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const quote = coupon?.fare && plainQuote && coupon.fare.seatTotal === plainQuote.seatTotal ? coupon.fare : plainQuote;
   const paxOk = seats.every((s) => (pax[s]?.name || '').trim().length >= 2 && pax[s]?.age !== '' && Number(pax[s]?.age) >= 0 && Number(pax[s]?.age) <= 120);
   const contactName = contact.name.trim() || (firstName || '').trim();
@@ -485,7 +499,9 @@ function NewBooking() {
                 </div>
                 <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 8 }}>
                   {[
-                    [`Seats (${seats.length} × ${formatINR(trip.seatFare ?? trip.baseFare)})`, quote?.seatTotal || 0],
+                    [quote?.sleeperFare
+                      ? `Seats (${seats.length}: seat ${formatINR(quote.seatFare)}, sleeper ${formatINR(quote.sleeperFare)})`
+                      : `Seats (${seats.length} × ${formatINR(quote?.seatFare ?? trip.seatFare ?? trip.baseFare)})`, quote?.seatTotal || 0],
                     ...(quote?.discount > 0 ? [[`Coupon ${coupon?.code || ''}`, -quote.discount]] : []),
                     ['Convenience fee', quote ? quote.convenienceFee : 0],
                     [`GST (${pricing?.gstRate ?? 0}%)`, quote?.gst || 0],

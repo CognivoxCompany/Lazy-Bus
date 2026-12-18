@@ -665,6 +665,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get perSeat => 'per seat';
 
   @override
+  String sleeperFare(String price) {
+    return 'Sleeper $price';
+  }
+
+  @override
   String seatsAvailable(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

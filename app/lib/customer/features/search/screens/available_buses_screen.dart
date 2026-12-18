@@ -525,6 +525,14 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
                     context.l10n.perSeat,
                     style: TextStyle(fontSize: 11, color: AppColors.textGrey),
                   ),
+                  if (b.sleeperPrice != null)
+                    Text(
+                      context.l10n.sleeperFare(rupee(b.sleeperPrice!)),
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                 ],
               ),
               const SizedBox(width: 12),

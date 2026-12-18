@@ -9,7 +9,9 @@ import { useServerList } from '../../hooks/useServerList';
 import { busesApi, operatorsApi } from '../../api/fleet.api';
 
 // Must match backend/src/utils/constants.js
-const BUS_TYPES = ['AC Seater', 'AC Sleeper', 'Non-AC Seater', 'Non-AC Sleeper', 'AC Semi Sleeper', 'AC Premium'];
+const BUS_TYPES = ['AC Seater', 'AC Sleeper', 'Non-AC Seater', 'Non-AC Sleeper', 'AC Semi Sleeper', 'AC Premium', 'AC Seater + Sleeper', 'Non-AC Seater + Sleeper'];
+// Seater + Sleeper: seats on the lower deck, sleeper berths on the upper deck.
+export const isMixedType = (t) => /Seater \+ Sleeper/.test(t || '');
 const AMENITIES = [
   'AC', 'Wi-Fi', 'Charging Port', 'Sleeper Berth', 'Pillow', 'Blanket', 'TV / Entertainment',
   'Water Bottle', 'Restroom', 'Snacks / Meal', 'Reading Light', 'GPS', 'CCTV', 'Emergency Exit',
@@ -21,11 +23,13 @@ const TYPE_INFO = {
   'Non-AC Sleeper': { config: '2 + 1 berths', accent: '#7c3aed', description: 'Budget sleeper for long-distance travel.' },
   'AC Semi Sleeper': { config: '2 + 2 recliner', accent: '#0891b2', description: 'Recliner seats with extra comfort.' },
   'AC Premium': { config: '2 + 1 luxury', accent: '#4f46e5', description: 'Wider seats, more legroom and luxury amenities.' },
+  'AC Seater + Sleeper': { config: '2 + 2 seats, 2 + 1 berths', accent: '#0f766e', description: 'Seats on the lower deck, sleeper berths upstairs.' },
+  'Non-AC Seater + Sleeper': { config: '2 + 2 seats, 2 + 1 berths', accent: '#b45309', description: 'Budget seats below, sleeper berths upstairs.' },
 };
 const MAX_IMAGE = 2 * 1024 * 1024;
 
 const EMPTY_BUS = {
-  operator: '', name: '', regNo: '', type: 'AC Seater', totalSeats: 40, model: '', year: '',
+  operator: '', name: '', regNo: '', type: 'AC Seater', totalSeats: 40, seaterSeats: 25, sleeperSeats: 15, model: '', year: '',
   color: '', amenities: ['AC', 'Charging Port'], gpsTracking: false, status: 'active', description: '',
 };
 
@@ -58,6 +62,8 @@ function BusEditor() {
           const b = bus.data.item;
           setForm({
             operator: b.operator?._id || '', name: b.name, regNo: b.regNo, type: b.type, totalSeats: b.totalSeats,
+            sleeperSeats: isMixedType(b.type) ? b.sleeperSeats || 0 : 15,
+            seaterSeats: isMixedType(b.type) ? b.totalSeats - (b.sleeperSeats || 0) : 25,
             model: b.model || '', year: b.year || '', color: b.color || '', amenities: b.amenities || [],
             gpsTracking: Boolean(b.gpsTracking), status: b.status, description: b.description || '',
           });
@@ -78,6 +84,7 @@ function BusEditor() {
   useEffect(() => () => { if (pendingFile) URL.revokeObjectURL(preview); }, [pendingFile, preview]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const mixed = isMixedType(form.type);
   const toggleAmenity = (am) => set('amenities', form.amenities.includes(am) ? form.amenities.filter((x) => x !== am) : [...form.amenities, am]);
 
   const pickImage = (e) => {
@@ -110,7 +117,9 @@ function BusEditor() {
       name: form.name.trim(),
       regNo: form.regNo.trim(),
       type: form.type,
-      totalSeats: Number(form.totalSeats),
+      ...(mixed
+        ? { totalSeats: Number(form.seaterSeats) + Number(form.sleeperSeats), sleeperSeats: Number(form.sleeperSeats) }
+        : { totalSeats: Number(form.totalSeats), sleeperSeats: 0 }),
       model: form.model.trim(),
       color: form.color.trim(),
       amenities: form.amenities,
@@ -143,7 +152,11 @@ function BusEditor() {
   if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#64748b' }}><Loader2 size={22} className="spin" /></div>;
 
   const noOperators = operators.length === 0;
-  const canSave = !saving && form.operator && form.name.trim() && form.regNo.trim() && Number(form.totalSeats) > 0;
+  const mixedTotal = Number(form.seaterSeats || 0) + Number(form.sleeperSeats || 0);
+  const seatsOk = mixed
+    ? Number(form.seaterSeats) >= 1 && Number(form.sleeperSeats) >= 1 && mixedTotal <= 60
+    : Number(form.totalSeats) > 0;
+  const canSave = !saving && form.operator && form.name.trim() && form.regNo.trim() && seatsOk;
 
   return (
     <div>
@@ -205,10 +218,26 @@ function BusEditor() {
                 {BUS_TYPES.map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
-            <div className="form-field">
-              <label>Total Seats * (1–60)</label>
-              <input type="number" min={1} max={60} className="form-control" value={form.totalSeats} onChange={(e) => set('totalSeats', e.target.value)} />
-            </div>
+            {mixed ? (
+              <>
+                <div className="form-field">
+                  <label>Seats * (neeche, 2 + 2)</label>
+                  <input type="number" min={1} max={59} className="form-control" value={form.seaterSeats} onChange={(e) => set('seaterSeats', e.target.value)} />
+                </div>
+                <div className="form-field">
+                  <label>Sleeper Berths * (upar, 2 + 1)</label>
+                  <input type="number" min={1} max={59} className="form-control" value={form.sleeperSeats} onChange={(e) => set('sleeperSeats', e.target.value)} />
+                  <div style={{ fontSize: 11.5, marginTop: 4, color: mixedTotal > 60 ? '#dc2626' : '#64748b' }}>
+                    Total {mixedTotal} (max 60). Seat no. 1, 2, 3…, berth no. U1, U2…
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="form-field">
+                <label>Total Seats * (1–60)</label>
+                <input type="number" min={1} max={60} className="form-control" value={form.totalSeats} onChange={(e) => set('totalSeats', e.target.value)} />
+              </div>
+            )}
             <div className="form-field">
               <label>Status</label>
               <select className="form-control" value={form.status} onChange={(e) => set('status', e.target.value)}>
@@ -496,7 +525,7 @@ function BusList() {
                     {b.operator && b.operator.status !== 'active' && <div style={{ fontSize: 11, color: '#d97706' }}>operator {b.operator.status}</div>}
                   </td>
                   <td>{b.type}</td>
-                  <td><strong>{b.totalSeats}</strong></td>
+                  <td><strong>{b.totalSeats}</strong>{isMixedType(b.type) && <div style={{ fontSize: 11, color: "#64748b" }}>{b.totalSeats - (b.sleeperSeats || 0)} seats + {b.sleeperSeats} berths</div>}</td>
                   <td><StatusBadge status={cap(b.status)} /></td>
                   <td>
                     <div className="action-btn-group">

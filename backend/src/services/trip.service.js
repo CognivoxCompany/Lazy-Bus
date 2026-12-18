@@ -7,7 +7,8 @@ const { addDays } = require('../utils/time');
 const { getSettingsDoc } = require('./settings.service');
 const { searchTrips, loadTrip } = require('./booking.service');
 const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
-const { layoutFor } = require('../utils/seatLayout');
+const { layoutFor, isMixedType, isSleeperType } = require('../utils/seatLayout');
+const { stopsOf, findByStops, canBoard, canDrop } = require('../utils/segment');
 
 /* Customer app / website: bus search, trip details and the seat map. No login needed. */
 
@@ -18,7 +19,6 @@ const SLOTS = { early: [0, 6], morning: [6, 12], afternoon: [12, 18], night: [18
 const AMENITY_ALIAS = { charging: 'Charging Port', water: 'Water Bottle', tv: 'TV / Entertainment', wifi: 'Wi-Fi' };
 
 const isAc = (type) => !/Non-AC/i.test(type);
-const isSleeper = (type) => /(^|\s)Sleeper$/i.test(type) && !/Semi/i.test(type);
 const minutesOf = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const clockAt = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 
@@ -72,20 +72,27 @@ function card(t) {
     operator: t.operator,
     bus: { _id: t.bus._id, name: t.bus.name, type: t.bus.type, amenities: t.bus.amenities, imageUrl: t.bus.imageUrl || '' },
     route: t.route,
+    // At the customer's boarding / dropping stop (may be midway on the route).
     departureTime: t.departureTime,
+    departureDayOffset: t.departureDayOffset,
+    departureDate: addDays(t.travelDate, t.departureDayOffset),
     arrivalTime: t.arrivalTime,
     arrivalDayOffset: t.arrivalDayOffset,
     arrivalDate: addDays(t.travelDate, t.arrivalDayOffset),
-    durationMinutes: t.route.durationMinutes,
-    boardingPoint: t.boardingPoints[0] || t.route.fromCity,
-    droppingPoint: t.droppingPoints[t.droppingPoints.length - 1] || t.route.toCity,
+    durationMinutes: t.durationMinutes,
+    busDepartureTime: t.busDepartureTime,
+    boardingPoint: t.segment.boarding,
+    droppingPoint: t.segment.dropping,
     price: t.seatFare, // per seat, before GST / fee / coupon
+    sleeperPrice: t.sleeperFare, // per berth on Seater + Sleeper buses, else null
     baseFare: t.baseFare,
     fareRule: t.fareRule,
     seatsLeft: left,
     totalSeats: total,
     isAc: isAc(t.bus.type),
-    isSleeper: isSleeper(t.bus.type),
+    isSleeper: isSleeperType(t.bus.type) || isMixedType(t.bus.type),
+    isSeater: !isSleeperType(t.bus.type),
+    isMixed: isMixedType(t.bus.type),
     fillingFast: left > 0 && left <= Math.max(5, Math.ceil(total * 0.2)),
     popular: total > 0 && t.seats.booked / total >= 0.5,
     rating: null, // filled from trip ratings (per bus)
@@ -95,7 +102,7 @@ function card(t) {
 
 function matches(c, f) {
   if (f.ac.length && !f.ac.includes(c.isAc ? 'ac' : 'non_ac')) return false;
-  if (f.seat.length && !f.seat.includes(c.isSleeper ? 'sleeper' : 'seater')) return false;
+  if (f.seat.length && !f.seat.some((k) => (k === 'sleeper' ? c.isSleeper : c.isSeater))) return false;
   if (f.minPrice !== null && c.price < f.minPrice) return false;
   if (f.maxPrice !== null && c.price > f.maxPrice) return false;
   if (f.minRating !== null && !(c.rating >= f.minRating)) return false;
@@ -127,7 +134,7 @@ async function search(q) {
   const stats = await busStats([...new Set(all.map((c) => String(c.bus._id)))]);
   all.forEach((c) => Object.assign(c, stats.get(String(c.bus._id)) || {}));
   const shown = all.filter((c) => matches(c, f)).sort((a, b) => SORTERS[f.sort](a, b) || a.departureTime.localeCompare(b.departureTime));
-  const prices = all.map((c) => c.price);
+  const prices = all.flatMap((c) => (c.sleeperPrice ? [c.price, c.sleeperPrice] : [c.price]));
   return {
     items: shown,
     total: all.length,
@@ -140,43 +147,47 @@ async function search(q) {
       ac: all.filter((c) => c.isAc).length,
       nonAc: all.filter((c) => !c.isAc).length,
       sleeper: all.filter((c) => c.isSleeper).length,
-      seater: all.filter((c) => !c.isSleeper).length,
+      seater: all.filter((c) => c.isSeater).length,
     },
     pricing,
   };
 }
 
-/** Boarding / dropping points with their clock time, from the route's stops (or the two end cities). */
-function points(route, departureTime, travelDate) {
+/**
+ * Every boarding / dropping point of the route with its clock time.
+ * `index` is the stop's place on the route: a dropping point must have a higher index than the boarding point.
+ * `selected` = the stops of the searched part of the route.
+ */
+function points(route, departureTime, travelDate, segment) {
   const dep = minutesOf(departureTime);
-  const at = (offset) => {
-    const m = dep + offset;
+  const stops = stopsOf(route);
+  const last = stops.length - 1;
+  const at = (k) => {
+    const m = dep + (k === last ? route.durationMinutes : (stops[k].offsetMinutes || 0));
     return { time: clockAt(m), dayOffset: Math.floor(m / 1440), date: addDays(travelDate, Math.floor(m / 1440)) };
   };
-  const stops = route.stops?.length ? route.stops : [
-    { name: route.fromCity, city: route.fromCity, type: 'boarding', offsetMinutes: 0 },
-    { name: route.toCity, city: route.toCity, type: 'dropping', offsetMinutes: route.durationMinutes },
-  ];
-  const shape = (s) => ({ name: s.name, city: s.city || '', ...at(s.offsetMinutes || 0) });
+  const shape = (s, k) => ({ name: s.name, city: s.city || '', index: k, ...at(k) });
   return {
-    boarding: stops.filter((s) => s.type !== 'dropping').map(shape),
-    dropping: stops.filter((s) => s.type !== 'boarding').map(shape),
+    boarding: stops.map((s, k) => (canBoard(s) && k < last ? shape(s, k) : null)).filter(Boolean),
+    dropping: stops.map((s, k) => (canDrop(s) && k > 0 ? shape(s, k) : null)).filter(Boolean),
+    selected: segment ? { boarding: segment.boarding, dropping: segment.dropping } : null,
   };
 }
 
-/** Finds one trip in today's search results (same pricing and seat counts as the list). */
-async function findTrip(scheduleId, date) {
+/** Finds one trip in today's search results (same pricing and seat counts as the list), for the chosen stops. */
+async function findTrip(scheduleId, date, stops = {}) {
   const trip = await loadTrip(scheduleId, date); // checks the trip is bookable
-  const { items, pricing } = await searchTrips({ route: String(trip.route._id), date });
+  findByStops(trip.route, stops.boarding, stops.dropping); // clear error for a bad stop name
+  const { items, pricing } = await searchTrips({ route: String(trip.route._id), date, boarding: stops.boarding, dropping: stops.dropping });
   const t = items.find((x) => String(x.scheduleId) === String(scheduleId));
   if (!t) throw ApiError.badRequest('This trip is not available for booking.');
   return { trip, t, pricing };
 }
 
-/** GET /public/trips/:scheduleId?date= – everything the Bus Details screen shows. */
-async function details(scheduleId, date) {
+/** GET /public/trips/:scheduleId?date=&boarding=&dropping= – everything the Bus Details screen shows. */
+async function details(scheduleId, date, stops = {}) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
-  const { trip, t, pricing } = await findTrip(scheduleId, date);
+  const { trip, t, pricing } = await findTrip(scheduleId, date, stops);
   const { bus } = trip;
   const [settings, ratings] = await Promise.all([getSettingsDoc(), busSummary(bus._id)]);
   return {
@@ -187,7 +198,7 @@ async function details(scheduleId, date) {
       _id: bus._id, name: bus.name, type: bus.type, amenities: bus.amenities, model: bus.model, year: bus.year || null,
       description: bus.description, gpsTracking: bus.gpsTracking, images: bus.imageUrl ? [bus.imageUrl] : [],
     },
-    points: points(trip.route, trip.schedule.departureTime, date),
+    points: points(trip.route, trip.schedule.departureTime, date, t.segment),
     policies: {
       cancellationCutoffHours: settings.cancellationCutoffHours,
       maxSeatsPerBooking: settings.maxSeatsPerBooking,
@@ -203,9 +214,9 @@ async function details(scheduleId, date) {
  * status: available | booked | held (someone is paying) | mine (held by the signed-in customer).
  * ladies: the booked seat is taken by a woman (shown as a Ladies seat).
  */
-async function seats(scheduleId, date, userId = null) {
+async function seats(scheduleId, date, userId = null, stops = {}) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
-  const { trip, t, pricing } = await findTrip(scheduleId, date);
+  const { trip, t, pricing } = await findTrip(scheduleId, date, stops);
   const [taken, holds, bookings] = await Promise.all([
     Seat.find({ schedule: trip.schedule._id, travelDate: date }).select('seatNo').lean(),
     activeHolds(trip.schedule._id, date),
@@ -224,7 +235,7 @@ async function seats(scheduleId, date, userId = null) {
   layout.decks.forEach((d) => d.seats.forEach((s) => {
     s.status = status(s.seatNo);
     s.ladies = s.status === 'booked' && female.has(s.seatNo);
-    s.price = t.seatFare;
+    s.price = s.kind === 'sleeper' && t.sleeperFare ? t.sleeperFare : t.seatFare;
   }));
   const mine = holds.filter((h) => userId && String(h.user) === String(userId));
   return {
@@ -232,6 +243,9 @@ async function seats(scheduleId, date, userId = null) {
     travelDate: date,
     ...layout,
     price: t.seatFare,
+    sleeperPrice: t.sleeperFare,
+    boardingPoint: t.segment.boarding,
+    droppingPoint: t.segment.dropping,
     seatsLeft: t.seats.available,
     maxSeatsPerBooking: pricing.maxSeatsPerBooking,
     myHold: mine.length ? { seats: mine.map((h) => h.seatNo).sort(), expiresAt: mine[0].expiresAt } : null,

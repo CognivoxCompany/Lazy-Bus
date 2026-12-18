@@ -11,6 +11,8 @@ const { getSettingsDoc } = require('./settings.service');
 const { pagination, searchFilter, enumFilter, pageResult } = require('../utils/query');
 const { FARE_RULE_CATEGORIES, BUS_TYPES } = require('../utils/constants');
 const { todayIST, weekdayOf } = require('../utils/time');
+const { isMixedType, isBerthLabel } = require('../utils/seatLayout');
+const { findByStops, describe, partFare } = require('../utils/segment');
 
 const money = (n) => Math.round(n * 100) / 100;
 const round10 = (n) => Math.max(10, Math.round(n / 10) * 10);
@@ -78,17 +80,42 @@ function priceTrip({ baseFare, routeId, operatorId, busType, travelDate, booked 
   };
 }
 
-/** Prices one schedule on a date, reading rules, surge settings and seats sold. */
-async function priceSchedule(schedule, route, bus, operator, travelDate, settings) {
+/**
+ * Seat (and, on Seater + Sleeper buses, berth) fare for a part of the route.
+ * seg = segment.describe(...) result, or null for the whole route.
+ * Returns priceTrip's result for seats plus sleeperFare / sleeperBaseFare (null when the bus has no berths) and the stops.
+ */
+function priceSegment({ schedule, routeId, operatorId, bus, travelDate, booked, seg }, rules, dynamic) {
+  const share = seg ? seg.share : 1;
+  const common = { routeId, operatorId, busType: bus.type, travelDate, booked, totalSeats: bus.seatNumbers.length };
+  const seat = priceTrip({ ...common, baseFare: partFare(schedule.baseFare, share) }, rules, dynamic);
+  const berth = isMixedType(bus.type) && schedule.sleeperFare
+    ? priceTrip({ ...common, baseFare: partFare(schedule.sleeperFare, share) }, rules, dynamic)
+    : null;
+  return {
+    ...seat,
+    sleeperFare: berth ? berth.seatFare : null,
+    sleeperBaseFare: berth ? berth.baseFare : null,
+    boardingPoint: seg ? seg.boarding : '',
+    droppingPoint: seg ? seg.dropping : '',
+  };
+}
+
+/** Fare of one seat label for a priced trip (berths "U1".. on Seater + Sleeper buses use the sleeper fare). */
+const fareOfSeat = (price, seatNo) => (price.sleeperFare && isBerthLabel(seatNo) ? price.sleeperFare : price.seatFare);
+
+/**
+ * Prices one schedule on a date, reading rules, surge settings and seats sold.
+ * stops = { boarding, dropping } stop names for a part of the route (empty = whole route).
+ */
+async function priceSchedule(schedule, route, bus, operator, travelDate, settings, stops = {}) {
   const [rules, s, booked] = await Promise.all([
     rulesForDate(travelDate),
     settings ? Promise.resolve(settings) : getSettingsDoc(),
     Seat.countDocuments({ schedule: schedule._id, travelDate }),
   ]);
-  return priceTrip({
-    baseFare: schedule.baseFare, routeId: route._id, operatorId: operator._id, busType: bus.type, travelDate,
-    booked, totalSeats: bus.seatNumbers.length,
-  }, rules, s.dynamicPricing);
+  const seg = describe(route, findByStops(route, stops.boarding, stops.dropping));
+  return priceSegment({ schedule, routeId: route._id, operatorId: operator._id, bus, travelDate, booked, seg }, rules, s.dynamicPricing);
 }
 
 /* ------------------------------------------------------------------ */
@@ -281,4 +308,4 @@ async function setDynamic({ enabled, tiers }, adminId) {
   return d;
 }
 
-module.exports = { priceTrip, priceSchedule, rulesForDate, fareRules, preview, bulkAdjust, history, getDynamic, setDynamic, logBaseFare, round10, BUS_TYPES };
+module.exports = { priceTrip, priceSegment, fareOfSeat, priceSchedule, rulesForDate, fareRules, preview, bulkAdjust, history, getDynamic, setDynamic, logBaseFare, round10, BUS_TYPES };

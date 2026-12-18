@@ -27,6 +27,8 @@ module.exports = {
     scheduleId: r.objectId('Schedule'),
     travelDate: r.isoDate('Travel date'),
     seats: r.list('Seats', seatNo, { min: 1, max: 10 }),
+    boardingPoint: r.optional(r.text('Boarding point', 120, { min: 0 })),
+    droppingPoint: r.optional(r.text('Dropping point', 120, { min: 0 })),
     couponCode: coupon,
     phone: r.optional(r.text('Phone', 20, { min: 0 })),
     paymentMethod: r.optional(onlineMethod),

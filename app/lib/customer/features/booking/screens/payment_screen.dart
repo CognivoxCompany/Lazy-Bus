@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../../../core/network/booking_api.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -49,8 +50,11 @@ class _PaymentScreenState extends State<PaymentScreen> {
       () async {
         try {
           await _api.abandon(c.id);
-          _draft.holdExpiresAt =
-              await _api.holdSeats(bus.scheduleId, bus.travelDate, _draft.seats);
+          _draft.holdExpiresAt = await _api.holdSeats(
+            bus.scheduleId,
+            bus.travelDate,
+            _draft.seats,
+          );
         } catch (_) {}
       }();
     }
@@ -63,7 +67,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
   Future<void> _pay() async {
     if (_busy) return;
-    if (_draft.bus == null || _draft.seats.isEmpty || _draft.passengers.isEmpty) {
+    if (_draft.bus == null ||
+        _draft.seats.isEmpty ||
+        _draft.passengers.isEmpty) {
       _toast(context.l10n.selectSeatsAddPassengers);
       return;
     }
@@ -109,10 +115,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       'name': p['name'] ?? 'LazyBus',
       'description': p['description'] ?? '',
       'timeout': 600,
-      'prefill': {
-        ...prefill,
-        'method': _methodKeys[_method],
-      },
+      'prefill': {...prefill, 'method': _methodKeys[_method]},
       'theme': {'color': '#1E4FD8'},
     });
   }
@@ -202,24 +205,43 @@ class _PaymentScreenState extends State<PaymentScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
     final cancelled = r.code == Razorpay.PAYMENT_CANCELLED;
-    _toast(cancelled
-        ? context.l10n.paymentCancelledSeats
-        : context.l10n.paymentFailedMsg(r.message ?? context.l10n.pleaseTryAgain));
+    _toast(
+      cancelled
+          ? context.l10n.paymentCancelledSeats
+          : context.l10n.paymentFailedMsg(
+              r.message ?? context.l10n.pleaseTryAgain,
+            ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final bus = _draft.bus ?? DummyData.buses.first;
     final q = _draft.quote;
-    final seatFare = q?.seatTotal ?? bus.price * _draft.seats.length;
+    final seatFare = q?.seatTotal ?? _draft.seatFare;
     final discount = q?.discount ?? 0;
     final total = _draft.total;
 
     final methods = [
       (Icons.qr_code_2_rounded, 'UPI', context.l10n.payMethodUpiDesc, true),
-      (Icons.credit_card_rounded, context.l10n.payMethodCard, context.l10n.payMethodCardDesc, false),
-      (Icons.account_balance_rounded, context.l10n.payMethodNetBanking, context.l10n.payMethodNetBankingDesc, false),
-      (Icons.account_balance_wallet_outlined, context.l10n.payMethodWallets, context.l10n.payMethodWalletsDesc, false),
+      (
+        Icons.credit_card_rounded,
+        context.l10n.payMethodCard,
+        context.l10n.payMethodCardDesc,
+        false,
+      ),
+      (
+        Icons.account_balance_rounded,
+        context.l10n.payMethodNetBanking,
+        context.l10n.payMethodNetBankingDesc,
+        false,
+      ),
+      (
+        Icons.account_balance_wallet_outlined,
+        context.l10n.payMethodWallets,
+        context.l10n.payMethodWalletsDesc,
+        false,
+      ),
     ];
 
     final upiApps = [
@@ -244,12 +266,16 @@ class _PaymentScreenState extends State<PaymentScreen> {
             children: [
               Icon(Icons.verified_user, color: AppColors.green, size: 17),
               SizedBox(width: 4),
-              Text(context.l10n.securePayment,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              Text(
+                context.l10n.securePayment,
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
         ),
-        buttonText: _busy ? context.l10n.pleaseWaitDots : context.l10n.payAmount(money(total)),
+        buttonText: _busy
+            ? context.l10n.pleaseWaitDots
+            : context.l10n.payAmount(money(total)),
         onTap: _pay,
       ),
       children: [
@@ -258,9 +284,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
           icon: Icons.confirmation_number_outlined,
           trailing: InkWell(
             onTap: () => Navigator.pop(context),
-            child: Text(context.l10n.viewDetails,
-                style: TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.w700)),
+            child: Text(
+              context.l10n.viewDetails,
+              style: TextStyle(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,14 +300,30 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('${bus.depPlace} → ${bus.arrPlace}',
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w800, fontSize: 13.5)),
+                    Text(
+                      '${bus.depPlace} → ${bus.arrPlace}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    _SmallLine(Icons.calendar_today_outlined,
-                        prettyDate(bus.travelDate.isNotEmpty ? bus.travelDate : apiDate(_draft.date))),
-                    _SmallLine(Icons.people_outline, context.l10n.passengersCount(_draft.seats.length)),
-                    _SmallLine(Icons.event_seat_outlined, context.l10n.seatsList(_draft.seats.join(', '))),
+                    _SmallLine(
+                      Icons.calendar_today_outlined,
+                      prettyDate(
+                        bus.travelDate.isNotEmpty
+                            ? bus.travelDate
+                            : apiDate(_draft.date),
+                      ),
+                    ),
+                    _SmallLine(
+                      Icons.people_outline,
+                      context.l10n.passengersCount(_draft.seats.length),
+                    ),
+                    _SmallLine(
+                      Icons.event_seat_outlined,
+                      context.l10n.seatsList(_draft.seats.join(', ')),
+                    ),
                   ],
                 ),
               ),
@@ -288,31 +334,41 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   children: [
                     _miniRow(context.l10n.seatFare, rupee(seatFare)),
-                    _miniRow(context.l10n.convenienceFee,
-                        money(q?.convenienceFee ?? _draft.convenienceFee)),
-                    if (q != null && q.gst > 0)
-                      _miniRow('GST', money(q.gst)),
+                    _miniRow(
+                      context.l10n.convenienceFee,
+                      money(q?.convenienceFee ?? _draft.convenienceFee),
+                    ),
+                    if (q != null && q.gst > 0) _miniRow('GST', money(q.gst)),
                     if (discount > 0)
-                      _miniRow(context.l10n.discountCode(q!.couponCode),
-                          '- ${money(discount)}',
-                          color: AppColors.green),
+                      _miniRow(
+                        context.l10n.discountCode(q!.couponCode),
+                        '- ${money(discount)}',
+                        color: AppColors.green,
+                      ),
                     const Divider(height: 12),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Flexible(
-                          child: Text(context.l10n.totalPayable,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontWeight: FontWeight.w800, fontSize: 12.5)),
+                          child: Text(
+                            context.l10n.totalPayable,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                          ),
                         ),
                         const SizedBox(width: 4),
-                        Text(money(total),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w900,
-                                fontSize: 15,
-                                color: AppColors.orange)),
+                        Text(
+                          money(total),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                            color: AppColors.orange,
+                          ),
+                        ),
                       ],
                     ),
                   ],
@@ -360,17 +416,27 @@ class _PaymentScreenState extends State<PaymentScreen> {
                                 runSpacing: 4,
                                 crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  Text(m.$2,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 15)),
+                                  Text(
+                                    m.$2,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
                                   if (m.$4)
-                                    Pill(context.l10n.recommended, fontSize: 10.5),
+                                    Pill(
+                                      context.l10n.recommended,
+                                      fontSize: 10.5,
+                                    ),
                                 ],
                               ),
-                              Text(m.$3,
-                                  style: TextStyle(
-                                      fontSize: 12, color: AppColors.textGrey)),
+                              Text(
+                                m.$3,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textGrey,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -383,30 +449,38 @@ class _PaymentScreenState extends State<PaymentScreen> {
               const SizedBox(height: 6),
               Row(
                 children: upiApps
-                    .map((u) => Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: 3),
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            decoration: BoxDecoration(
-                              color: AppColors.background,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
-                            ),
-                            child: Column(
-                              children: [
-                                Icon(Icons.payments_outlined,
-                                    color: u.$2, size: 20),
-                                const SizedBox(height: 2),
-                                Text(u.$1,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w700)),
-                              ],
-                            ),
+                    .map(
+                      (u) => Expanded(
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.background,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.border),
                           ),
-                        ))
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.payments_outlined,
+                                color: u.$2,
+                                size: 20,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                u.$1,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
                     .toList(),
               ),
             ],
@@ -423,14 +497,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(context.l10n.securePayment100,
-                        style: TextStyle(
-                            color: AppColors.green,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5)),
                     Text(
-                        context.l10n.paymentProtected,
-                        style: TextStyle(fontSize: 12)),
+                      context.l10n.securePayment100,
+                      style: TextStyle(
+                        color: AppColors.green,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    Text(
+                      context.l10n.paymentProtected,
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ],
                 ),
               ),
@@ -443,23 +521,29 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Widget _miniRow(String k, String v, {Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 2),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(
-                child: Text(k,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11.5, color: color))),
-            Text(v,
-                style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: color ?? AppColors.textDark)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 2),
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Flexible(
+          child: Text(
+            k,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, color: color),
+          ),
         ),
-      );
+        Text(
+          v,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: color ?? AppColors.textDark,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _SmallLine extends StatelessWidget {
@@ -476,8 +560,11 @@ class _SmallLine extends StatelessWidget {
           Icon(icon, size: 14, color: AppColors.textGrey),
           const SizedBox(width: 5),
           Flexible(
-              child: Text(text,
-                  style: TextStyle(fontSize: 12, color: AppColors.textDark))),
+            child: Text(
+              text,
+              style: TextStyle(fontSize: 12, color: AppColors.textDark),
+            ),
+          ),
         ],
       ),
     );

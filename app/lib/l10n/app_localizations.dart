@@ -1292,6 +1292,12 @@ abstract class AppLocalizations {
   /// **'per seat'**
   String get perSeat;
 
+  /// No description provided for @sleeperFare.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleeper {price}'**
+  String sleeperFare(String price);
+
   /// No description provided for @seatsAvailable.
   ///
   /// In en, this message translates to:

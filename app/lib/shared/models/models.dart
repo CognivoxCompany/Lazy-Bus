@@ -16,10 +16,14 @@ class Bus {
   final String duration;
   final bool nextDay;
   final int price;
+
+  /// Seater + Sleeper buses: fare of one sleeper berth (null otherwise).
+  final int? sleeperPrice;
   final int seatsLeft;
   final List<String> amenities;
   final bool isAc;
   final bool isSleeper;
+  final bool isMixed; // seats below, sleeper berths above
   final bool popular;
   final bool fillingFast;
   final Color color;
@@ -49,10 +53,12 @@ class Bus {
     required this.duration,
     this.nextDay = true,
     required this.price,
+    this.sleeperPrice,
     required this.seatsLeft,
     required this.amenities,
     required this.isAc,
     required this.isSleeper,
+    this.isMixed = false,
     this.popular = false,
     this.fillingFast = false,
     required this.color,
@@ -100,10 +106,12 @@ class Bus {
       duration: durationText(((j['durationMinutes'] ?? 0) as num).toInt()),
       nextDay: ((j['arrivalDayOffset'] ?? 0) as num) > 0,
       price: ((j['price'] ?? 0) as num).round(),
+      sleeperPrice: (j['sleeperPrice'] as num?)?.round(),
       seatsLeft: ((j['seatsLeft'] ?? 0) as num).toInt(),
       amenities: (bus['amenities'] as List?)?.cast<String>() ?? const [],
       isAc: j['isAc'] == true,
       isSleeper: j['isSleeper'] == true,
+      isMixed: j['isMixed'] == true,
       popular: j['popular'] == true,
       fillingFast: j['fillingFast'] == true,
       color: busTypeColor(type),
@@ -168,14 +176,29 @@ class StopPoint {
   final String address; // city for live stops
   final String time; // "05:00 PM"
   final int dayOffset; // 1 = next day
-  const StopPoint(this.name, this.address, this.time, [this.dayOffset = 0]);
+
+  /// Place of the stop on the route (-1 when unknown): you get off after you board.
+  final int index;
+  const StopPoint(
+    this.name,
+    this.address,
+    this.time, [
+    this.dayOffset = 0,
+    this.index = -1,
+  ]);
 
   factory StopPoint.fromJson(Map<String, dynamic> j) => StopPoint(
     (j['name'] ?? '') as String,
     (j['city'] ?? '') as String,
     time12((j['time'] ?? '') as String),
     ((j['dayOffset'] ?? 0) as num).toInt(),
+    ((j['index'] ?? -1) as num).toInt(),
   );
+
+  /// Is [other] later on the route than this stop?
+  bool isBefore(StopPoint other) => index >= 0 && other.index >= 0
+      ? other.index > index
+      : other.sortKey > sortKey;
 
   /// "05:00 PM" or "02:00 AM (+1 Day)"
   String get timeLabel =>
@@ -533,10 +556,14 @@ class BookingDraft {
       holdExpiresAt = null;
     }
     if (!keep || !hadPoints) {
-      boardingIndex = 0;
-      droppingIndex = b.droppingPoints.isEmpty
-          ? 0
-          : b.droppingPoints.length - 1;
+      // The stops the customer searched for (the bus card's places), else
+      // the first boarding and the last dropping point.
+      final bi = b.boardingPoints.indexWhere((p) => p.name == b.depPlace);
+      final di = b.droppingPoints.indexWhere((p) => p.name == b.arrPlace);
+      boardingIndex = bi < 0 ? 0 : bi;
+      droppingIndex = di >= 0
+          ? di
+          : (b.droppingPoints.isEmpty ? 0 : b.droppingPoints.length - 1);
     }
   }
 
@@ -562,7 +589,20 @@ class BookingDraft {
           ? null
           : StopPoint(bus!.arrPlace, to, bus!.arrTime, bus!.nextDay ? 1 : 0));
 
-  int get seatFare => (bus?.price ?? 0) * seats.length;
+  /// Fare of one seat label: sleeper berths ("U1", "U2"…) of a Seater +
+  /// Sleeper bus have their own fare.
+  int fareOf(String seatNo) {
+    final b = bus;
+    if (b == null) return 0;
+    final berth = RegExp(r'^U\d+$').hasMatch(seatNo);
+    return berth && b.sleeperPrice != null ? b.sleeperPrice! : b.price;
+  }
+
+  int get seatFare => seats.fold(0, (sum, s) => sum + fareOf(s));
+
+  /// Names of the chosen stops for the server (empty = whole route).
+  String get boardingName => boardingStop?.name ?? '';
+  String get droppingName => droppingStop?.name ?? '';
 
   /// Server total when quoted for these seats, else seat fare + fee (before GST).
   double get total => quote?.total ?? (seatFare + convenienceFee).toDouble();

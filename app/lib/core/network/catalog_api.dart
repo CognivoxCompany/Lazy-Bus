@@ -200,8 +200,20 @@ class CatalogApi {
   }
 
   /// Full trip: photo, description, boarding/dropping points with times, ratings.
-  Future<TripDetails> tripDetails(String scheduleId, String travelDate) async {
-    final q = Uri(queryParameters: {'date': travelDate}).query;
+  /// [boarding] / [dropping]: the stops of the search, for times and fares of that part of the route.
+  Future<TripDetails> tripDetails(
+    String scheduleId,
+    String travelDate, {
+    String boarding = '',
+    String dropping = '',
+  }) async {
+    final q = Uri(
+      queryParameters: {
+        'date': travelDate,
+        if (boarding.isNotEmpty) 'boarding': boarding,
+        if (dropping.isNotEmpty) 'dropping': dropping,
+      },
+    ).query;
     final data = await _api.get('/public/trips/$scheduleId?$q', auth: false);
     return TripDetails.fromJson(data);
   }
