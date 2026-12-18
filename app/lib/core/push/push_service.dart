@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 import '../network/account_api.dart';
 import '../network/api_client.dart';
@@ -13,7 +15,8 @@ import '../../l10n/l10n.dart';
 ///
 /// The phone's token is sent to `/customer/push-token` after login; the backend
 /// forgets it on logout. When the app is closed or in the background Android shows
-/// the notification itself; tapping it opens the ticket or the Notifications screen.
+/// the notification itself; while the app is open, it is shown in the tray here.
+/// Tapping it opens the ticket or the Notifications screen.
 class PushService {
   PushService._();
   static final PushService instance = PushService._();
@@ -25,6 +28,20 @@ class PushService {
   bool _ready = false;
   RemoteMessage? _pending; // tapped before the home screen was up
   StreamSubscription<String>? _refreshSub;
+
+  // Shows pushes in the tray while the app is open (Android only does that itself
+  // when the app is in the background). Same channel MainActivity creates.
+  final _local = FlutterLocalNotificationsPlugin();
+  bool _localReady = false;
+  static const _channel = AndroidNotificationDetails(
+    'lazybus_updates',
+    'Trip & booking updates',
+    channelDescription:
+        'Booking confirmations, trip alerts, offers and support replies',
+    importance: Importance.high,
+    priority: Priority.high,
+    icon: 'ic_stat_notify',
+  );
 
   /// Called once in main(). A Firebase problem never stops the app from starting.
   Future<void> init() async {
@@ -40,6 +57,40 @@ class PushService {
     try {
       _pending = await FirebaseMessaging.instance.getInitialMessage();
     } catch (_) {}
+    await _initLocal();
+  }
+
+  Future<void> _initLocal() async {
+    try {
+      await _local.initialize(
+        settings: const InitializationSettings(
+          android: AndroidInitializationSettings('ic_stat_notify'),
+        ),
+        onDidReceiveNotificationResponse: (r) {
+          final m = _fromPayload(r.payload);
+          if (m != null) _open(m);
+        },
+      );
+      _localReady = true;
+      // The app was closed and started by tapping one of these.
+      final launch = await _local.getNotificationAppLaunchDetails();
+      if (launch?.didNotificationLaunchApp == true) {
+        _pending ??= _fromPayload(launch!.notificationResponse?.payload);
+      }
+    } catch (e) {
+      debugPrint('[push] local notifications unavailable: $e');
+    }
+  }
+
+  RemoteMessage? _fromPayload(String? payload) {
+    if (payload == null || payload.isEmpty) return null;
+    try {
+      return RemoteMessage(
+        data: Map<String, dynamic>.from(jsonDecode(payload) as Map),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   /// After login (or a restored login): ask permission once and send the token.
@@ -83,6 +134,22 @@ class PushService {
     AccountApi.instance.refreshUnread();
     final n = m.notification;
     if (n == null) return;
+    if (_localReady) {
+      _local
+          .show(
+            id:
+                (m.messageId ?? '${DateTime.now().microsecondsSinceEpoch}')
+                    .hashCode &
+                0x7fffffff,
+            title: n.title,
+            body: n.body,
+            notificationDetails: const NotificationDetails(android: _channel),
+            payload: jsonEncode(m.data),
+          )
+          .catchError((Object e) => debugPrint('[push] show failed: $e'));
+      return;
+    }
+    // Tray not available: fall back to a banner inside the app.
     messengerKey.currentState?.showSnackBar(
       SnackBar(
         content: Text(
