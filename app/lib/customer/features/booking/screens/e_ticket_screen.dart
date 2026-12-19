@@ -222,6 +222,7 @@ class ETicketScreen extends StatelessWidget {
                   ],
                 ),
               ),
+              TripHelpCard(b: b),
               if (b.cancelRequest?.pending == true) ...[
                 const SizedBox(height: 10),
                 Container(

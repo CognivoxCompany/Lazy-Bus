@@ -179,20 +179,41 @@ class StopPoint {
 
   /// Place of the stop on the route (-1 when unknown): you get off after you board.
   final int index;
+
+  /// Where exactly to stand, pickup phone and Google Maps link (set by the operator; may be empty).
+  final String landmark;
+  final String phone;
+  final String mapUrl;
   const StopPoint(
     this.name,
     this.address,
     this.time, [
     this.dayOffset = 0,
     this.index = -1,
-  ]);
+  ]) : landmark = '',
+       phone = '',
+       mapUrl = '';
 
-  factory StopPoint.fromJson(Map<String, dynamic> j) => StopPoint(
+  const StopPoint.full(
+    this.name,
+    this.address,
+    this.time,
+    this.dayOffset,
+    this.index,
+    this.landmark,
+    this.phone,
+    this.mapUrl,
+  );
+
+  factory StopPoint.fromJson(Map<String, dynamic> j) => StopPoint.full(
     (j['name'] ?? '') as String,
     (j['city'] ?? '') as String,
     time12((j['time'] ?? '') as String),
     ((j['dayOffset'] ?? 0) as num).toInt(),
     ((j['index'] ?? -1) as num).toInt(),
+    (j['address'] ?? '') as String,
+    (j['phone'] ?? '') as String,
+    (j['mapUrl'] ?? '') as String,
   );
 
   /// Is [other] later on the route than this stop?
@@ -281,6 +302,14 @@ class Booking {
   final String bookingNo;
   final CancelRequest? cancelRequest;
 
+  /// Crew of the trip and today's delay (only while the trip is ahead).
+  final String driverName;
+  final String driverPhone;
+  final String conductorName;
+  final String conductorPhone;
+  final int delayMinutes;
+  final String delayNote;
+
   /// "YYYY-MM-DD" of departure / arrival, for dates in English on the PDF.
   final String depYmd;
   final String arrYmd;
@@ -314,6 +343,12 @@ class Booking {
     this.durationMinutes = 0,
     this.bookingNo = '',
     this.cancelRequest,
+    this.driverName = '',
+    this.driverPhone = '',
+    this.conductorName = '',
+    this.conductorPhone = '',
+    this.delayMinutes = 0,
+    this.delayNote = '',
     this.depYmd = '',
     this.arrYmd = '',
   });
@@ -370,10 +405,15 @@ class Booking {
     StopPoint? stop(String key) {
       final m = (j[key] as Map?)?.cast<String, dynamic>();
       if (m == null) return null;
-      return StopPoint(
+      return StopPoint.full(
         (m['name'] ?? '') as String,
         '',
         time12((m['time'] ?? '') as String),
+        0,
+        -1,
+        (m['address'] ?? '') as String,
+        (m['phone'] ?? '') as String,
+        (m['mapUrl'] ?? '') as String,
       );
     }
 
@@ -381,6 +421,8 @@ class Booking {
     final total = ((fare['total'] ?? 0) as num).toDouble();
     final actions = (j['actions'] as Map?)?.cast<String, dynamic>() ?? {};
     final cancellation = (j['cancellation'] as Map?)?.cast<String, dynamic>();
+    final crew = (j['crew'] as Map?)?.cast<String, dynamic>() ?? {};
+    final delay = (j['delay'] as Map?)?.cast<String, dynamic>();
     final departed =
         DateTime.tryParse('${j['departureAt'] ?? ''}')
             ?.isBefore(DateTime.now()) ??
@@ -428,6 +470,12 @@ class Booking {
       durationMinutes: ((trip['durationMinutes'] ?? 0) as num).toInt(),
       bookingNo: (j['bookingNo'] ?? '') as String,
       cancelRequest: CancelRequest.fromJson(j['cancelRequest']),
+      driverName: '${crew['driver']?['name'] ?? ''}',
+      driverPhone: '${crew['driver']?['phone'] ?? ''}',
+      conductorName: '${crew['conductor']?['name'] ?? ''}',
+      conductorPhone: '${crew['conductor']?['phone'] ?? ''}',
+      delayMinutes: ((delay?['minutes'] ?? 0) as num).toInt(),
+      delayNote: '${delay?['note'] ?? ''}',
       canCancel:
           actions['canCancel'] == true &&
           (DateTime.tryParse('${actions['cancelCutoffAt'] ?? ''}')

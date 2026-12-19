@@ -265,12 +265,17 @@ class BookingApi {
   Future<DateTime?> holdSeats(
     String scheduleId,
     String travelDate,
-    List<String> seats,
-  ) async {
+    List<String> seats, {
+    String boarding = '',
+    String dropping = '',
+  }) async {
+    // Seats are held only on the customer's part of the route.
     final data = await _api.post('/customer/seat-holds', {
       'scheduleId': scheduleId,
       'travelDate': travelDate,
       'seats': seats,
+      if (boarding.isNotEmpty) 'boardingPoint': boarding,
+      if (dropping.isNotEmpty) 'droppingPoint': dropping,
     });
     final hold = (data['hold'] as Map?)?.cast<String, dynamic>() ?? {};
     return DateTime.tryParse('${hold['expiresAt'] ?? ''}')?.toLocal();
@@ -414,12 +419,22 @@ class BookingApi {
 
   /// Sends a cancel request (an admin approves it, then the money is
   /// refunded); returns the refund the customer will get if approved.
-  Future<double> cancel(String id, {String reason = ''}) async {
+  /// Cancels the ticket, or only [seats] of it. `done` = cancelled at once
+  /// (auto-approve on), else a request waits for the admin.
+  Future<({double refund, bool done})> cancel(
+    String id, {
+    String reason = '',
+    List<String> seats = const [],
+  }) async {
     final data = await _api.post('/customer/bookings/$id/cancel', {
       if (reason.trim().isNotEmpty) 'reason': reason.trim(),
+      if (seats.isNotEmpty) 'seats': seats,
     });
-    return ((data['refundEstimate'] ?? data['refundAmount'] ?? 0) as num)
-        .toDouble();
+    return (
+      refund: ((data['refundEstimate'] ?? data['refundAmount'] ?? 0) as num)
+          .toDouble(),
+      done: data['cancelled'] == true,
+    );
   }
 
   /// Takes back an open cancel request; the ticket stays confirmed.

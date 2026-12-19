@@ -5,6 +5,7 @@ const ApiError = require('../../utils/ApiError');
 const { loadTrip } = require('../../services/booking.service');
 const { getSettingsDoc } = require('../../services/settings.service');
 const seatLock = require('../../services/seatLock.service');
+const { findByStops } = require('../../utils/segment');
 
 function tripQuery(q) {
   if (!mongoose.isValidObjectId(q.scheduleId)) throw ApiError.badRequest('scheduleId is invalid.');
@@ -18,7 +19,9 @@ exports.holdSeats = asyncHandler(async (req, res) => {
   const trip = await loadTrip(scheduleId, travelDate);
   const settings = await getSettingsDoc();
   const seats = req.body.seats.map((s) => s.trim());
-  const hold = await seatLock.holdSeats(req.user._id, trip, travelDate, seats, settings.maxSeatsPerBooking);
+  // The part of the route the customer rides (older apps send no stops → the whole route).
+  const seg = req.body.boardingPoint || req.body.droppingPoint ? findByStops(trip.route, req.body.boardingPoint, req.body.droppingPoint) : null;
+  const hold = await seatLock.holdSeats(req.user._id, trip, travelDate, seats, settings.maxSeatsPerBooking, seg);
   sendSuccess(res, { message: `Seats held for ${hold.holdMinutes} minutes`, data: { hold } });
 });
 

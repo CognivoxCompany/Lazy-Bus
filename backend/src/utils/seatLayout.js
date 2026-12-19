@@ -53,4 +53,19 @@ function layoutFor(bus) {
   return { kind, decks };
 }
 
-module.exports = { layoutFor, defaultLabels, isMixedType, isSleeperType, isBerthLabel };
+/**
+ * The seat right next to `seatNo` on the same side of the aisle (same deck and row), or null for a single seat.
+ * Used by the Ladies seat rule: a man may not take the seat beside a woman from another booking.
+ */
+function neighbourOf(bus, seatNo) {
+  for (const d of layoutFor(bus).decks) {
+    const me = d.seats.find((x) => x.seatNo === seatNo);
+    if (!me) continue;
+    const left = me.col <= d.aisleAfter;
+    const side = d.seats.filter((x) => x.row === me.row && x.seatNo !== seatNo && (x.col <= d.aisleAfter) === left && Math.abs(x.col - me.col) === 1);
+    return side.length === 1 ? side[0].seatNo : null;
+  }
+  return null;
+}
+
+module.exports = { layoutFor, defaultLabels, isMixedType, isSleeperType, isBerthLabel, neighbourOf };

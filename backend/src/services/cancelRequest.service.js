@@ -3,9 +3,10 @@ const Booking = require('../models/Booking');
 const ApiError = require('../utils/ApiError');
 const { pagination, pageResult, escapeRegex } = require('../utils/query');
 const { getSettingsDoc } = require('./settings.service');
-const { getBooking, cancelBooking } = require('./booking.service');
+const { getBooking, cancelBooking, cancelSeats } = require('./booking.service');
 const { customerBooking } = require('./checkout.service');
 const { bookingAlerts, customerAlerts } = require('./notification.service');
+const policy = require('../utils/refundPolicy');
 
 /*
  * Cancellation by request: the customer asks, an admin approves or rejects.
@@ -19,22 +20,31 @@ const STATUSES = ['pending', 'approved', 'rejected', 'withdrawn'];
 
 async function ownBooking(user, id) {
   if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
-  const b = await Booking.findOne({ _id: id, user: user._id }).select('status departureAt cancelRequest').lean();
+  const b = await Booking.findOne({ _id: id, user: user._id }).select('status departureAt cancelRequest seats fare').lean();
   if (!b) throw ApiError.notFound('Booking not found.');
   return b;
 }
 
 /** Customer: ask to cancel. Only before the cancellation cut-off, one open request at a time. */
-async function request(user, id, { reason } = {}) {
+async function request(user, id, { reason, seats } = {}) {
   const b = await ownBooking(user, id);
   if (b.status !== 'confirmed') throw ApiError.badRequest('This booking is already cancelled.');
   if (b.cancelRequest?.status === 'pending') throw ApiError.conflict('You have already asked to cancel this booking. Please wait for approval.');
   const settings = await getSettingsDoc();
-  const cutoffAt = new Date(new Date(b.departureAt).getTime() - settings.cancellationCutoffHours * 3600 * 1000);
-  if (new Date() > cutoffAt) {
-    throw ApiError.badRequest(`Cancellation closes ${settings.cancellationCutoffHours} hours before departure. Please contact support.`);
+  if (new Date() > policy.cutoffAt(settings, b.departureAt)) {
+    throw ApiError.badRequest(`Online cancellation is closed for this trip. ${policy.describePolicy(settings)} Please contact support.`);
   }
+  // Some passengers only: their share of the policy refund.
+  const pick = [...new Set((seats || []).map((x) => String(x).trim()))];
+  const bad = pick.filter((x) => !b.seats.includes(x));
+  if (bad.length) throw ApiError.badRequest(`Seat(s) ${bad.join(', ')} are not on this ticket.`);
+  const partial = pick.length > 0 && pick.length < b.seats.length;
   const full = await getBooking(id);
+  const { seatTotalOf } = require('./booking.service');
+  const price = { seatFare: b.fare.seatFare, sleeperFare: b.fare.sleeperFare };
+  const estimate = partial
+    ? Math.round(full.actions.policyRefund * (seatTotalOf(price, pick) / Math.max(1, seatTotalOf(price, b.seats))) * 100) / 100
+    : full.actions.policyRefund;
   const done = await Booking.updateOne(
     { _id: id, user: user._id, status: 'confirmed', 'cancelRequest.status': { $ne: 'pending' } },
     {
@@ -42,16 +52,22 @@ async function request(user, id, { reason } = {}) {
         cancelRequest: {
           status: 'pending', at: new Date(),
           reason: (reason || '').trim() || 'No reason given',
-          refundEstimate: full.actions.policyRefund,
+          refundEstimate: estimate,
+          ...(partial && { seats: pick }),
         },
       },
     }
   );
   if (!done.modifiedCount) throw ApiError.conflict('You have already asked to cancel this booking. Please wait for approval.');
   const fresh = await Booking.findById(id).lean();
+  // Auto-approve (admin → Settings): the policy refund is paid out at once, no waiting for an admin.
+  if (settings.autoApproveRefunds) {
+    await approve(id, {}, { _id: user._id });
+    return { booking: await customerBooking(user, id), refundEstimate: estimate, autoApproved: true };
+  }
   await bookingAlerts.cancelRequested(fresh);
   await customerAlerts.cancelRequested(fresh);
-  return { booking: await customerBooking(user, id), refundEstimate: full.actions.policyRefund };
+  return { booking: await customerBooking(user, id), refundEstimate: estimate };
 }
 
 /** Customer: take back an open request. */
@@ -113,7 +129,14 @@ async function pendingOf(id) {
 async function approve(id, { refundAmount, note } = {}, admin) {
   const b = await pendingOf(id);
   const refund = refundAmount !== undefined ? refundAmount : b.cancelRequest.refundEstimate || 0;
-  await cancelBooking(id, { reason: `Customer request: ${b.cancelRequest.reason}`.slice(0, 300), refundAmount: refund }, admin);
+  const why = `Customer request: ${b.cancelRequest.reason}`.slice(0, 300);
+  if (b.cancelRequest.seats?.length) {
+    await cancelSeats(id, { seats: b.cancelRequest.seats, reason: why, refundAmount: refund }, admin);
+    // A partial cancel leaves the booking confirmed: close the request here.
+    await Booking.updateOne({ _id: id, 'cancelRequest.status': 'pending' }, { $set: { 'cancelRequest.status': 'approved', 'cancelRequest.decidedAt': new Date(), 'cancelRequest.decidedBy': admin._id } });
+  } else {
+    await cancelBooking(id, { reason: why, refundAmount: refund }, admin);
+  }
   // cancelBooking already marked the request approved; keep the admin's note.
   if (note && note.trim()) await Booking.updateOne({ _id: id }, { $set: { 'cancelRequest.note': note.trim() } });
   const fresh = await Booking.findById(id).populate('cancelRequest.decidedBy', 'firstName lastName').lean();

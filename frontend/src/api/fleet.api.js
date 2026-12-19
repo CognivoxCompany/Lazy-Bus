@@ -27,7 +27,7 @@ export const busesApi = {
 export const routesApi = { ...crud('routes'), stops: (params) => apiRequest(`/admin/routes/stops${qs(params)}`) };
 export const schedulesApi = {
   ...crud('schedules'),
-  seats: (id, date) => apiRequest(`/admin/schedules/${id}/seats${qs({ date })}`),
+  seats: (id, date, stops = {}) => apiRequest(`/admin/schedules/${id}/seats${qs({ date, ...stops })}`),
 };
 export const bookingsApi = {
   list: (params) => apiRequest(`/admin/bookings${qs(params)}`),
@@ -100,4 +100,18 @@ export const referralApi = {
   referrals: (params) => apiRequest(`/admin/referrals${qs(params)}`),
   cancel: (id, reason) => apiRequest(`/admin/referrals/${id}/cancel`, { method: 'POST', body: { reason } }),
   codes: crud('referral-codes'),
+};
+
+// One trip on one date: passenger chart, cancel, delay, seat blocks, crew, boarding check.
+const T = (id, date) => `/admin/trip-ops/${id}/${date}`;
+export const tripOpsApi = {
+  list: (date) => apiRequest(`/admin/trip-ops${qs({ date })}`),
+  manifest: (id, date) => apiRequest(T(id, date)),
+  cancel: (id, date, reason) => apiRequest(`${T(id, date)}/cancel`, { method: 'POST', body: { reason } }),
+  reopen: (id, date) => apiRequest(`${T(id, date)}/reopen`, { method: 'POST' }),
+  delay: (id, date, body) => apiRequest(`${T(id, date)}/delay`, { method: 'POST', body: body }),
+  block: (id, date, body) => apiRequest(`${T(id, date)}/blocks`, { method: 'POST', body: body }),
+  unblock: (id, date, blockId) => apiRequest(`${T(id, date)}/blocks/${blockId}`, { method: 'DELETE' }),
+  crew: (id, date, body) => apiRequest(`${T(id, date)}/crew`, { method: 'PUT', body: body }),
+  boarding: (id, date, body) => apiRequest(`${T(id, date)}/boarding`, { method: 'POST', body: body }),
 };

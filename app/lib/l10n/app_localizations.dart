@@ -4650,6 +4650,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{app} is not installed. Invite message copied, paste it anywhere.'**
   String appNotInstalled(String app);
+
+  /// No description provided for @busRunningLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bus is running about {minutes} min late'**
+  String busRunningLate(String minutes);
+
+  /// No description provided for @tripHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Trip help'**
+  String get tripHelp;
+
+  /// No description provided for @openMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Open map'**
+  String get openMap;
+
+  /// No description provided for @callPickup.
+  ///
+  /// In en, this message translates to:
+  /// **'Call pickup'**
+  String get callPickup;
+
+  /// No description provided for @driverRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Driver'**
+  String get driverRole;
+
+  /// No description provided for @conductorRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Conductor'**
+  String get conductorRole;
+
+  /// No description provided for @callAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get callAction;
+
+  /// No description provided for @nextAvailableOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Next bus on {date}'**
+  String nextAvailableOn(String date);
+
+  /// No description provided for @noBusTryDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No bus on this date. Try {date}'**
+  String noBusTryDate(String date);
+
+  /// No description provided for @cancelWhoQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Which passengers are cancelling?'**
+  String get cancelWhoQ;
+
+  /// No description provided for @cancelledRefundOnWay.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled. Refund of {amount} is on its way.'**
+  String cancelledRefundOnWay(String amount);
 }
 
 class _AppLocalizationsDelegate

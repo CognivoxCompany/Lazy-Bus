@@ -262,7 +262,9 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                     ),
                   ),
                   Text(
-                    p.address,
+                    p.landmark.isNotEmpty
+                        ? '${p.landmark}${p.address.isNotEmpty ? ', ${p.address}' : ''}'
+                        : p.address,
                     style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
                   ),
                 ],

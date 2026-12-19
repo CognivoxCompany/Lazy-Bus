@@ -39,8 +39,8 @@ exports.listBookings = asyncHandler(async (req, res) => {
 exports.cancelBooking = asyncHandler(async (req, res) => {
   const r = await myBookings.cancel(req.user, req.params.id, req.body);
   return sendSuccess(res, {
-    message: 'Cancellation request sent. We will tell you as soon as it is approved.',
-    data: { booking: r.booking, refundAmount: r.refundEstimate, refundEstimate: r.refundEstimate, requested: true },
+    message: r.autoApproved ? 'Cancelled. Your refund is on its way.' : 'Cancellation request sent. We will tell you as soon as it is approved.',
+    data: { booking: r.booking, refundAmount: r.refundEstimate, refundEstimate: r.refundEstimate, requested: !r.autoApproved, cancelled: Boolean(r.autoApproved) },
   });
 });
 

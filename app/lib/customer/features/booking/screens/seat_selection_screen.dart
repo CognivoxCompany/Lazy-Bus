@@ -139,7 +139,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     setState(() => _busy = true);
     try {
       final seats = _sortedSeats;
-      final expires = await _api.holdSeats(b.scheduleId, b.travelDate, seats);
+      final expires = await _api.holdSeats(
+        b.scheduleId,
+        b.travelDate,
+        seats,
+        boarding: _draft.boardingName,
+        dropping: _draft.droppingName,
+      );
       if (!mounted) return;
       final changed = seats.join() != _draft.seats.join();
       _draft.seats = seats;
@@ -394,6 +400,10 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       bg = AppColors.orange;
       border = AppColors.orange;
       textColor = Colors.white;
+    } else if (isLadies) {
+      // Free seat beside a woman: only a woman can book it (server checks).
+      border = AppColors.seatLadiesBorder;
+      textColor = AppColors.seatLadiesText;
     }
 
     return InkWell(

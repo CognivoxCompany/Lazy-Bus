@@ -34,6 +34,16 @@ const updateSettingsSchema = {
   gstRate: num('GST percentage', 0, 28),
   maxSeatsPerBooking: num('Max seats per booking', 1, 10, { integer: true }),
   cancellationCutoffHours: num('Cancellation cut-off hours', 0, 72, { integer: true }),
+  refundSlabs: (v) => {
+    if (v === undefined) return null;
+    if (!Array.isArray(v) || v.length > 6) return 'Refund slabs must be a list of up to 6.';
+    const bad = v.some((s) => !s || typeof s !== 'object' || !Number.isInteger(s.hours) || s.hours < 0 || s.hours > 720
+      || typeof s.percent !== 'number' || s.percent < 0 || s.percent > 100);
+    if (bad) return 'Each refund slab needs hours (0–720) and percent (0–100).';
+    if (new Set(v.map((s) => s.hours)).size !== v.length) return 'Two refund slabs have the same hours.';
+    return null;
+  },
+  ladiesSeatRule: bool('Ladies seat rule'),
   razorpayEnabled: bool('Razorpay'),
   upiEnabled: bool('UPI'),
   walletEnabled: bool('Wallet'),

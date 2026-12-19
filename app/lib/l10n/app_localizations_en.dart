@@ -2589,4 +2589,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String appNotInstalled(String app) {
     return '$app is not installed. Invite message copied, paste it anywhere.';
   }
+
+  @override
+  String busRunningLate(String minutes) {
+    return 'Bus is running about $minutes min late';
+  }
+
+  @override
+  String get tripHelp => 'Trip help';
+
+  @override
+  String get openMap => 'Open map';
+
+  @override
+  String get callPickup => 'Call pickup';
+
+  @override
+  String get driverRole => 'Driver';
+
+  @override
+  String get conductorRole => 'Conductor';
+
+  @override
+  String get callAction => 'Call';
+
+  @override
+  String nextAvailableOn(String date) {
+    return 'Next bus on $date';
+  }
+
+  @override
+  String noBusTryDate(String date) {
+    return 'No bus on this date. Try $date';
+  }
+
+  @override
+  String get cancelWhoQ => 'Which passengers are cancelling?';
+
+  @override
+  String cancelledRefundOnWay(String amount) {
+    return 'Cancelled. Refund of $amount is on its way.';
+  }
 }

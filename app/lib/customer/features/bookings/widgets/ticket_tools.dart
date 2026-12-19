@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/network/content_api.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
@@ -269,5 +270,99 @@ Future<void> addTripToCalendar(BuildContext context, Booking b) async {
     if (!ok && context.mounted) _toast(context, context.l10n.noCalendarApp);
   } catch (_) {
     if (context.mounted) _toast(context, context.l10n.noCalendarApp);
+  }
+}
+
+/// Opens a phone call or map link; silent if no app can handle it.
+Future<void> openExternal(Uri uri) async {
+  try {
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}
+
+/// Day-of-travel help on the ticket: bus running late, where exactly to board
+/// (address, map, pickup phone) and the driver / conductor to call.
+class TripHelpCard extends StatelessWidget {
+  final Booking b;
+  const TripHelpCard({super.key, required this.b});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final bp = b.boarding;
+    final hasPlace = bp != null &&
+        (bp.landmark.isNotEmpty || bp.phone.isNotEmpty || bp.mapUrl.isNotEmpty);
+    final crew = [
+      if (b.driverPhone.isNotEmpty) (l.driverRole, b.driverName, b.driverPhone),
+      if (b.conductorPhone.isNotEmpty)
+        (l.conductorRole, b.conductorName, b.conductorPhone),
+    ];
+    if (b.status != BookingStatus.upcoming ||
+        (b.delayMinutes == 0 && !hasPlace && crew.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    final small = TextStyle(fontSize: 12, color: AppColors.textGrey);
+    Widget chip(IconData icon, String label, VoidCallback onTap) => ActionChip(
+      avatar: Icon(icon, size: 16, color: AppColors.primary),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      onPressed: onTap,
+    );
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.blueLight,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l.tripHelp,
+              style: const TextStyle(fontWeight: FontWeight.w800)),
+          if (b.delayMinutes > 0) ...[
+            const SizedBox(height: 8),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.orangeLight,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '${l.busRunningLate('${b.delayMinutes}')}${b.delayNote.isNotEmpty ? ' — ${b.delayNote}' : ''}',
+                style: const TextStyle(
+                    color: AppColors.orange, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+          if (hasPlace) ...[
+            const SizedBox(height: 8),
+            Text('${l.boardingPoint}: ${bp.name}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            if (bp.landmark.isNotEmpty) Text(bp.landmark, style: small),
+            const SizedBox(height: 4),
+            Wrap(spacing: 8, runSpacing: 4, children: [
+              if (bp.mapUrl.isNotEmpty)
+                chip(Icons.map_outlined, l.openMap,
+                    () => openExternal(Uri.parse(bp.mapUrl))),
+              if (bp.phone.isNotEmpty)
+                chip(Icons.call_outlined, l.callPickup,
+                    () => openExternal(Uri(scheme: 'tel', path: bp.phone))),
+            ]),
+          ],
+          for (final c in crew) ...[
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(
+                child: Text('${c.$1}: ${c.$2}',
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
+              chip(Icons.call_outlined, l.callAction,
+                  () => openExternal(Uri(scheme: 'tel', path: c.$3))),
+            ]),
+          ],
+        ],
+      ),
+    );
   }
 }

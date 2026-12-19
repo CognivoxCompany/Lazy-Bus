@@ -7,6 +7,7 @@ const { addDays } = require('../utils/time');
 const { getSettingsDoc } = require('./settings.service');
 const { searchTrips, loadTrip } = require('./booking.service');
 const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
+const { onLegs, seatsBesideLadies } = require('./seatInventory.service');
 const { layoutFor, isMixedType, isSleeperType } = require('../utils/seatLayout');
 const { stopsOf, findByStops, canBoard, canDrop } = require('../utils/segment');
 
@@ -125,6 +126,17 @@ const SORTERS = {
 };
 
 /** GET /public/trips?from=&to=&date=&ac=&seat=&departure=&amenities=&minPrice=&maxPrice=&minRating=&sort= */
+/** First date after `date` (≤ 14 days) with a bus between the two places that can still be booked. */
+async function nextRunDate(from, to, date) {
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  for (let k = 1; k <= 14; k++) {
+    const d = addDays(date, k);
+    const { items } = await searchTrips({ from, to, date: d });
+    if (items.some((x) => x.seats?.available > 0)) return d;
+  }
+  return null;
+}
+
 async function search(q) {
   if (!q.from || !q.to) throw ApiError.badRequest('Choose both "from" and "to" cities.');
   if (String(q.from).trim().toLowerCase() === String(q.to).trim().toLowerCase()) throw ApiError.badRequest('From and To cannot be the same city.');
@@ -138,6 +150,8 @@ async function search(q) {
   return {
     items: shown,
     total: all.length,
+    // No bus at all that day: the next date (within 14 days) a bus runs on this route, for a "try this date" hint.
+    nextDate: all.length ? null : await nextRunDate(q.from, q.to, q.date),
     // What the filter sheet can offer for this search.
     facets: {
       priceMin: prices.length ? Math.min(...prices) : 0,
@@ -166,7 +180,7 @@ function points(route, departureTime, travelDate, segment) {
     const m = dep + (k === last ? route.durationMinutes : (stops[k].offsetMinutes || 0));
     return { time: clockAt(m), dayOffset: Math.floor(m / 1440), date: addDays(travelDate, Math.floor(m / 1440)) };
   };
-  const shape = (s, k) => ({ name: s.name, city: s.city || '', index: k, ...at(k) });
+  const shape = (s, k) => ({ name: s.name, city: s.city || '', index: k, address: s.address || '', phone: s.phone || '', mapUrl: s.mapUrl || '', ...at(k) });
   return {
     boarding: stops.map((s, k) => (canBoard(s) && k < last ? shape(s, k) : null)).filter(Boolean),
     dropping: stops.map((s, k) => (canDrop(s) && k > 0 ? shape(s, k) : null)).filter(Boolean),
@@ -217,12 +231,18 @@ async function details(scheduleId, date, stops = {}) {
 async function seats(scheduleId, date, userId = null, stops = {}) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
   const { trip, t, pricing } = await findTrip(scheduleId, date, stops);
-  const [taken, holds, bookings] = await Promise.all([
-    Seat.find({ schedule: trip.schedule._id, travelDate: date }).select('seatNo').lean(),
-    activeHolds(trip.schedule._id, date),
-    Booking.find({ schedule: trip.schedule._id, travelDate: date, status: 'confirmed' }).select('passengers.seatNo passengers.gender').lean(),
+  // Only what is busy on the customer's part of the route: a seat sold Laukaha → Purnia is free from Purnia on.
+  const seg = findByStops(trip.route, stops.boarding, stops.dropping);
+  const [taken, holds] = await Promise.all([
+    Seat.find({ schedule: trip.schedule._id, travelDate: date, ...onLegs(seg) }).select('seatNo booking blocked').lean(),
+    activeHolds(trip.schedule._id, date, seg),
   ]);
+  const bookings = await Booking.find({ _id: { $in: [...new Set(taken.map((x) => String(x.booking)))] }, status: 'confirmed' }).select('passengers.seatNo passengers.gender').lean();
   const booked = new Set(taken.map((x) => x.seatNo));
+  const blocked = new Set(taken.filter((x) => x.blocked).map((x) => x.seatNo));
+  // Free seats beside a woman: shown as Ladies seats (a man cannot book them when the rule is on).
+  const settings = await require('./settings.service').getSettingsDoc();
+  const besideLady = settings.ladiesSeatRule === false ? new Set() : await seatsBesideLadies(trip.bus, booked, bookings);
   const female = new Set(bookings.flatMap((b) => b.passengers.filter((p) => p.gender === 'female').map((p) => p.seatNo)));
   const holdOf = new Map(holds.map((h) => [h.seatNo, h]));
   const status = (no) => {
@@ -234,7 +254,8 @@ async function seats(scheduleId, date, userId = null, stops = {}) {
   const layout = layoutFor(trip.bus);
   layout.decks.forEach((d) => d.seats.forEach((s) => {
     s.status = status(s.seatNo);
-    s.ladies = s.status === 'booked' && female.has(s.seatNo);
+    s.ladies = (s.status === 'booked' && female.has(s.seatNo)) || besideLady.has(s.seatNo);
+    s.ladiesOnly = besideLady.has(s.seatNo); // free, but only for a woman
     s.price = s.kind === 'sleeper' && t.sleeperFare ? t.sleeperFare : t.seatFare;
   }));
   const mine = holds.filter((h) => userId && String(h.user) === String(userId));

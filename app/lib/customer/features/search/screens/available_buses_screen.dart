@@ -30,8 +30,11 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
     _load();
   }
 
+  DateTime? _nextDate; // a date with buses, when this one has none
+
   Future<void> _load() async {
     setState(() {
+      _nextDate = null;
       _buses = null;
       _error = null;
     });
@@ -41,7 +44,12 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
         _draft.to,
         _draft.date,
       );
-      if (mounted) setState(() => _buses = res.buses);
+      if (mounted) {
+        setState(() {
+          _buses = res.buses;
+          _nextDate = res.nextDate;
+        });
+      }
     } catch (e) {
       if (mounted) {
         setState(
@@ -259,6 +267,22 @@ class _AvailableBusesScreenState extends State<AvailableBusesScreen> {
             _error!,
             context.l10n.tryAgainCaps,
             _load,
+          )
+        else if (_buses!.isEmpty && _nextDate != null)
+          // One tap to the next day a bus runs.
+          _message(
+            Icons.directions_bus_outlined,
+            context.l10n.noBusesOn(
+              _draft.from,
+              _draft.to,
+              _fmtDate(_draft.date),
+            ),
+            context.l10n.nextAvailableOn(_fmtDate(_nextDate!)),
+            () {
+              _draft.date = _nextDate!;
+              _load();
+            },
+            sub: context.l10n.noBusTryDate(_fmtDate(_nextDate!)),
           )
         else if (_buses!.isEmpty)
           _message(

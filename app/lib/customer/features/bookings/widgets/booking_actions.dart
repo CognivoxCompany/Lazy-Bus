@@ -64,9 +64,12 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
     return false;
   }
   final reasonCtrl = TextEditingController();
+  // Everyone by default; untick passengers who still travel.
+  final all = full.passengerList.map((p) => p.seatNo).toList();
+  final pick = {...all};
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
+    builder: (ctx) => StatefulBuilder(builder: (ctx, setState) => AlertDialog(
       title: Text(context.l10n.requestCancelQ),
       content: SingleChildScrollView(
         child: Column(
@@ -81,6 +84,25 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
               context.l10n.pnrSeatsLine(full.pnr, full.seats),
               style: TextStyle(fontSize: 12.5, color: AppColors.textGrey),
             ),
+            if (all.length > 1) ...[
+              const SizedBox(height: 10),
+              Text(context.l10n.cancelWhoQ,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              for (final p in full.passengerList)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: pick.contains(p.seatNo),
+                  title: Text('${p.seatNo} • ${p.name}'),
+                  onChanged: (v) => setState(() {
+                    if (v == true) {
+                      pick.add(p.seatNo);
+                    } else if (pick.length > 1) {
+                      pick.remove(p.seatNo);
+                    }
+                  }),
+                ),
+            ],
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(10),
@@ -97,7 +119,8 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
                     ),
                   ),
                   Text(
-                    money(full.refundAmount),
+                    // Share of the policy refund for the ticked passengers (server works out the exact figure).
+                    money(full.refundAmount * pick.length / (all.isEmpty ? 1 : all.length)),
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       color: AppColors.green,
@@ -135,18 +158,25 @@ Future<bool> cancelBookingFlow(BuildContext context, Booking b) async {
           child: Text(context.l10n.sendRequest),
         ),
       ],
-    ),
+    )),
   );
   final reason = reasonCtrl.text;
   reasonCtrl.dispose();
   if (ok != true || !context.mounted) return false;
-  final refund = await _withSpinner(
+  final r = await _withSpinner(
     context,
-    BookingApi.instance.cancel(b.id, reason: reason),
+    BookingApi.instance.cancel(
+      b.id,
+      reason: reason,
+      seats: pick.length < all.length ? pick.toList() : const [],
+    ),
   );
-  if (refund == null || !context.mounted) return false;
-  ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(context.l10n.cancelRequestSent)));
+  if (r == null || !context.mounted) return false;
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(r.done
+        ? context.l10n.cancelledRefundOnWay(money(r.refund))
+        : context.l10n.cancelRequestSent),
+  ));
   return true;
 }
 

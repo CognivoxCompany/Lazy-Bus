@@ -23,6 +23,13 @@ const settingSchema = new mongoose.Schema(
     gstRate: { type: Number, min: 0, max: 28, default: 5 },
     maxSeatsPerBooking: { type: Number, min: 1, max: 10, default: 6 },
     cancellationCutoffHours: { type: Number, min: 0, max: 72, default: 4 },
+    // Refund slabs: hours before departure → % refunded (see utils/refundPolicy). Empty = full refund before the cut-off.
+    refundSlabs: {
+      type: [new mongoose.Schema({ hours: { type: Number, min: 0, max: 720 }, percent: { type: Number, min: 0, max: 100 } }, { _id: false })],
+      default: [],
+    },
+    // A man cannot book the seat right next to a woman travelling alone in that pair (Ladies seat rule).
+    ladiesSeatRule: { type: Boolean, default: true },
 
     // Dynamic (occupancy) pricing – edited from the Pricing page.
     dynamicPricing: {
@@ -67,7 +74,7 @@ const settingSchema = new mongoose.Schema(
 
     // System
     maintenanceMode: { type: Boolean, default: false },
-    autoApproveRefunds: { type: Boolean, default: false },
+    autoApproveRefunds: { type: Boolean, default: false }, // customer cancellations are approved at once (policy refund)
 
     // Media (public, non-secret)
     cloudinaryUploadPreset: { type: String, trim: true, maxlength: 100, default: '' },

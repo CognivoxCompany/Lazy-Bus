@@ -137,9 +137,21 @@ const customerAlerts = {
     type: 'cancel_rejected', booking: b._id, title: `Cancellation not approved for ${b.bookingNo}`,
     message: `Your ticket ${trip(b)} is still confirmed.${b.cancelRequest?.note ? ` Reason: ${b.cancelRequest.note}` : ''}`,
   }),
-  cancelled: (b, refund) => notifyCustomer(b.user, {
-    type: 'booking_cancelled', booking: b._id, title: `Booking ${b.bookingNo} cancelled`,
-    message: `Your ticket ${trip(b)} is cancelled.${refund > 0 ? ` Refund of ${inr(refund)} will reach your original payment method in 5–7 working days.` : ' No refund applies to this cancellation.'}`,
+  cancelled: (b, refund, tripReason = '') => notifyCustomer(b.user, {
+    type: 'booking_cancelled', booking: b._id, title: tripReason ? `Bus cancelled: ${b.bookingNo}` : `Booking ${b.bookingNo} cancelled`,
+    message: `${tripReason ? `Sorry! The bus ${trip(b)} has been cancelled by the operator (${tripReason}).` : `Your ticket ${trip(b)} is cancelled.`}${refund > 0 ? ` Refund of ${inr(refund)} will reach your original payment method in 5–7 working days.` : ' No refund applies to this cancellation.'}`,
+  }),
+  partCancelled: (b, seats, refund) => notifyCustomer(b.user, {
+    type: 'booking_cancelled', booking: b._id, title: `Seat(s) ${seats.join(', ')} cancelled`,
+    message: `Seat(s) ${seats.join(', ')} of your ticket ${trip(b)} are cancelled; the other seat(s) ${b.seats.join(', ')} stay confirmed.${refund > 0 ? ` Refund of ${inr(refund)} will reach your original payment method in 5–7 working days.` : ''}`,
+  }),
+  delayed: (b, minutes, note) => notifyCustomer(b.user, {
+    type: 'service_update', booking: b._id, title: `Bus running ${minutes} min late`,
+    message: `Your bus ${trip(b)} is running about ${minutes} minutes late.${note ? ` ${note}` : ''} Please reach your boarding point accordingly.`,
+  }),
+  reminder: (b, at, place) => notifyCustomer(b.user, {
+    type: 'service_update', booking: b._id, title: `Your bus leaves at ${at} ⏰`,
+    message: `Reminder: ${b.trip?.fromCity} → ${b.trip?.toCity}, PNR ${b.pnr}, seat(s) ${b.seats.join(', ')}. Please be at ${place} 15 minutes early.`,
   }),
   rescheduled: (b) => notifyCustomer(b.user, {
     type: 'booking_rescheduled', booking: b._id, title: `Booking ${b.bookingNo} rescheduled`,

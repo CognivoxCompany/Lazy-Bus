@@ -108,7 +108,7 @@ export default function CancelRequests() {
                 return (
                   <tr key={r._id}>
                     <td style={{ fontSize: 12 }}>{when(q.at)}</td>
-                    <td><strong style={{ color: '#1458e8' }}>{r.bookingNo}</strong><div style={{ fontSize: 11.5, color: '#64748b' }}>PNR {r.pnr} • Seat {r.seats?.join(', ')}</div></td>
+                    <td><strong style={{ color: '#1458e8' }}>{r.bookingNo}</strong><div style={{ fontSize: 11.5, color: '#64748b' }}>PNR {r.pnr} • Seat {r.seats?.join(', ')}</div>{r.request?.seats?.length > 0 && <div style={{ fontSize: 11.5, color: '#b45309', fontWeight: 700 }}>Sirf seat {r.request.seats.join(', ')} cancel</div>}</td>
                     <td><div style={{ fontWeight: 700 }}>{r.contact?.name}</div><div style={{ fontSize: 11.5, color: '#64748b' }}>{r.contact?.phone}</div></td>
                     <td style={{ fontSize: 12 }}>
                       <div>{r.fromCity} → {r.toCity}</div>

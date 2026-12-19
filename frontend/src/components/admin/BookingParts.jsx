@@ -150,21 +150,36 @@ const Row = ({ label, children, strong }) => (
 
 function CancelPanel({ booking, onDone, onBack }) {
   const a = booking.actions;
+  const all = booking.passengers.map((p) => p.seatNo);
+  const [pick, setPick] = useState(all);
   const [reason, setReason] = useState('');
+  // A berth (U1…) of a Seater + Sleeper bus costs the sleeper fare: the refund share follows seat prices.
+  const priceOf = (no) => (booking.fare.sleeperFare && /^U\d+$/i.test(no) ? booking.fare.sleeperFare : booking.fare.seatFare);
+  const share = all.length ? pick.reduce((x, n) => x + priceOf(n), 0) / all.reduce((x, n) => x + priceOf(n), 0) : 1;
+  const partial = pick.length > 0 && pick.length < all.length;
+  const policy = money(a.policyRefund * share);
+  const max = money(a.maxRefund * share);
   const [refund, setRefund] = useState(String(a.policyRefund));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const amount = Number(refund);
-  const valid = reason.trim().length >= 3 && refund !== '' && amount >= 0 && amount <= a.maxRefund;
+  const valid = pick.length > 0 && reason.trim().length >= 3 && refund !== '' && amount >= 0 && amount <= max;
+  const togglePick = (no) => {
+    const next = pick.includes(no) ? pick.filter((x) => x !== no) : [...pick, no];
+    setPick(next);
+    const sh = next.reduce((x, n) => x + priceOf(n), 0) / all.reduce((x, n) => x + priceOf(n), 0);
+    setRefund(String(money(a.policyRefund * sh)));
+  };
 
   const submit = async () => {
     setBusy(true);
     setError('');
     try {
       const body = { reason: reason.trim() };
-      if (amount !== a.policyRefund) body.refundAmount = amount;
+      if (amount !== policy) body.refundAmount = amount;
+      if (partial) body.seats = pick;
       const r = await bookingsApi.cancel(booking._id, body);
-      onDone(r.data.booking, `Booking ${booking.bookingNo} cancelled${amount > 0 ? `, ${formatINR(amount)} refunded` : ''}`);
+      onDone(r.data.booking, `${partial ? `Seat ${pick.join(', ')} of ${booking.bookingNo}` : `Booking ${booking.bookingNo}`} cancelled${amount > 0 ? `, ${formatINR(amount)} refunded` : ''}`);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -176,9 +191,19 @@ function CancelPanel({ booking, onDone, onBack }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <div style={{ padding: 12, borderRadius: 10, background: '#fff7ed', fontSize: 13, color: '#9a3412' }}>
         Policy: {a.policyRefund > 0
-          ? `cut-off (${fmtDateTime(a.cancelCutoffAt)}) se pehle cancel — convenience fee chhod kar ${formatINR(a.policyRefund)} refund.`
+          ? `abhi cancel par ${a.refundPercent ?? 100}% (convenience fee chhod kar) — ${formatINR(policy)} refund.`
           : `cut-off (${fmtDateTime(a.cancelCutoffAt)}) nikal gaya — policy ke hisaab se refund ₹0. Zarurat ho to amount badal sakte hain.`}
         {' '}Seats turant free ho jayengi.
+      </div>
+      <div>
+        <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 6 }}>Kaun cancel ho raha hai? {partial ? '(baaki passengers ki booking chalti rahegi)' : ''}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {booking.passengers.map((p) => (
+            <label key={p.seatNo} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', border: '1px solid #e2e8f0', borderRadius: 8, fontSize: 12.5, cursor: 'pointer' }}>
+              <input type="checkbox" checked={pick.includes(p.seatNo)} onChange={() => togglePick(p.seatNo)} /> Seat {p.seatNo} — {p.name}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="form-grid">
         <div className="form-field" style={{ gridColumn: '1 / -1' }}>
@@ -186,8 +211,8 @@ function CancelPanel({ booking, onDone, onBack }) {
           <input className="form-control" maxLength={300} placeholder="e.g. Customer request, plans changed" value={reason} onChange={(e) => setReason(e.target.value)} />
         </div>
         <div className="form-field">
-          <label>Refund amount (₹) — max {formatINR(a.maxRefund)}</label>
-          <input type="number" min={0} max={a.maxRefund} step="0.01" className="form-control" value={refund} onChange={(e) => setRefund(e.target.value)} />
+          <label>Refund amount (₹) — max {formatINR(max)}</label>
+          <input type="number" min={0} max={max} step="0.01" className="form-control" value={refund} onChange={(e) => setRefund(e.target.value)} />
         </div>
         <div className="form-field">
           <label>Refund via</label>
@@ -410,6 +435,12 @@ function BookingView({ booking: b }) {
         </div>
       </div>
 
+      {b.cancelledPassengers?.length > 0 && (
+        <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: '#fff1f2', fontSize: 12.5 }}>
+          <strong style={{ color: '#be123c' }}>Cancelled passengers:</strong>{' '}
+          {b.cancelledPassengers.map((p) => `Seat ${p.seatNo} ${p.name} (${fmtDateTime(p.at)}, refund ${formatINR(p.refundAmount || 0)})`).join(' • ')}
+        </div>
+      )}
       {b.status === 'cancelled' && b.cancellation && (
         <div style={{ padding: 12, borderRadius: 10, background: '#fff1f2', fontSize: 13 }}>
           <strong style={{ color: '#be123c' }}>Cancelled</strong> on {fmtDateTime(b.cancellation.at)} by {personName(b.cancellation.by)} —

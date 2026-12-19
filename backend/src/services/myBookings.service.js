@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const policy = require('../utils/refundPolicy');
 const Booking = require('../models/Booking');
 const ApiError = require('../utils/ApiError');
 const { pagination, searchFilter, enumFilter, pageResult } = require('../utils/query');
@@ -29,11 +30,11 @@ const requestCard = (b) => {
 };
 
 /** One card in My Bookings / Booking History. */
-function card(b, now, cutoffHours, ratings = new Map()) {
+function card(b, now, settings, ratings = new Map()) {
   const dep = Number(b.trip.departureTime.slice(0, 2)) * 60 + Number(b.trip.departureTime.slice(3));
   const arr = dep + (b.trip.durationMinutes || 0);
   const departed = new Date(b.departureAt) <= now;
-  const cutoffAt = new Date(new Date(b.departureAt).getTime() - cutoffHours * 3600 * 1000);
+  const cutoffAt = policy.cutoffAt(settings, b.departureAt);
   return {
     _id: b._id, bookingNo: b.bookingNo, pnr: b.pnr,
     view: b.status === 'cancelled' ? 'cancelled' : departed ? 'completed' : 'upcoming',
@@ -72,7 +73,7 @@ async function list(user, q) {
   const { totalSpent, ...counts } = countsRow;
   const ratings = await ratingsFor(items.map((b) => b._id));
   return {
-    ...pageResult(items.map((b) => card(b, now, settings.cancellationCutoffHours, ratings)), total, page),
+    ...pageResult(items.map((b) => card(b, now, settings, ratings)), total, page),
     counts, totalSpent, view, sort: sortKey,
   };
 }

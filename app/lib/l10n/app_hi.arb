@@ -757,5 +757,16 @@
   "addAddressForBuses": "अपने पास की बसें देखें",
   "addAddressForBusesSub": "अपना पता जोड़ें, हम आपके इलाके के रूट दिखाएँगे।",
   "inviteLinkCopied": "Play Store लिंक के साथ आमंत्रण संदेश कॉपी हो गया।",
-  "appNotInstalled": "{app} इंस्टॉल नहीं है। आमंत्रण संदेश कॉपी हो गया, कहीं भी पेस्ट करें।"
+  "appNotInstalled": "{app} इंस्टॉल नहीं है। आमंत्रण संदेश कॉपी हो गया, कहीं भी पेस्ट करें।",
+  "busRunningLate": "बस लगभग {minutes} मिनट लेट है",
+  "tripHelp": "यात्रा सहायता",
+  "openMap": "मैप खोलें",
+  "callPickup": "पिकअप को कॉल करें",
+  "driverRole": "ड्राइवर",
+  "conductorRole": "कंडक्टर",
+  "callAction": "कॉल",
+  "nextAvailableOn": "अगली बस {date} को",
+  "noBusTryDate": "इस तारीख को बस नहीं है। {date} देखें",
+  "cancelWhoQ": "किन यात्रियों का टिकट कैंसिल करना है?",
+  "cancelledRefundOnWay": "कैंसिल हो गया। {amount} का रिफंड भेज दिया गया है।"
 }

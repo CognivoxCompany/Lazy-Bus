@@ -13,6 +13,7 @@ const scheduleSchema = new mongoose.Schema(
     sleeperFare: { type: Number, min: 1, max: 50000, default: null }, // Seater + Sleeper buses: berth fare, whole route
     validFrom: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
     validTo: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
+    offDates: { type: [String], default: [] }, // dates the bus does not run (holiday, trip cancelled), YYYY-MM-DD
     status: { type: String, enum: SCHEDULE_STATUS, default: 'active' },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },

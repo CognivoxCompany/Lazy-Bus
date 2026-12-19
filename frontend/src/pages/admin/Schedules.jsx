@@ -8,6 +8,7 @@ import { useAdminData } from '../../context/AdminDataContext';
 import { useServerList } from '../../hooks/useServerList';
 import { schedulesApi, routesApi, busesApi } from '../../api/fleet.api';
 import { formatINR } from '../../utils/formatters';
+import { clockMin, minClock, to12 } from './Routes';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const daysLabel = (d) => (d.length === 7 ? 'Daily' : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? 'Weekdays' : d.map((x) => DAYS[x]).join(', '));
@@ -15,7 +16,7 @@ const to12h = (hhmm) => {
   const [h, m] = hhmm.split(':').map(Number);
   return `${String(((h + 11) % 12) + 1).padStart(2, '0')}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
 };
-const EMPTY = { route: '', bus: '', departureTime: '21:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: '', sleeperFare: '', validFrom: '', validTo: '', status: 'active' };
+const EMPTY = { route: '', bus: '', departureTime: '21:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: '', sleeperFare: '', validFrom: '', validTo: '', offDates: [], status: 'active' };
 const isMixedType = (t) => /Seater \+ Sleeper/.test(t || '');
 
 function ScheduleForm({ initial, onClose, onSaved }) {
@@ -25,6 +26,7 @@ function ScheduleForm({ initial, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const [offDraft, setOffDraft] = useState('');
 
   useEffect(() => {
     Promise.all([routesApi.list({ limit: 100 }), busesApi.list({ limit: 100 })])
@@ -47,6 +49,7 @@ function ScheduleForm({ initial, onClose, onSaved }) {
     setError('');
     const body = {
       route: form.route, bus: form.bus, departureTime: form.departureTime, days: form.days, baseFare: Number(form.baseFare), status: form.status,
+      offDates: form.offDates || [],
       sleeperFare: mixed ? Number(form.sleeperFare) : null,
     };
     if (form.validFrom) body.validFrom = form.validFrom;
@@ -66,6 +69,17 @@ function ScheduleForm({ initial, onClose, onSaved }) {
   const bus = buses?.find((b) => b._id === form.bus);
   const mixed = isMixedType(bus?.type);
   const lastStopFare = route?.stops?.length ? route.stops[route.stops.length - 1].fare || 0 : 0;
+  // A new schedule takes the route's usual start time and full fare; the admin can still change both.
+  const pickRoute = (id) => {
+    const r = routes?.find((x) => x._id === id);
+    const fare = r?.stops?.length ? r.stops[r.stops.length - 1].fare || 0 : 0;
+    setForm((f) => ({
+      ...f, route: id,
+      ...(!f._id && r?.departureTime ? { departureTime: r.departureTime } : {}),
+      ...(!f._id && fare && !f.baseFare ? { baseFare: String(fare) } : {}),
+    }));
+  };
+  const depMin = clockMin(form.departureTime);
   const canSave = !saving && !loading && form.route && form.bus && form.departureTime && form.days.length && Number(form.baseFare) > 0
     && (!mixed || Number(form.sleeperFare) > 0);
 
@@ -91,7 +105,7 @@ function ScheduleForm({ initial, onClose, onSaved }) {
         <div className="form-grid">
           <div className="form-field" style={{ gridColumn: '1 / -1' }}>
             <label>Route *</label>
-            <select className="form-control" value={form.route} onChange={(e) => set('route', e.target.value)}>
+            <select className="form-control" value={form.route} onChange={(e) => pickRoute(e.target.value)}>
               {routes?.length === 0 && <option value="">Pehle route add karein</option>}
               {routes?.map((r) => (
                 <option key={r._id} value={r._id} disabled={r.status !== 'active' && r._id !== initial.route}>
@@ -125,6 +139,26 @@ function ScheduleForm({ initial, onClose, onSaved }) {
               </span>
             )}
           </div>
+          {route?.stops?.length > 0 && depMin !== null && (
+            <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <label>Is schedule ka stop time-table</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {route.stops.map((st) => {
+                  const at = depMin + (st.offsetMinutes || 0);
+                  return (
+                    <span key={st.name} className="status-badge badge-neutral" style={{ fontSize: 11.5 }}>
+                      {st.name} <strong>{to12(minClock(at))}</strong>{at >= 1440 ? ` (Din ${Math.floor(at / 1440) + 1})` : ''}
+                    </span>
+                  );
+                })}
+              </div>
+              {route.departureTime && route.departureTime !== form.departureTime && (
+                <div style={{ fontSize: 11.5, color: '#b45309', marginTop: 4 }}>
+                  Route me bus {to12(route.departureTime)} par chalti hai; is schedule me {to12(form.departureTime)} hai, isliye saare stop times utna hi khisak gaye hain.
+                </div>
+              )}
+            </div>
+          )}
           <div className="form-field">
             <label>{mixed ? 'Seat Fare (₹) *' : 'Base Fare per Seat (₹) *'}</label>
             <input type="number" min={1} className="form-control" value={form.baseFare} onChange={(e) => set('baseFare', e.target.value)} />
@@ -150,6 +184,21 @@ function ScheduleForm({ initial, onClose, onSaved }) {
           </div>
           <div className="form-field"><label>Valid From (optional)</label><input type="date" className="form-control" value={form.validFrom} onChange={(e) => set('validFrom', e.target.value)} /></div>
           <div className="form-field"><label>Valid To (optional)</label><input type="date" className="form-control" value={form.validTo} onChange={(e) => set('validTo', e.target.value)} /></div>
+          <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+            <label>Off dates — in dino bus nahi chalegi (holiday, chhutti)</label>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input type="date" className="form-control" style={{ width: 180 }} value={offDraft} onChange={(e) => setOffDraft(e.target.value)} />
+              <button type="button" className="btn btn-outline btn-sm" disabled={!offDraft || (form.offDates || []).includes(offDraft)}
+                onClick={() => { set('offDates', [...(form.offDates || []), offDraft].sort()); setOffDraft(''); }}>Add</button>
+              {(form.offDates || []).map((d) => (
+                <span key={d} className="status-badge badge-warning" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                  {d}
+                  <button type="button" className="tbl-icon-btn" style={{ width: 18, height: 18 }} onClick={() => set('offDates', form.offDates.filter((x) => x !== d))}>×</button>
+                </span>
+              ))}
+            </div>
+            <span style={{ fontSize: 11.5, color: '#64748b' }}>Pehle se bani bookings apne aap cancel nahi hoti — unke liye "Trips & Chart" me trip cancel karein.</span>
+          </div>
           <div className="form-field">
             <label>Status</label>
             <select className="form-control" value={form.status} onChange={(e) => set('status', e.target.value)}>
@@ -189,7 +238,7 @@ export default function Schedules() {
 
   const toForm = (sc) => ({
     _id: sc._id, route: sc.route?._id || '', bus: sc.bus?._id || '', departureTime: sc.departureTime, days: sc.days,
-    baseFare: sc.baseFare, sleeperFare: sc.sleeperFare || '', validFrom: sc.validFrom || '', validTo: sc.validTo || '', status: sc.status,
+    baseFare: sc.baseFare, sleeperFare: sc.sleeperFare || '', validFrom: sc.validFrom || '', validTo: sc.validTo || '', offDates: sc.offDates || [], status: sc.status,
   });
 
   return (

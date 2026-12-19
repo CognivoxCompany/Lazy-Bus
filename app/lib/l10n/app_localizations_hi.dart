@@ -2587,4 +2587,45 @@ class AppLocalizationsHi extends AppLocalizations {
   String appNotInstalled(String app) {
     return '$app इंस्टॉल नहीं है। आमंत्रण संदेश कॉपी हो गया, कहीं भी पेस्ट करें।';
   }
+
+  @override
+  String busRunningLate(String minutes) {
+    return 'बस लगभग $minutes मिनट लेट है';
+  }
+
+  @override
+  String get tripHelp => 'यात्रा सहायता';
+
+  @override
+  String get openMap => 'मैप खोलें';
+
+  @override
+  String get callPickup => 'पिकअप को कॉल करें';
+
+  @override
+  String get driverRole => 'ड्राइवर';
+
+  @override
+  String get conductorRole => 'कंडक्टर';
+
+  @override
+  String get callAction => 'कॉल';
+
+  @override
+  String nextAvailableOn(String date) {
+    return 'अगली बस $date को';
+  }
+
+  @override
+  String noBusTryDate(String date) {
+    return 'इस तारीख को बस नहीं है। $date देखें';
+  }
+
+  @override
+  String get cancelWhoQ => 'किन यात्रियों का टिकट कैंसिल करना है?';
+
+  @override
+  String cancelledRefundOnWay(String amount) {
+    return 'कैंसिल हो गया। $amount का रिफंड भेज दिया गया है।';
+  }
 }

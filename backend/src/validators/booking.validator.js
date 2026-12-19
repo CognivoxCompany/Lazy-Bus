@@ -54,5 +54,7 @@ module.exports = {
   cancelBookingSchema: r.schema({
     reason: r.text('Cancellation reason', 300, { min: 3 }),
     refundAmount: r.optional(r.number('Refund amount', 0, 1_000_000)),
+    // Only these passengers (seat labels); leave out to cancel the whole booking.
+    seats: r.optional(r.list('Seats', (v) => (typeof v === 'string' && /^[A-Za-z0-9-]{1,10}$/.test(v) ? null : 'seat labels may use letters, digits and - (max 10).'), { min: 1, max: 10, unique: true })),
   }),
 };

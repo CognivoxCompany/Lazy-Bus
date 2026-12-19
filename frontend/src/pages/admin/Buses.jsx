@@ -16,6 +16,42 @@ const AMENITIES = [
   'AC', 'Wi-Fi', 'Charging Port', 'Sleeper Berth', 'Pillow', 'Blanket', 'TV / Entertainment',
   'Water Bottle', 'Restroom', 'Snacks / Meal', 'Reading Light', 'GPS', 'CCTV', 'Emergency Exit',
 ];
+/* Bus type = AC / Non-AC + what is inside. */
+const KINDS = ['Seater', 'Sleeper', 'Seater + Sleeper', 'Semi Sleeper', 'Premium'];
+const KIND_TEXT = { Seater: 'Sirf Seat', Sleeper: 'Sirf Sleeper', 'Seater + Sleeper': 'Seat + Sleeper dono', 'Semi Sleeper': 'Semi Sleeper', Premium: 'Premium (2+1)' };
+const acOf = (t) => (/^Non-AC/.test(t || '') ? 'Non-AC' : 'AC');
+const kindOf = (t) => (t || '').replace(/^(Non-AC|AC) /, '');
+const typeOf = (ac, kind) => `${ac} ${kind}`;
+
+/** Same decks the server builds (utils/seatLayout.js): what the customer will see. */
+function DeckPreview({ type, seats, berths }) {
+  const sleeper = /Sleeper$/.test(type) && !isMixedType(type) && !/Semi/.test(type);
+  let decks;
+  if (isMixedType(type)) decks = [['Neeche (Lower) — seats', seats, 4, 2, false], ['Upar (Upper) — sleeper', berths, 3, 1, true]];
+  else if (sleeper) decks = [['Neeche (Lower) — sleeper', Math.ceil(seats / 2), 3, 1, true], ['Upar (Upper) — sleeper', Math.floor(seats / 2), 3, 1, true]];
+  else decks = [['Seats', seats, /Premium/.test(type) ? 3 : 4, 2, false]];
+  return (
+    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+      {decks.filter((d) => d[1] > 0).map(([name, count, cols, aisle, bed]) => (
+        <div key={name} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 10, background: '#f8fafc' }}>
+          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 6 }}>{name} ({Math.min(count, 60)})</div>
+          <div style={{ display: 'grid', gridTemplateColumns: Array.from({ length: cols }, (_, c) => (c === aisle ? '10px 1fr' : '1fr')).join(' '), gap: 4 }}>
+            {Array.from({ length: Math.min(count, 60) }, (_, i) => {
+              const c = i % cols;
+              return (
+                <React.Fragment key={i}>
+                  {c === aisle && <span />}
+                  <span style={{ width: bed ? 18 : 16, height: bed ? 30 : 16, borderRadius: 4, border: `1.5px solid ${bed ? '#7c3aed' : '#2563eb'}`, background: '#fff' }} />
+                </React.Fragment>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const TYPE_INFO = {
   'AC Seater': { config: '2 + 2', accent: '#2563eb', description: 'Air-conditioned seating for short and long routes.' },
   'AC Sleeper': { config: '2 + 1 berths', accent: '#dc2626', description: 'Air-conditioned sleeper berths for overnight journeys.' },
@@ -213,19 +249,31 @@ function BusEditor() {
               </select>
             </div>
             <div className="form-field">
-              <label>Bus Type *</label>
-              <select className="form-control" value={form.type} onChange={(e) => set('type', e.target.value)}>
-                {BUS_TYPES.map((t) => <option key={t}>{t}</option>)}
-              </select>
+              <label>AC / Non-AC *</label>
+              <div style={{ display: 'flex', gap: 6 }}>
+                {['AC', 'Non-AC'].map((a) => (
+                  <button key={a} type="button" className={`pill-tab ${acOf(form.type) === a ? 'active' : ''}`} style={{ padding: '7px 16px' }}
+                    onClick={() => set('type', typeOf(a, BUS_TYPES.includes(typeOf(a, kindOf(form.type))) ? kindOf(form.type) : 'Seater'))}>{a}</button>
+                ))}
+              </div>
+            </div>
+            <div className="form-field">
+              <label>Bus me kya hai? *</label>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {KINDS.filter((k) => BUS_TYPES.includes(typeOf(acOf(form.type), k))).map((k) => (
+                  <button key={k} type="button" className={`pill-tab ${kindOf(form.type) === k ? 'active' : ''}`} style={{ padding: '7px 12px', fontSize: 12.5 }}
+                    onClick={() => set('type', typeOf(acOf(form.type), k))}>{KIND_TEXT[k]}</button>
+                ))}
+              </div>
             </div>
             {mixed ? (
               <>
                 <div className="form-field">
-                  <label>Seats * (neeche, 2 + 2)</label>
+                  <label>Seats * (neeche wala deck, 2 + 2)</label>
                   <input type="number" min={1} max={59} className="form-control" value={form.seaterSeats} onChange={(e) => set('seaterSeats', e.target.value)} />
                 </div>
                 <div className="form-field">
-                  <label>Sleeper Berths * (upar, 2 + 1)</label>
+                  <label>Sleeper Berths * (upar wala deck, 2 + 1)</label>
                   <input type="number" min={1} max={59} className="form-control" value={form.sleeperSeats} onChange={(e) => set('sleeperSeats', e.target.value)} />
                   <div style={{ fontSize: 11.5, marginTop: 4, color: mixedTotal > 60 ? '#dc2626' : '#64748b' }}>
                     Total {mixedTotal} (max 60). Seat no. 1, 2, 3…, berth no. U1, U2…
@@ -234,10 +282,14 @@ function BusEditor() {
               </>
             ) : (
               <div className="form-field">
-                <label>Total Seats * (1–60)</label>
+                <label>{kindOf(form.type) === 'Sleeper' ? 'Total Berths * (neeche + upar, 1–60)' : 'Total Seats * (1–60)'}</label>
                 <input type="number" min={1} max={60} className="form-control" value={form.totalSeats} onChange={(e) => set('totalSeats', e.target.value)} />
               </div>
             )}
+            <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+              <label>Seat layout (customer ko aisa dikhega)</label>
+              <DeckPreview type={form.type} seats={mixed ? Number(form.seaterSeats) || 0 : Number(form.totalSeats) || 0} berths={mixed ? Number(form.sleeperSeats) || 0 : 0} />
+            </div>
             <div className="form-field">
               <label>Status</label>
               <select className="form-control" value={form.status} onChange={(e) => set('status', e.target.value)}>

@@ -9,6 +9,7 @@ const { makeCrud } = require('./crud.service');
 const { enumFilter, escapeRegex, searchFilter } = require('../utils/query');
 const { OPERATOR_STATUS, BUS_STATUS, BUS_TYPES, ROUTE_STATUS, SCHEDULE_STATUS, TIMEZONE } = require('../utils/constants');
 const mongoose = require('mongoose');
+const { remapRoute } = require('./seatInventory.service');
 const { todayIST, istToDate, addDays } = require('../utils/time');
 const { uploadImage, destroyImage } = require('./media.service');
 const { logBaseFare } = require('./pricing.service');
@@ -212,13 +213,14 @@ async function decorateRoutes(items) {
         activeSchedules: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
         buses: { $addToSet: '$bus' },
         minFare: { $min: { $cond: [{ $eq: ['$status', 'active'] }, '$baseFare', null] } },
+        firstDeparture: { $min: '$departureTime' },
       },
     },
   ]);
   const by = Object.fromEntries(rows.map((r) => [String(r._id), r]));
   return items.map((r) => {
     const x = by[String(r._id)];
-    return { ...r, stats: { schedules: x?.schedules || 0, activeSchedules: x?.activeSchedules || 0, buses: x?.buses.length || 0, minFare: x?.minFare ?? null } };
+    return { ...r, stats: { schedules: x?.schedules || 0, activeSchedules: x?.activeSchedules || 0, buses: x?.buses.length || 0, minFare: x?.minFare ?? null, firstDeparture: x?.firstDeparture || null } };
   });
 }
 
@@ -281,8 +283,15 @@ const routes = makeCrud({
     ...(await statusSummary(Route, ROUTE_STATUS)),
     busesOnRoutes: (await Schedule.distinct('bus', { status: 'active' })).length,
   }),
-  async beforeWrite(route) {
+  async beforeWrite(route, { isNew } = {}) {
     checkStops(route);
+    if (isNew) return;
+    // Seats are sold per leg (stop k → k+1). When stops are added, removed or re-ordered, the legs of
+    // upcoming bookings move with them; this refuses the change if a booked stop is gone or seats would clash.
+    const names = (r) => (r?.stops || []).map((x) => x.name.trim().toLowerCase()).join('|');
+    const before = await Route.findById(route._id).select('stops').lean();
+    if (names(before) === names(route)) return;
+    await mongoose.connection.transaction((session) => remapRoute(route, session));
   },
   async beforeDelete(route) {
     if (await Schedule.exists({ route: route._id })) {

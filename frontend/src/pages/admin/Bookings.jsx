@@ -277,13 +277,17 @@ function NewBooking() {
     setSeatMap(null);
     setBoarding(t.boardingPoints[0] || '');
     setDropping(t.droppingPoints[t.droppingPoints.length - 1] || '');
-    try {
-      const r = await schedulesApi.seats(t.scheduleId, date);
-      setSeatMap(r.data);
-    } catch (e) {
-      setError(e.message);
-    }
   };
+
+  // Seats are sold per part of the route: reload the map whenever the trip or its stops change.
+  useEffect(() => {
+    if (!trip) return undefined;
+    let live = true;
+    schedulesApi.seats(trip.scheduleId, date, { boarding, dropping })
+      .then((r) => live && setSeatMap(r.data))
+      .catch((e) => live && setError(e.message));
+    return () => { live = false; };
+  }, [trip, boarding, dropping]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toggleSeat = (s) => {
     setSeats((cur) => (cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s]));

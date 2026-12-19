@@ -109,12 +109,14 @@ const fareOfSeat = (price, seatNo) => (price.sleeperFare && isBerthLabel(seatNo)
  * stops = { boarding, dropping } stop names for a part of the route (empty = whole route).
  */
 async function priceSchedule(schedule, route, bus, operator, travelDate, settings, stops = {}) {
-  const [rules, s, booked] = await Promise.all([
+  const at = findByStops(route, stops.boarding, stops.dropping);
+  const [rules, s, taken] = await Promise.all([
     rulesForDate(travelDate),
     settings ? Promise.resolve(settings) : getSettingsDoc(),
-    Seat.countDocuments({ schedule: schedule._id, travelDate }),
+    require('./seatInventory.service').takenSeats(schedule._id, travelDate, at), // busy on this part of the route
   ]);
-  const seg = describe(route, findByStops(route, stops.boarding, stops.dropping));
+  const booked = taken.seats.length;
+  const seg = describe(route, at);
   return priceSegment({ schedule, routeId: route._id, operatorId: operator._id, bus, travelDate, booked, seg }, rules, s.dynamicPricing);
 }
 
@@ -232,7 +234,8 @@ async function preview(q) {
   ]);
   const booked = await Seat.aggregate([
     { $match: { schedule: { $in: schedules.map((s) => s._id) }, travelDate: date } },
-    { $group: { _id: '$schedule', n: { $sum: 1 } } },
+    { $group: { _id: { s: '$schedule', n: '$seatNo' } } }, // seats are stored per leg: count each seat once
+    { $group: { _id: '$_id.s', n: { $sum: 1 } } },
   ]);
   const bookedBy = new Map(booked.map((b) => [String(b._id), b.n]));
   const weekday = weekdayOf(date);

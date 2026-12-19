@@ -15,6 +15,8 @@ const { priceSchedule } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse } = require('./coupon.service');
 const { loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, getBooking } = require('./booking.service');
 const { myHold } = require('./seatLock.service');
+const inv = require('./seatInventory.service');
+const { findByStops } = require('../utils/segment');
 const { bookingAlerts, customerAlerts, couponLimitCheck, alert } = require('./notification.service');
 const payments = require('./payment.service');
 
@@ -106,6 +108,10 @@ async function createCheckout(user, input) {
     coupon = await checkCoupon(input.couponCode, { routeId: route._id, seatTotal, phone: contact.phone, paymentMethod: input.paymentMethod });
   }
   const fare = computeFare(price, seats, settings, undefined, coupon);
+  await inv.assertLadiesRule({
+    schedule: schedule._id, travelDate: input.travelDate, seg: findByStops(route, boardingPoint, droppingPoint), bus,
+    passengers: input.passengers.map((p) => ({ seatNo: p.seatNo.trim(), gender: p.gender })), settings,
+  });
 
   const id = new mongoose.Types.ObjectId();
   try {
@@ -118,7 +124,7 @@ async function createCheckout(user, input) {
         gstDetails: input.gstInvoice ? { gstin: input.gstDetails.gstin.trim().toUpperCase(), businessName: (input.gstDetails.businessName || '').trim() } : {},
         expiresAt: new Date(Date.now() + PAY_MINUTES * 60 * 1000),
       }], { session });
-      await Seat.insertMany(seats.map((seatNo) => ({ schedule: schedule._id, travelDate: input.travelDate, seatNo, booking: id })), { session });
+      await inv.reserve({ schedule: schedule._id, travelDate: input.travelDate, booking: id, seats, seg: findByStops(route, boardingPoint, droppingPoint) }, session);
       await SeatHold.deleteMany({ user: user._id, schedule: schedule._id, travelDate: input.travelDate }, { session });
       if (coupon) await reserveUse(coupon.coupon._id, session);
     });
@@ -219,7 +225,7 @@ async function confirm(c, paymentId, method, user) {
         if (!r.modifiedCount) throw ApiError.conflict('ALREADY');
         if (c.status !== 'pending') {
           // Payment arrived after the seats were released: take them again if still free.
-          await Seat.insertMany(c.seats.map((seatNo) => ({ schedule: c.schedule, travelDate: c.travelDate, seatNo, booking: c._id })), { session });
+          await inv.reserve({ schedule: c.schedule, travelDate: c.travelDate, booking: c._id, seats: c.seats, seg: inv.segOfBooking(route, c.boardingPoint, c.droppingPoint) }, session);
           if (c.fare?.coupon) await reserveUse(c.fare.coupon, session);
         }
         await Booking.create([{
@@ -334,11 +340,11 @@ function qrData(b) {
   return `LAZYBUS|${b.bookingNo}|${b.pnr}|${sig}`;
 }
 
-const INSTRUCTIONS = (cutoffHours) => [
+const INSTRUCTIONS = (settings) => [
   'Carry a valid government ID (Aadhaar, PAN, Driving Licence, etc.) during travel.',
   'Reach the boarding point at least 15–20 minutes before departure.',
   'Show this e-ticket (printed or on mobile) to the bus staff while boarding.',
-  `Cancellation is allowed up to ${cutoffHours} hours before departure.`,
+  require('../utils/refundPolicy').describePolicy(settings),
 ];
 
 /** A booking as its owner sees it (Booking Success / E-Ticket). */
@@ -358,12 +364,21 @@ async function customerBooking(user, id) {
   const stop = (name) => route?.stops?.find((s) => s.name === name);
   const arrMins = dep + (b.trip.durationMinutes || 0);
   const { addDays } = require('../utils/time');
+  const place = (name) => {
+    const st = stop(name);
+    return { address: st?.address || '', phone: st?.phone || '', mapUrl: st?.mapUrl || '' };
+  };
+  // Crew phone numbers, delay of the day: only while the trip is ahead.
+  const upcoming = b.status === 'confirmed' && new Date(b.departureAt).getTime() + (b.trip.durationMinutes || 0) * 60000 > Date.now();
+  const tripDay = upcoming ? await require('./tripOps.service').ticketInfo(b).catch(() => null) : null;
   return {
     _id: b._id, bookingNo: b.bookingNo, pnr: b.pnr, status: b.status, paymentStatus: b.paymentStatus, paymentMethod: b.paymentMethod,
     trip: b.trip, travelDate: b.travelDate, departureAt: b.departureAt,
     arrivalTime: at(b.trip.durationMinutes || 0), arrivalDate: addDays(b.travelDate, Math.floor(arrMins / 1440)),
-    boarding: { name: b.boardingPoint, time: at(stop(b.boardingPoint)?.offsetMinutes || 0) },
-    dropping: { name: b.droppingPoint, time: at(stop(b.droppingPoint)?.offsetMinutes ?? (b.trip.durationMinutes || 0)) },
+    boarding: { name: b.boardingPoint, time: at(stop(b.boardingPoint)?.offsetMinutes || 0), ...place(b.boardingPoint) },
+    dropping: { name: b.droppingPoint, time: at(stop(b.droppingPoint)?.offsetMinutes ?? (b.trip.durationMinutes || 0)), ...place(b.droppingPoint) },
+    crew: tripDay ? { driver: tripDay.driver, conductor: tripDay.conductor } : null,
+    delay: tripDay?.delayMinutes ? { minutes: tripDay.delayMinutes, note: tripDay.delayNote } : null,
     passengers: b.passengers, seats: b.seats, contact: b.contact,
     fare: (({ coupon, couponRule, ...f }) => f)(b.fare),
     amounts: b.amounts,
@@ -373,7 +388,7 @@ async function customerBooking(user, id) {
       ? { status: b.cancelRequest.status, at: b.cancelRequest.at, reason: b.cancelRequest.reason, refundEstimate: b.cancelRequest.refundEstimate || 0, note: b.cancelRequest.note || '', decidedAt: b.cancelRequest.decidedAt || null }
       : null,
     actions: { canCancel: b.actions.canCancel && new Date() <= new Date(b.actions.cancelCutoffAt) && b.cancelRequest?.status !== 'pending', cancelCutoffAt: b.actions.cancelCutoffAt, refundIfCancelledNow: b.actions.policyRefund },
-    ticket: { qrData: b.status === 'confirmed' ? qrData(b) : null, instructions: INSTRUCTIONS(settings.cancellationCutoffHours) },
+    ticket: { qrData: b.status === 'confirmed' ? qrData(b) : null, instructions: INSTRUCTIONS(settings) },
     createdAt: b.createdAt,
   };
 }

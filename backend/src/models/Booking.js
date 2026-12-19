@@ -76,6 +76,7 @@ const bookingSchema = new mongoose.Schema(
 
     // Set while an online refund is being sent to Razorpay, so a double click cannot refund twice.
     refundLockAt: { type: Date, default: null },
+    reminderSentAt: { type: Date, default: null }, // "your bus leaves in 2 hours" push sent
     cancellation: {
       at: Date,
       by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
@@ -90,9 +91,19 @@ const bookingSchema = new mongoose.Schema(
       at: Date,
       reason: { type: String, trim: true, maxlength: 300 },
       refundEstimate: Number, // policy refund when the customer asked
+      seats: { type: [String], default: undefined }, // only these passengers (partial cancel); empty = whole booking
       decidedAt: Date,
       decidedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
       note: { type: String, trim: true, maxlength: 300 }, // admin's note to the customer
+    },
+
+    // Passengers cancelled out of a booking that is still running (partial cancel).
+    cancelledPassengers: {
+      type: [{
+        _id: false, name: String, age: Number, gender: String, seatNo: String,
+        at: Date, by: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, reason: String, refundAmount: Number,
+      }],
+      default: [],
     },
 
     // Every change of trip/date/seats, oldest first.

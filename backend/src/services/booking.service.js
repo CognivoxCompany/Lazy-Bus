@@ -15,6 +15,8 @@ const { findByPlaces, findByStops, describe } = require('../utils/segment');
 const { checkCoupon, reserveUse, releaseUse, discountFor } = require('./coupon.service');
 const { bookingAlerts, customerAlerts, couponLimitCheck } = require('./notification.service');
 const { activeHolds, assertNotHeld } = require('./seatLock.service');
+const inv = require('./seatInventory.service');
+const policy = require('../utils/refundPolicy');
 const payments = require('./payment.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -34,6 +36,7 @@ async function loadTrip(scheduleId, travelDate) {
   if (schedule.validFrom && travelDate < schedule.validFrom) throw ApiError.badRequest(`This schedule runs from ${schedule.validFrom}.`);
   if (schedule.validTo && travelDate > schedule.validTo) throw ApiError.badRequest(`This schedule ended on ${schedule.validTo}.`);
   if (!schedule.days.includes(weekdayOf(travelDate))) throw ApiError.badRequest('This bus does not run on the selected date.');
+  if ((schedule.offDates || []).includes(travelDate)) throw ApiError.badRequest('This bus does not run on the selected date (cancelled / holiday).');
 
   const departureAt = istToDate(travelDate, schedule.departureTime);
   if (departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed.');
@@ -41,16 +44,19 @@ async function loadTrip(scheduleId, travelDate) {
 }
 
 /** Seat map for one trip: every seat label and which are already taken. */
-async function seatMap(scheduleId, travelDate) {
+async function seatMap(scheduleId, travelDate, stops = {}) {
   if (!mongoose.isValidObjectId(scheduleId)) throw ApiError.notFound('Schedule not found.');
-  const schedule = await Schedule.findById(scheduleId).populate('bus', 'seatNumbers totalSeats name regNo type');
+  const schedule = await Schedule.findById(scheduleId).populate('bus', 'seatNumbers totalSeats name regNo type').populate('route');
   if (!schedule) throw ApiError.notFound('Schedule not found.');
-  const taken = await Seat.find({ schedule: schedule._id, travelDate }).select('seatNo -_id').lean();
-  const booked = taken.map((t) => t.seatNo);
-  const held = (await activeHolds(schedule._id, travelDate)).map((h) => h.seatNo).filter((s) => !booked.includes(s));
+  // Busy on the chosen part of the route (whole route when no stops are given).
+  const seg = stops.boarding || stops.dropping ? findByStops(schedule.route, stops.boarding, stops.dropping) : inv.wholeSeg(schedule.route);
+  const taken = await inv.takenSeats(schedule._id, travelDate, seg);
+  const booked = taken.seats;
+  const held = (await activeHolds(schedule._id, travelDate, seg)).map((h) => h.seatNo).filter((s) => !booked.includes(s));
   return {
     seatNumbers: schedule.bus.seatNumbers,
     booked,
+    blocked: taken.blocked, // held back by the admin (quota), shown separately
     held, // picked by a customer who is paying right now
     available: schedule.bus.seatNumbers.length - booked.length - held.length,
     baseFare: schedule.baseFare,
@@ -164,15 +170,16 @@ async function searchTrips(q) {
   const trips = schedules.filter((s) =>
     s.bus?.status === 'active' && s.operator?.status === 'active' &&
     (!s.validFrom || date >= s.validFrom) && (!s.validTo || date <= s.validTo) &&
+    !(s.offDates || []).includes(date) &&
     istToDate(date, s.departureTime) > now);
 
-  const taken = await Seat.aggregate([
-    { $match: { schedule: { $in: trips.map((t) => t._id) }, travelDate: date } },
-    { $group: { _id: '$schedule', n: { $sum: 1 } } },
-  ]);
-  const takenBy = new Map(taken.map((t) => [String(t._id), t.n]));
+  // Seats busy on each trip's searched part of the route (a seat free from Purnia onwards still counts as free).
+  const takenBy = await inv.busyCounts(date, new Map(trips.map((t) => [t._id, segOf.get(String(t.route._id))])));
   const heldBy = new Map();
-  (await activeHolds(trips.map((t) => t._id), date)).forEach((h) => heldBy.set(String(h.schedule), (heldBy.get(String(h.schedule)) || 0) + 1));
+  for (const t of trips) {
+    const n = (await activeHolds(t._id, date, segOf.get(String(t.route._id)))).length;
+    if (n) heldBy.set(String(t._id), n);
+  }
   const rules = await rulesForDate(date);
   const items = trips
     .map((s) => {
@@ -224,7 +231,9 @@ async function createBooking(input, admin) {
 
   const boardingPoint = pickStop(route, input.boardingPoint, 'boarding', route.fromCity);
   const droppingPoint = pickStop(route, input.droppingPoint, 'dropping', route.toCity);
-  await assertNotHeld(schedule._id, input.travelDate, seats);
+  const seg = findByStops(route, boardingPoint, droppingPoint);
+  await assertNotHeld(schedule._id, input.travelDate, seats, null, seg);
+  await inv.assertLadiesRule({ schedule: schedule._id, travelDate: input.travelDate, seg, bus, passengers: input.passengers.map((p) => ({ seatNo: p.seatNo.trim(), gender: p.gender })), settings });
 
   const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings, { boarding: boardingPoint, dropping: droppingPoint });
   let coupon = null;
@@ -249,7 +258,7 @@ async function createBooking(input, admin) {
           seats, fare, status: 'confirmed', paymentStatus: 'paid',
           paymentMethod: input.paymentMethod, channel: 'counter', createdBy: admin._id,
         }], { session });
-        await Seat.insertMany(seats.map((seatNo) => ({ schedule: schedule._id, travelDate: input.travelDate, seatNo, booking: booking._id })), { session });
+        await inv.reserve({ schedule: schedule._id, travelDate: input.travelDate, booking: booking._id, seats, seg }, session);
         if (coupon) await reserveUse(coupon.coupon._id, session);
         await Payment.create([{
           booking: booking._id, kind: 'payment', amount: fare.total, method: input.paymentMethod,
@@ -260,8 +269,8 @@ async function createBooking(input, admin) {
     } catch (e) {
       created = undefined;
       if (e.code === 11000 && /seats|schedule_1_travelDate_1_seatNo_1/.test(e.message)) {
-        const taken = await Seat.find({ schedule: schedule._id, travelDate: input.travelDate, seatNo: { $in: seats } }).lean();
-        throw ApiError.conflict(`Seat(s) ${taken.map((t) => t.seatNo).join(', ') || seats.join(', ')} already booked. Please pick other seats.`);
+        const taken = (await inv.takenSeats(schedule._id, input.travelDate, seg, seats)).seats;
+        throw ApiError.conflict(`Seat(s) ${taken.join(', ') || seats.join(', ')} already booked. Please pick other seats.`);
       }
       if (e.code === 11000 && attempt < 2) continue; // bookingNo / PNR collision – retry with new codes
       throw e;
@@ -356,20 +365,96 @@ async function getBooking(id) {
   const refunded = money(payments.filter((p) => p.kind === 'refund' && p.status === 'success').reduce((a, p) => a + p.amount, 0));
   booking.amounts = { paid, refunded, net: money(paid - refunded) };
   const departed = new Date(booking.departureAt) <= new Date();
-  const cutoffAt = new Date(new Date(booking.departureAt).getTime() - settings.cancellationCutoffHours * 3600 * 1000);
+  const cutoffAt = policy.cutoffAt(settings, booking.departureAt);
+  const percent = booking.status === 'confirmed' && !departed ? policy.refundPercent(settings, booking.departureAt) : 0;
   booking.actions = {
     canCancel: booking.status === 'confirmed' && !departed,
     canReschedule: booking.status === 'confirmed' && !departed,
     cancelCutoffAt: cutoffAt,
-    // Policy refund if cancelled now: everything paid except the convenience fee, before the cut-off.
-    policyRefund: booking.status === 'confirmed' && !departed && new Date() <= cutoffAt ? money(Math.max(0, paid - refunded - booking.fare.convenienceFee)) : 0,
+    // Policy refund if cancelled now: the refund slab's % of what was paid, minus the convenience fee.
+    policyRefund: policy.policyAmount(paid - refunded - booking.fare.convenienceFee, percent),
+    refundPercent: percent,
     maxRefund: money(paid - refunded),
   };
   return booking;
 }
 
+/**
+ * Online (Razorpay) payments: sends `refund` back to the original method before the booking is changed.
+ * A short lock on the booking stops two admins refunding the same booking at once. Returns the refund id ('' if none).
+ */
+async function gatewayRefund(booking, ledger, refund, reason) {
+  const onlinePay = booking.channel === 'online' ? ledger.find((p) => p.kind === 'payment' && /^pay_/.test(p.reference || '')) : null;
+  if (!(refund > 0 && onlinePay)) return '';
+  const lockedAt = new Date();
+  const lock = await Booking.updateOne(
+    { _id: booking._id, status: 'confirmed', $or: [{ refundLockAt: null }, { refundLockAt: { $lt: new Date(Date.now() - 2 * 60 * 1000) } }] },
+    { $set: { refundLockAt: lockedAt } }
+  );
+  if (!lock.modifiedCount) throw ApiError.conflict('This booking is already being cancelled. Please wait a moment and refresh.');
+  try {
+    const rf = await payments.refund(onlinePay.reference, refund, { booking: booking.bookingNo, reason: String(reason || '').trim().slice(0, 200) });
+    return rf.id;
+  } catch (e) {
+    await Booking.updateOne({ _id: booking._id, refundLockAt: lockedAt }, { $set: { refundLockAt: null } });
+    throw e;
+  }
+}
+
+/**
+ * Cancel only some passengers (seats) of a booking. Their share of the fare (by seat price) is refunded
+ * by the refund policy; the rest of the booking stays confirmed. All seats → the whole booking is cancelled.
+ */
+async function cancelSeats(id, { seats, reason, refundAmount }, by) {
+  if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
+  const booking = await Booking.findById(id);
+  if (!booking) throw ApiError.notFound('Booking not found.');
+  const pick = [...new Set((seats || []).map((x) => String(x).trim()))];
+  if (!pick.length || pick.length >= booking.seats.length) return cancelBooking(id, { reason, refundAmount }, by);
+  const bad = pick.filter((x) => !booking.seats.includes(x));
+  if (bad.length) throw ApiError.badRequest(`Seat(s) ${bad.join(', ')} are not on this booking.`);
+  if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be cancelled.');
+  if (booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
+
+  const settings = await getSettingsDoc();
+  const ledger = await Payment.find({ booking: booking._id, status: 'success' }).lean();
+  const netPaid = money(ledger.reduce((a, p) => a + (p.kind === 'payment' ? p.amount : -p.amount), 0));
+  const price = { seatFare: booking.fare.seatFare, sleeperFare: booking.fare.sleeperFare };
+  const share = seatTotalOf(price, pick) / Math.max(1, seatTotalOf(price, booking.seats));
+  const maxForSeats = money(netPaid * share);
+  const policyRefund = policy.policyAmount((netPaid - booking.fare.convenienceFee) * share, policy.refundPercent(settings, booking.departureAt));
+  let refund = policyRefund;
+  if (refundAmount !== undefined) {
+    if (refundAmount > maxForSeats) throw ApiError.badRequest(`Refund for these seats cannot be more than ₹${maxForSeats}.`);
+    refund = money(refundAmount);
+  }
+  const why = String(reason || '').trim() || 'Passenger cancelled';
+  const refundReference = await gatewayRefund(booking, ledger, refund, why);
+  const gone = booking.passengers.filter((p) => pick.includes(p.seatNo));
+  await mongoose.connection.transaction(async (session) => {
+    const updated = await Booking.findOneAndUpdate(
+      { _id: booking._id, status: 'confirmed', seats: { $all: pick } },
+      {
+        $pull: { passengers: { seatNo: { $in: pick } }, seats: { $in: pick } },
+        $push: { cancelledPassengers: { $each: gone.map((p) => ({ name: p.name, age: p.age, gender: p.gender, seatNo: p.seatNo, at: new Date(), by: by?._id, reason: why, refundAmount: money(refund / gone.length) })) } },
+        $set: { refundLockAt: null, ...(refund > 0 && { paymentStatus: 'partially_refunded' }) },
+      },
+      { session, new: true }
+    );
+    if (!updated) throw ApiError.conflict('This booking was changed by someone else. Reload and try again.');
+    await Seat.deleteMany({ booking: booking._id, seatNo: { $in: pick } }, { session });
+    if (refund > 0) {
+      await Payment.create([{ booking: booking._id, kind: 'refund', amount: refund, method: booking.paymentMethod, reference: refundReference, createdBy: by?._id }], { session });
+    }
+  });
+  const result = await getBooking(booking._id);
+  const { customerAlerts: ca } = require('./notification.service');
+  await ca.partCancelled(result, pick, refund);
+  return { booking: result, policyRefund, refund };
+}
+
 /** Refund policy: before the cut-off → everything except the convenience fee; after → nothing. Admin may override. */
-async function cancelBooking(id, { reason, refundAmount }, admin) {
+async function cancelBooking(id, { reason, refundAmount, fullRefund = false, tripCancelled = false }, admin) {
   if (!mongoose.isValidObjectId(id)) throw ApiError.notFound('Booking not found.');
   const settings = await getSettingsDoc();
   const booking = await Booking.findById(id);
@@ -379,32 +464,15 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
 
   const ledger = await Payment.find({ booking: booking._id, status: 'success' }).lean();
   const netPaid = money(ledger.reduce((a, p) => a + (p.kind === 'payment' ? p.amount : -p.amount), 0));
-  const cutoff = new Date(booking.departureAt.getTime() - settings.cancellationCutoffHours * 3600 * 1000);
-  const policyRefund = new Date() <= cutoff ? money(Math.max(0, netPaid - booking.fare.convenienceFee)) : 0;
-  let refund = policyRefund;
+  const policyRefund = policy.policyAmount(netPaid - booking.fare.convenienceFee, policy.refundPercent(settings, booking.departureAt));
+  // The operator cancelled the trip: everything paid comes back, convenience fee included.
+  let refund = fullRefund ? netPaid : policyRefund;
   if (refundAmount !== undefined) {
     if (refundAmount > netPaid) throw ApiError.badRequest(`Refund cannot be more than the amount paid (₹${netPaid}).`);
     refund = money(refundAmount);
   }
 
-  // Online (Razorpay) payments: send the refund to the original method before closing the booking.
-  const onlinePay = booking.channel === 'online' ? ledger.find((p) => p.kind === 'payment' && /^pay_/.test(p.reference || '')) : null;
-  let refundReference = '';
-  if (refund > 0 && onlinePay) {
-    const lockedAt = new Date();
-    const lock = await Booking.updateOne(
-      { _id: booking._id, status: 'confirmed', $or: [{ refundLockAt: null }, { refundLockAt: { $lt: new Date(Date.now() - 2 * 60 * 1000) } }] },
-      { $set: { refundLockAt: lockedAt } }
-    );
-    if (!lock.modifiedCount) throw ApiError.conflict('This booking is already being cancelled. Please wait a moment and refresh.');
-    try {
-      const rf = await payments.refund(onlinePay.reference, refund, { booking: booking.bookingNo, reason: reason.trim().slice(0, 200) });
-      refundReference = rf.id;
-    } catch (e) {
-      await Booking.updateOne({ _id: booking._id, refundLockAt: lockedAt }, { $set: { refundLockAt: null } });
-      throw e;
-    }
-  }
+  const refundReference = await gatewayRefund(booking, ledger, refund, reason);
 
   await mongoose.connection.transaction(async (session) => {
     const updated = await Booking.findOneAndUpdate(
@@ -433,8 +501,8 @@ async function cancelBooking(id, { reason, refundAmount }, admin) {
   );
   const result = await getBooking(booking._id);
   await bookingAlerts.cancelled(result, refund, admin._id);
-  await customerAlerts.cancelled(result, refund);
-  return { booking: result, policyRefund };
+  await customerAlerts.cancelled(result, refund, tripCancelled ? reason : '');
+  return { booking: result, policyRefund, refund };
 }
 
 /**
@@ -460,7 +528,8 @@ async function rescheduleBooking(id, input, admin) {
   if (invalid.length) throw ApiError.badRequest(`Seat(s) ${invalid.join(', ')} do not exist on this bus.`);
   const sameTrip = String(schedule._id) === String(booking.schedule) && input.travelDate === booking.travelDate;
   if (sameTrip && seats.join() === booking.seats.join()) throw ApiError.badRequest('Nothing to change: same trip and same seats.');
-  await assertNotHeld(schedule._id, input.travelDate, seats);
+  const seg = inv.segOfBooking(route, booking.boardingPoint, booking.droppingPoint);
+  await assertNotHeld(schedule._id, input.travelDate, seats, null, seg);
 
   // New trip is priced the same way as a new booking (rules + surge on current occupancy).
   // Same boarding / dropping stops as before (the route does not change).
@@ -496,7 +565,7 @@ async function rescheduleBooking(id, input, admin) {
       );
       if (!updated) throw ApiError.conflict('This booking was changed by someone else. Reload and try again.');
       await Seat.deleteMany({ booking: booking._id }, { session });
-      await Seat.insertMany(seats.map((seatNo) => ({ schedule: schedule._id, travelDate: input.travelDate, seatNo, booking: booking._id })), { session });
+      await inv.reserve({ schedule: schedule._id, travelDate: input.travelDate, booking: booking._id, seats, seg }, session);
       if (diff !== 0) {
         await Payment.create([{
           booking: booking._id, kind: diff > 0 ? 'payment' : 'refund', amount: Math.abs(diff), method,
@@ -558,4 +627,4 @@ async function listPayments(q) {
   return { ...pageResult(items, total, page), summary };
 }
 
-module.exports = { loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };
+module.exports = { cancelSeats, loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };

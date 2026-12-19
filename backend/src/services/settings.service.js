@@ -7,7 +7,7 @@ const KEY = 'platform';
 const PAYMENT_KEYS = ['razorpayEnabled', 'upiEnabled', 'walletEnabled', 'codEnabled'];
 const PUBLIC_FIELDS = [
   'platformName', 'tagline', 'companyName', 'supportEmail', 'supportPhone', 'currency', 'timezone',
-  'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours',
+  'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours', 'refundSlabs', 'ladiesSeatRule',
   ...PAYMENT_KEYS, 'maintenanceMode',
 ];
 

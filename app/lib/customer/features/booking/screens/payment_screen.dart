@@ -54,6 +54,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
             bus.scheduleId,
             bus.travelDate,
             _draft.seats,
+            boarding: _draft.boardingName,
+            dropping: _draft.droppingName,
           );
         } catch (_) {}
       }();
@@ -94,7 +96,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
       _checkout = null;
       final bus = _draft.bus!;
       _api
-          .holdSeats(bus.scheduleId, bus.travelDate, _draft.seats)
+          .holdSeats(
+            bus.scheduleId,
+            bus.travelDate,
+            _draft.seats,
+            boarding: _draft.boardingName,
+            dropping: _draft.droppingName,
+          )
           .then((t) => _draft.holdExpiresAt = t)
           .catchError((_) => null);
     } catch (e) {

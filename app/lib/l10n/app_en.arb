@@ -328,7 +328,13 @@
   "popular": "Popular",
   "perSeat": "per seat",
   "sleeperFare": "Sleeper {price}",
-  "@sleeperFare": { "placeholders": { "price": { "type": "String" } } },
+  "@sleeperFare": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
   "seatsAvailable": "{count, plural, =1{1 Seat Available} other{{count} Seats Available}}",
   "@seatsAvailable": {
     "placeholders": {
@@ -1439,6 +1445,45 @@
   "@appNotInstalled": {
     "placeholders": {
       "app": {
+        "type": "String"
+      }
+    }
+  },
+  "busRunningLate": "Bus is running about {minutes} min late",
+  "@busRunningLate": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "tripHelp": "Trip help",
+  "openMap": "Open map",
+  "callPickup": "Call pickup",
+  "driverRole": "Driver",
+  "conductorRole": "Conductor",
+  "callAction": "Call",
+  "nextAvailableOn": "Next bus on {date}",
+  "@nextAvailableOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noBusTryDate": "No bus on this date. Try {date}",
+  "@noBusTryDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelWhoQ": "Which passengers are cancelling?",
+  "cancelledRefundOnWay": "Cancelled. Refund of {amount} is on its way.",
+  "@cancelledRefundOnWay": {
+    "placeholders": {
+      "amount": {
         "type": "String"
       }
     }

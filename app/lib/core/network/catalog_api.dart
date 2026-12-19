@@ -97,7 +97,15 @@ class TripSearch {
   final List<Bus> buses;
   final int convenienceFee;
   final int maxSeatsPerBooking;
-  const TripSearch(this.buses, this.convenienceFee, this.maxSeatsPerBooking);
+
+  /// No bus that day: the next date a bus runs (null if none soon).
+  final DateTime? nextDate;
+  const TripSearch(
+    this.buses,
+    this.convenienceFee,
+    this.maxSeatsPerBooking, [
+    this.nextDate,
+  ]);
 }
 
 /// Public (no login) catalogue calls: cities, home, bus search, trip details.
@@ -196,6 +204,7 @@ class CatalogApi {
           .toList(),
       ((pricing['convenienceFee'] ?? 0) as num).round(),
       ((pricing['maxSeatsPerBooking'] ?? 6) as num).toInt(),
+      DateTime.tryParse('${data['nextDate'] ?? ''}'),
     );
   }
 

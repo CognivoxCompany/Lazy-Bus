@@ -37,6 +37,9 @@ const stopRules = {
   type: r.optional(r.oneOf('Stop type', C.STOP_TYPES)),
   offsetMinutes: r.optional(r.number('Minutes after departure', 0, 4320, { integer: true })),
   fare: r.optional(r.number('Stop fare', 0, 50000)),
+  address: r.optional(r.text('Stop address', 200, { min: 0 })),
+  phone: r.optional(r.text('Stop phone', 20, { min: 0, pattern: /^$|^[0-9+ -]{6,20}$/, msg: 'Enter a valid stop phone number.' })),
+  mapUrl: r.optional(r.text('Map link', 500, { min: 0, pattern: /^$|^https:\/\/\S+$/, msg: 'Map link must start with https://' })),
 };
 const routeRules = {
   code: r.text('Route code', 20, { min: 3, pattern: /^[A-Za-z0-9-]+$/, msg: 'Route code may only use letters, digits and - (e.g. DEL-JAI).' }),
@@ -44,6 +47,7 @@ const routeRules = {
   toCity: r.text('To city', 80),
   distanceKm: r.number('Distance (km)', 1, 5000),
   durationMinutes: r.number('Duration (minutes)', 10, 4320, { integer: true }),
+  departureTime: r.optional(r.time('Departure time')),
   stops: r.optional(r.list('Stops', r.objectOf(stopRules), { max: 40 })),
   status: r.optional(r.oneOf('Status', C.ROUTE_STATUS)),
 };
@@ -58,6 +62,7 @@ const scheduleRules = {
   sleeperFare: r.optional(r.rule((v) => (v === null || (typeof v === 'number' && v >= 1 && v <= 50000) ? null : 'Sleeper fare must be between 1 and 50000.'))),
   validFrom: r.optional(r.isoDate('Valid from')),
   validTo: r.optional(r.isoDate('Valid to')),
+  offDates: r.optional(r.list('Off dates', (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? null : 'off dates must be YYYY-MM-DD.'), { max: 120, unique: true })),
   status: r.optional(r.oneOf('Status', C.SCHEDULE_STATUS)),
 };
 

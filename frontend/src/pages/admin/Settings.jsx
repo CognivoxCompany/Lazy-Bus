@@ -9,7 +9,7 @@ const EDITABLE = [
   'commissionRate', 'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours',
   'razorpayEnabled', 'upiEnabled', 'walletEnabled', 'codEnabled',
   'smsAlerts', 'emailAlerts', 'pushNotifications',
-  'maintenanceMode', 'autoApproveRefunds', 'cloudinaryUploadPreset',
+  'maintenanceMode', 'autoApproveRefunds', 'cloudinaryUploadPreset', 'refundSlabs', 'ladiesSeatRule',
 ];
 const NUMERIC = ['commissionRate', 'convenienceFee', 'gstRate', 'maxSeatsPerBooking', 'cancellationCutoffHours'];
 
@@ -56,6 +56,11 @@ export default function SettingsPage() {
       let v = settings[k];
       if (NUMERIC.includes(k)) v = v === '' ? NaN : Number(v);
       if (typeof v === 'string') v = v.trim();
+      if (k === 'refundSlabs') {
+        v = (v || []).map((x) => ({ hours: Number(x.hours), percent: Number(x.percent) }));
+        if (JSON.stringify(v) !== JSON.stringify(saved[k] || [])) out[k] = v;
+        return;
+      }
       if (v !== saved[k]) out[k] = v;
     });
     return out;
@@ -214,7 +219,47 @@ export default function SettingsPage() {
                 <div className="form-field">
                   <label>Cancellation Cut-off (hours before departure)</label>
                   <input type="number" className="form-control" value={settings.cancellationCutoffHours} onChange={(e) => setSettings({ ...settings, cancellationCutoffHours: e.target.value })} />
+                  <span style={{ fontSize: 11.5, color: '#64748b' }}>Sirf tab lagta hai jab neeche koi refund slab nahi hai (tab cut-off se pehle poora paisa wapas).</span>
                 </div>
+                <div className="form-field" style={{ gridColumn: '1 / -1' }}>
+                  <label>Refund slabs — departure se kitne ghante pehle cancel par kitna % wapas</label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    {(settings.refundSlabs || []).map((sl, i) => (
+                      <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <input type="number" min={0} max={720} className="form-control" style={{ width: 110 }} value={sl.hours}
+                          onChange={(e) => setSettings({ ...settings, refundSlabs: settings.refundSlabs.map((x, j) => (j === i ? { ...x, hours: e.target.value } : x)) })} />
+                        <span style={{ fontSize: 12.5 }}>ghante ya zyada pehle →</span>
+                        <input type="number" min={0} max={100} className="form-control" style={{ width: 90 }} value={sl.percent}
+                          onChange={(e) => setSettings({ ...settings, refundSlabs: settings.refundSlabs.map((x, j) => (j === i ? { ...x, percent: e.target.value } : x)) })} />
+                        <span style={{ fontSize: 12.5 }}>% refund</span>
+                        <button type="button" className="tbl-icon-btn danger" onClick={() => setSettings({ ...settings, refundSlabs: settings.refundSlabs.filter((_, j) => j !== i) })}>×</button>
+                      </div>
+                    ))}
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="btn btn-outline btn-sm" disabled={(settings.refundSlabs || []).length >= 6}
+                        onClick={() => setSettings({ ...settings, refundSlabs: [...(settings.refundSlabs || []), { hours: '', percent: '' }] })}>+ Slab jodein</button>
+                      {!(settings.refundSlabs || []).length && (
+                        <button type="button" className="btn btn-outline btn-sm"
+                          onClick={() => setSettings({ ...settings, refundSlabs: [{ hours: 24, percent: 90 }, { hours: 12, percent: 75 }, { hours: 4, percent: 50 }] })}>Aam slab bharein (24h 90%, 12h 75%, 4h 50%)</button>
+                      )}
+                    </div>
+                    <span style={{ fontSize: 11.5, color: '#64748b' }}>Convenience fee kabhi wapas nahi hoti. Sabse chhote slab ke baad cancel par kuch wapas nahi. Bus operator ki taraf se trip cancel ho to hamesha poora paisa wapas.</span>
+                  </div>
+                </div>
+                {[
+                  { key: 'autoApproveRefunds', title: 'Customer cancellation apne aap approve', desc: 'Customer app se cancel kare to admin ka intezaar nahi — slab ke hisaab se refund turant shuru.' },
+                  { key: 'ladiesSeatRule', title: 'Ladies seat rule', desc: 'Kisi mahila passenger ke bagal wali seat par purush booking nahi kar sakta.' },
+                ].map((item) => (
+                  <div key={item.key} style={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: 14, borderRadius: 12, border: '1px solid #e5ecf6' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 14 }}>{item.title}</div>
+                      <div style={{ fontSize: 12.5, color: '#64748b' }}>{item.desc}</div>
+                    </div>
+                    <button type="button" className={`toggle-switch ${settings[item.key] !== false && (item.key === 'ladiesSeatRule' || settings[item.key]) ? 'on' : ''}`} onClick={() => setSettings((p) => ({ ...p, [item.key]: !(p[item.key] !== false && (item.key === 'ladiesSeatRule' || p[item.key])) }))}>
+                      <div className="toggle-knob" />
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
 
@@ -336,7 +381,6 @@ export default function SettingsPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {[
                   { key: 'maintenanceMode', title: 'Platform Maintenance Mode', desc: 'Temporarily pause public bookings during scheduled upgrades' },
-                  { key: 'autoApproveRefunds', title: 'Auto-Approve Low-Risk Wallet Refunds', desc: 'Automatically process wallet refunds under ₹1,500' },
                 ].map((item) => (
                   <div
                     key={item.key}

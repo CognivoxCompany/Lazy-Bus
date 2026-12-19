@@ -22,8 +22,10 @@ exports.quote = asyncHandler(async (req, res) => {
 });
 
 exports.cancel = asyncHandler(async (req, res) => {
-  const result = await bookingService.cancelBooking(req.params.id, req.body, req.user);
-  sendSuccess(res, { message: 'Booking cancelled', data: result });
+  const result = req.body.seats?.length
+    ? await bookingService.cancelSeats(req.params.id, req.body, req.user)
+    : await bookingService.cancelBooking(req.params.id, req.body, req.user);
+  sendSuccess(res, { message: req.body.seats?.length ? 'Passenger(s) cancelled' : 'Booking cancelled', data: result });
 });
 
 exports.reschedule = asyncHandler(async (req, res) => {
@@ -42,7 +44,10 @@ exports.listPayments = asyncHandler(async (req, res) => {
 exports.seatMap = asyncHandler(async (req, res) => {
   const { date } = req.query;
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date query must be YYYY-MM-DD.');
-  sendSuccess(res, { message: 'Seat map fetched', data: await bookingService.seatMap(req.params.id, date) });
+  sendSuccess(res, { message: 'Seat map fetched', data: await bookingService.seatMap(req.params.id, date, {
+    boarding: typeof req.query.boarding === 'string' ? req.query.boarding.trim().slice(0, 120) : '',
+    dropping: typeof req.query.dropping === 'string' ? req.query.dropping.trim().slice(0, 120) : '',
+  }) });
 });
 
 

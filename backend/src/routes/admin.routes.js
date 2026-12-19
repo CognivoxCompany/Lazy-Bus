@@ -125,6 +125,20 @@ router.post('/cancel-requests/:id/approve', validate(bv.approveCancelSchema), bo
 router.post('/cancel-requests/:id/reject', validate(bv.rejectCancelSchema), bookingCtrl.rejectCancel);
 router.post('/bookings/:id/reschedule', validate(bv.rescheduleBookingSchema), bookingCtrl.reschedule);
 router.get('/trips', bookingCtrl.searchTrips);
+
+// Day-of-travel work on one trip (schedule + date): chart, cancel, delay, seat blocks, crew, boarding check.
+const tripOps = require('../controllers/admin/tripOps.controller');
+const tov = require('../validators/tripOps.validator');
+const T = '/trip-ops/:scheduleId/:date';
+router.get('/trip-ops', tripOps.list);
+router.get(T, tripOps.manifest);
+router.post(`${T}/cancel`, validate(tov.cancelSchema), tripOps.cancel);
+router.post(`${T}/reopen`, tripOps.reopen);
+router.post(`${T}/delay`, validate(tov.delaySchema), tripOps.delay);
+router.post(`${T}/blocks`, validate(tov.blockSchema), tripOps.block);
+router.delete(`${T}/blocks/:blockId`, tripOps.unblock);
+router.put(`${T}/crew`, validate(tov.crewSchema), tripOps.crew);
+router.post(`${T}/boarding`, validate(tov.boardingSchema), tripOps.boarding);
 router.get('/payments', bookingCtrl.listPayments);
 
 // Users (customers + admins). Admins are only created via the seed script.

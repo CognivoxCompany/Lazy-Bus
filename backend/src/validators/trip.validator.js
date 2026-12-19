@@ -48,6 +48,8 @@ module.exports = {
   }),
   cancelSchema: r.schema({
     reason: r.optional(r.text('Reason', 300, { min: 0 })),
+    // Cancel only these passengers (seat labels); leave out for the whole ticket.
+    seats: r.optional(r.list('Seats', (v) => (typeof v === 'string' && /^[A-Za-z0-9-]{1,10}$/.test(v) ? null : 'seat labels are invalid.'), { min: 1, max: 10, unique: true })),
   }),
   verifyPaymentSchema: r.schema({
     razorpay_order_id: r.text('razorpay_order_id', 60, { pattern: /^order_[A-Za-z0-9]+$/, msg: 'razorpay_order_id is invalid.' }),
@@ -58,5 +60,7 @@ module.exports = {
     scheduleId: r.objectId('Schedule'),
     travelDate: r.isoDate('Travel date'),
     seats: r.list('Seats', seatNo, { min: 1, max: 10 }),
+    boardingPoint: r.optional(r.text('Boarding point', 120, { min: 0 })),
+    droppingPoint: r.optional(r.text('Dropping point', 120, { min: 0 })),
   }),
 };
