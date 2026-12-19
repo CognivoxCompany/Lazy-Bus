@@ -2630,4 +2630,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String cancelledRefundOnWay(String amount) {
     return 'Cancelled. Refund of $amount is on its way.';
   }
+
+  @override
+  String arrivesLeaves(String arrive, String leave) {
+    return 'Arrives $arrive • leaves $leave';
+  }
 }

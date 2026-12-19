@@ -16,7 +16,7 @@ export const fmtDuration = (min) => {
 };
 const KIND_LABEL = { boarding: 'Boarding', dropping: 'Dropping', both: 'Boarding & Dropping' };
 const KIND_HINT = { boarding: 'Customer yahan se bus pakad sakta hai', dropping: 'Customer yahan utar sakta hai', both: 'Yahan chadh bhi sakte hain aur utar bhi sakte hain' };
-const STOP_COLS = '22px minmax(0,1.4fr) minmax(0,1fr) 104px 112px 84px 104px 104px';
+const STOP_COLS = '22px minmax(0,1.4fr) minmax(0,1fr) 100px 108px 108px 80px 96px 104px';
 
 /* ---- clock helpers: a stop's time is a clock time + day (Din 1, 2, 3); the API keeps minutes after the first stop ---- */
 export const clockMin = (t) => {
@@ -60,6 +60,7 @@ const routeToForm = (r) => {
       return {
         name: st.name, city: st.city || '', type: st.type,
         time: start ? minClock(at) : '', day: String(Math.floor(at / 1440) + 1),
+        leave: start && st.haltMinutes ? minClock(at + st.haltMinutes) : '',
         fare: full ? shownFare(st.type, Number(st.fare) || 0, full) : '',
         address: st.address || '', phone: st.phone || '', mapUrl: st.mapUrl || '',
         more: Boolean(st.address || st.phone || st.mapUrl),
@@ -74,22 +75,34 @@ const reverseForm = (f) => {
   const start = clockMin(f.stops[0]?.time) ?? 0;
   const abs = f.stops.map((s) => (s.day - 1) * 1440 + (clockMin(s.time) ?? start));
   const span = n ? abs[n - 1] - abs[0] : 0;
+  const halt = f.stops.map((s, i) => haltOf(s, i, n));
   const full = Number(f.fullFare) || 0;
   const flip = { boarding: 'dropping', dropping: 'boarding', both: 'both' };
   const stops = [...f.stops].reverse().map((s, k) => {
     const i = n - 1 - k; // index in the original
-    const offset = span - (abs[i] - abs[0]);
+    // The return bus reaches this stop as far before the end as the up bus left it after the start.
+    const offset = span - (abs[i] + halt[i] - abs[0]);
     const cum = full - cumOf(s, full);
     const type = flip[s.type];
-    return { ...s, type, time: minClock(start + offset), day: String(Math.floor((start + offset) / 1440) + 1), fare: full ? shownFare(type, cum, full) : '' };
+    return {
+      ...s, type, time: minClock(start + offset), day: String(Math.floor((start + offset) / 1440) + 1),
+      leave: halt[i] ? minClock(start + offset + halt[i]) : '', fare: full ? shownFare(type, cum, full) : '',
+    };
   });
   const code = f.code.split('-').reverse().join('-');
   return { ...f, _id: undefined, code, fromCity: f.toCity, toCity: f.fromCity, stops };
 };
 
 const filled = (v) => String(v ?? '').trim() !== '';
+
+/** Minutes the bus waits at a stop: "Chali" time − "Pahunchi" time (next day if it is earlier). None at the first / last stop. */
+function haltOf(s, i, n) {
+  if (i === 0 || i === n - 1 || !s.leave || !s.time) return 0;
+  const d = clockMin(s.leave) - clockMin(s.time);
+  return d < 0 ? d + 1440 : d;
+}
 const EMPTY_ROUTE = { code: '', fromCity: '', toCity: '', distanceKm: '', hours: '', minutes: '0', status: 'active', fullFare: '', stops: [] };
-const EMPTY_STOP = { name: '', city: '', type: 'both', time: '', day: '1', fare: '', address: '', phone: '', mapUrl: '', more: false };
+const EMPTY_STOP = { name: '', city: '', type: 'both', time: '', leave: '', day: '1', fare: '', address: '', phone: '', mapUrl: '', more: false };
 
 /* ============================ STOPS (stations / points) ============================ */
 function StopsView({ mode }) {
@@ -211,14 +224,16 @@ function RouteForm({ initial, onClose, onSaved }) {
   // Rupees from the first stop, per stop: first ₹0, last = full route fare.
   const cums = form.stops.map((s, i) => (i === 0 ? 0 : i === n - 1 ? full : filled(s.fare) ? cumOf(s, full) : null));
 
+  const halts = form.stops.map((s, i) => haltOf(s, i, n));
   const warnOf = (s, i) => {
     const off = offsetOf(s, i);
-    const prevOff = i > 0 ? offsetOf(form.stops[i - 1], i - 1) : null;
+    const prevOff = i > 0 && offsetOf(form.stops[i - 1], i - 1) !== null ? offsetOf(form.stops[i - 1], i - 1) + halts[i - 1] : null;
     if (!s.name.trim()) return 'Stop ka naam bharein';
     if (!s.city.trim()) return 'City bharein (search isi se hota hai)';
     if (!filled(s.time)) return i === 0 ? 'Bus chalne ka time bharein' : 'Time bharein';
     if (i > 0 && off !== null && off < 0) return 'Pehle stop se pehle ka time — Din badhayein?';
-    if (i > 0 && off !== null && prevOff !== null && off < prevOff) return 'Pichhle stop se pehle ka time — Din badhayein?';
+    if (i > 0 && off !== null && prevOff !== null && off < prevOff) return 'Pichhle stop se bus chalne se pehle ka time — Din badhayein?';
+    if (halts[i] > 720) return 'Bus 12 ghante se zyada nahi ruk sakti — Chali time dekhein';
     if (off !== null && off > 4320) return 'Safar 3 din se lamba nahi ho sakta';
     if (i === 0 && s.type === 'dropping') return 'Pehla stop dropping nahi hona chahiye';
     if (i === n - 1 && n > 1 && s.type === 'boarding') return 'Aakhri stop boarding nahi hona chahiye';
@@ -246,7 +261,7 @@ function RouteForm({ initial, onClose, onSaved }) {
       ...(n ? { departureTime: form.stops[0].time } : {}),
       stops: form.stops.map((s, i) => ({
         name: s.name.trim(), city: s.city.trim(), type: s.type,
-        offsetMinutes: i === n - 1 && n > 1 ? duration : offsetOf(s, i), fare: cums[i] ?? 0,
+        offsetMinutes: i === n - 1 && n > 1 ? duration : offsetOf(s, i), haltMinutes: halts[i], fare: cums[i] ?? 0,
         address: s.address.trim(), phone: s.phone.trim(), mapUrl: s.mapUrl.trim(),
       })),
     };
@@ -321,7 +336,7 @@ function RouteForm({ initial, onClose, onSaved }) {
 
       <div style={{ marginTop: 10, padding: '10px 12px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12, color: '#475569', lineHeight: 1.6 }}>
         <div><strong>Kram:</strong> stops safar ke kram me — pehla stop jahan se bus chalti hai, aakhri jahan safar khatam. Kram badalne ke liye ↑ ↓.</div>
-        <div><strong>Time:</strong> har stop par bus pahunchne ka <u>ghadi ka time</u> (jaise 4:45 PM). Pehle stop ka time = bus chalne ka time. Raat 12 baje ke baad wale stops par <strong>Din 2</strong> chunein.</div>
+        <div><strong>Time:</strong> har stop par bus <strong>pahunchne</strong> ka <u>ghadi ka time</u> (jaise Begusarai 11:30). Bus wahan rukti hai to <strong>Chali</strong> me chalne ka time (jaise 14:25), warna khaali chhodein. Pehle stop ka time = bus chalne ka time. Raat 12 baje ke baad wale stops par <strong>Din 2</strong> chunein.</div>
         <div><strong>Kiraya:</strong> upar "Poore route ka kiraya" bharein (jaise ₹1299).{' '}
           <span className="status-badge badge-success" style={{ fontSize: 10.5 }}>Boarding</span> stop par: <em>yahan se aakhri stop tak</em> kitna (jaise Purnia ₹1150).{' '}
           <span className="status-badge badge-warning" style={{ fontSize: 10.5 }}>Dropping</span> / <span className="status-badge badge-info" style={{ fontSize: 10.5 }}>Both</span> stop par: <em>pehle stop se yahan tak</em> kitna (jaise Lucknow ₹700).{' '}
@@ -337,7 +352,7 @@ function RouteForm({ initial, onClose, onSaved }) {
       {n > 0 && (
         <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'grid', gridTemplateColumns: STOP_COLS, gap: 8, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.3 }}>
-            <span style={{ textAlign: 'center' }}>#</span><span>Stop / Landmark *</span><span>City *</span><span>Type</span><span>Time *</span><span>Din</span><span>Kiraya ₹ *</span><span />
+            <span style={{ textAlign: 'center' }}>#</span><span>Stop / Landmark *</span><span>City *</span><span>Type</span><span>Pahunchi *</span><span>Chali</span><span>Din</span><span>Kiraya ₹ *</span><span />
           </div>
           {form.stops.map((s, i) => {
             const warn = warns[i];
@@ -356,6 +371,9 @@ function RouteForm({ initial, onClose, onSaved }) {
                     <option value="both">Both</option>
                   </select>
                   <input type="time" className="form-control" value={s.time} onChange={(e) => setStop(i, 'time', e.target.value)} title={i === 0 ? 'Bus chalne ka time' : 'Bus yahan kitne baje pahunchti hai'} />
+                  {i === 0 || i === n - 1
+                    ? <span style={{ fontSize: 11, color: '#94a3b8', textAlign: 'center' }}>{i === 0 ? 'yahin se chalti' : 'safar khatam'}</span>
+                    : <input type="time" className="form-control" value={s.leave} onChange={(e) => setStop(i, 'leave', e.target.value)} title="Bus yahan rukti hai to kitne baje chalti hai (khaali = turant)" />}
                   <select className="form-control" disabled={i === 0} value={i === 0 ? '1' : s.day} onChange={(e) => setStop(i, 'day', e.target.value)}>
                     {DAY_LABEL.map((d, k) => <option key={d} value={String(k + 1)}>{d}</option>)}
                   </select>
@@ -371,7 +389,7 @@ function RouteForm({ initial, onClose, onSaved }) {
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: STOP_COLS, gap: 8, fontSize: 11, marginTop: 2 }}>
                   <span /><span style={{ gridColumn: '2 / 5', color: warn ? '#dc2626' : '#94a3b8' }}>{warn || (i === 0 ? 'Bus yahin se chalti hai' : KIND_HINT[s.type])}</span>
-                  <span style={{ color: '#64748b', whiteSpace: 'nowrap', gridColumn: '5 / 7' }}><Clock size={10} style={{ verticalAlign: -1 }} /> {s.time ? to12(s.time) : '—'}{off !== null && i > 0 ? ` · +${fmtDuration(Math.max(0, off))}` : ''}</span>
+                  <span style={{ color: '#64748b', whiteSpace: 'nowrap', gridColumn: '5 / 8' }}><Clock size={10} style={{ verticalAlign: -1 }} /> {s.time ? to12(s.time) : '—'}{halts[i] ? ` → ${to12(s.leave)} (${fmtDuration(halts[i])} ruke)` : ''}{off !== null && i > 0 ? ` · +${fmtDuration(Math.max(0, off))}` : ''}</span>
                   <span style={{ color: '#64748b', whiteSpace: 'nowrap' }}>{fareHint}</span>
                 </div>
                 {s.more && (
@@ -538,7 +556,7 @@ function RouteList() {
                   {st.address && <div style={{ fontSize: 11.5, color: '#64748b' }}>{st.address}{st.phone ? ` • ${st.phone}` : ''}</div>}
                 </div>
                 <span style={{ display: 'flex', gap: 6 }}>
-                  {(preview.departureTime || preview.stats?.firstDeparture) && <span className="status-badge badge-neutral">{to12(minClock((clockMin(preview.departureTime || preview.stats.firstDeparture)) + st.offsetMinutes))}</span>}
+                  {(preview.departureTime || preview.stats?.firstDeparture) && <span className="status-badge badge-neutral">{to12(minClock((clockMin(preview.departureTime || preview.stats.firstDeparture)) + st.offsetMinutes))}{st.haltMinutes ? ` → ${to12(minClock((clockMin(preview.departureTime || preview.stats.firstDeparture)) + st.offsetMinutes + st.haltMinutes))}` : ''}</span>}
                   <span className="status-badge badge-neutral">+{fmtDuration(st.offsetMinutes)}</span>
                   <span className="status-badge badge-info">₹{st.fare || 0}</span>
                 </span>

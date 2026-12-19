@@ -36,6 +36,7 @@ const stopRules = {
   city: r.optional(r.text('Stop city', 80, { min: 0 })),
   type: r.optional(r.oneOf('Stop type', C.STOP_TYPES)),
   offsetMinutes: r.optional(r.number('Minutes after departure', 0, 4320, { integer: true })),
+  haltMinutes: r.optional(r.number('Halt at stop (minutes)', 0, 720, { integer: true })),
   fare: r.optional(r.number('Stop fare', 0, 50000)),
   address: r.optional(r.text('Stop address', 200, { min: 0 })),
   phone: r.optional(r.text('Stop phone', 20, { min: 0, pattern: /^$|^[0-9+ -]{6,20}$/, msg: 'Enter a valid stop phone number.' })),

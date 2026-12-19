@@ -2628,4 +2628,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String cancelledRefundOnWay(String amount) {
     return 'कैंसिल हो गया। $amount का रिफंड भेज दिया गया है।';
   }
+
+  @override
+  String arrivesLeaves(String arrive, String leave) {
+    return '$arrive पहुँचेगी • $leave चलेगी';
+  }
 }

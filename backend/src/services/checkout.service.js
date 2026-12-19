@@ -16,7 +16,7 @@ const { checkCoupon, reserveUse, releaseUse } = require('./coupon.service');
 const { loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, getBooking } = require('./booking.service');
 const { myHold } = require('./seatLock.service');
 const inv = require('./seatInventory.service');
-const { findByStops } = require('../utils/segment');
+const { findByStops, leaveMin } = require('../utils/segment');
 const { bookingAlerts, customerAlerts, couponLimitCheck, alert } = require('./notification.service');
 const payments = require('./payment.service');
 
@@ -375,7 +375,7 @@ async function customerBooking(user, id) {
     _id: b._id, bookingNo: b.bookingNo, pnr: b.pnr, status: b.status, paymentStatus: b.paymentStatus, paymentMethod: b.paymentMethod,
     trip: b.trip, travelDate: b.travelDate, departureAt: b.departureAt,
     arrivalTime: at(b.trip.durationMinutes || 0), arrivalDate: addDays(b.travelDate, Math.floor(arrMins / 1440)),
-    boarding: { name: b.boardingPoint, time: at(stop(b.boardingPoint)?.offsetMinutes || 0), ...place(b.boardingPoint) },
+    boarding: { name: b.boardingPoint, time: at(stop(b.boardingPoint) ? leaveMin(stop(b.boardingPoint)) : 0), ...place(b.boardingPoint) },
     dropping: { name: b.droppingPoint, time: at(stop(b.droppingPoint)?.offsetMinutes ?? (b.trip.durationMinutes || 0)), ...place(b.droppingPoint) },
     crew: tripDay ? { driver: tripDay.driver, conductor: tripDay.conductor } : null,
     delay: tripDay?.delayMinutes ? { minutes: tripDay.delayMinutes, note: tripDay.delayNote } : null,

@@ -4716,6 +4716,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancelled. Refund of {amount} is on its way.'**
   String cancelledRefundOnWay(String amount);
+
+  /// No description provided for @arrivesLeaves.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrives {arrive} • leaves {leave}'**
+  String arrivesLeaves(String arrive, String leave);
 }
 
 class _AppLocalizationsDelegate

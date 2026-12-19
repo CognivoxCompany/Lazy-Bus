@@ -191,10 +191,12 @@ function checkStops(route) {
     const key = s.name.trim().toLowerCase();
     if (names.has(key)) throw ApiError.badRequest(`Stop "${s.name}" is added twice.`);
     names.add(key);
-    if (s.offsetMinutes < last) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}): time is earlier than the stop before it.`);
+    if (s.offsetMinutes < last) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}): time is earlier than the bus leaves the stop before it.`);
+    // The bus starts at the first stop and ends at the last: no halt there.
+    if (i === 0 || i === stops.length - 1) s.haltMinutes = 0;
     if (s.offsetMinutes > route.durationMinutes) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}) is after the journey ends.`);
     if ((s.fare || 0) < lastFare) throw ApiError.badRequest(`Stop #${i + 1} (${s.name}): fare is lower than the stop before it. Fare is counted from the first stop.`);
-    last = s.offsetMinutes;
+    last = s.offsetMinutes + (s.haltMinutes || 0);
     lastFare = s.fare || 0;
   });
   if (stops.length && (stops[0].offsetMinutes || 0) !== 0) throw ApiError.badRequest(`First stop (${stops[0].name}) must be at 0 h 0 min: the bus departs from there.`);

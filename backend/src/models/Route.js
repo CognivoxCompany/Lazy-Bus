@@ -6,7 +6,8 @@ const stopSchema = new mongoose.Schema(
     name: { type: String, required: true, trim: true, maxlength: 120 },
     city: { type: String, trim: true, maxlength: 80, default: '' },
     type: { type: String, enum: STOP_TYPES, default: 'both' },
-    offsetMinutes: { type: Number, min: 0, max: 4320, default: 0 }, // minutes after departure
+    offsetMinutes: { type: Number, min: 0, max: 4320, default: 0 }, // minutes after departure: bus REACHES the stop
+    haltMinutes: { type: Number, min: 0, max: 720, default: 0 }, // bus waits here; it LEAVES at offset + halt
     fare: { type: Number, min: 0, max: 50000, default: 0 }, // ₹ from the first stop to this one
     address: { type: String, trim: true, maxlength: 200, default: '' }, // where exactly to stand
     phone: { type: String, trim: true, maxlength: 20, default: '' }, // pickup / stop contact

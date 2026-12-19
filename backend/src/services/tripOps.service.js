@@ -5,7 +5,7 @@ const Seat = require('../models/Seat');
 const Staff = require('../models/Staff');
 const TripDay = require('../models/TripDay');
 const ApiError = require('../utils/ApiError');
-const { stopsOf, findByStops } = require('../utils/segment');
+const { stopsOf, findByStops, leaveMin } = require('../utils/segment');
 const { todayIST, istToDate } = require('../utils/time');
 const inv = require('./seatInventory.service');
 
@@ -55,8 +55,12 @@ function timetable(schedule, date, delay = 0) {
   const stops = stopsOf(route);
   const start = minutesOf(schedule.departureTime) + delay;
   return stops.map((s, k) => {
-    const m = start + (k === stops.length - 1 ? route.durationMinutes : s.offsetMinutes || 0);
-    return { index: k, name: s.name, city: s.city || '', type: s.type || 'both', time: clock(m), dayOffset: Math.floor(m / 1440), address: s.address || '', phone: s.phone || '' };
+    const last = k === stops.length - 1;
+    const m = start + (last ? route.durationMinutes : s.offsetMinutes || 0); // reaches
+    const halt = k > 0 && !last ? s.haltMinutes || 0 : 0;
+    const out = { index: k, name: s.name, city: s.city || '', type: s.type || 'both', time: clock(m), dayOffset: Math.floor(m / 1440), address: s.address || '', phone: s.phone || '' };
+    if (halt) Object.assign(out, { haltMinutes: halt, leaveTime: clock(start + leaveMin(s)), leaveDayOffset: Math.floor((start + leaveMin(s)) / 1440) });
+    return out;
   });
 }
 
@@ -82,7 +86,7 @@ async function manifest(scheduleId, date) {
     return {
       booking: b._id, bookingNo: b.bookingNo, pnr: b.pnr, seatNo: p.seatNo, name: p.name, age: p.age, gender: p.gender,
       phone: b.contact?.phone || '', boardingPoint: b.boardingPoint, droppingPoint: b.droppingPoint,
-      boardingTime: times[k]?.time || '', stopIndex: k, channel: b.channel, paymentMethod: b.paymentMethod,
+      boardingTime: times[k]?.leaveTime || times[k]?.time || '', stopIndex: k, channel: b.channel, paymentMethod: b.paymentMethod,
       paymentStatus: b.paymentStatus, fare: b.passengers.length ? Math.round((b.fare.total / b.passengers.length) * 100) / 100 : 0,
       status: boarded.get(`${b._id}|${p.seatNo}`) || 'pending',
     };

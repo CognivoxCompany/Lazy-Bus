@@ -137,7 +137,7 @@ function TripPanel({ scheduleId, date, onClose, onChanged }) {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
         {m.timetable.map((s) => (
-          <span key={s.index} className="status-badge badge-neutral" style={{ fontSize: 11.5 }}>{s.name} <strong>{to12h(s.time)}</strong>{dayTag(s.dayOffset)}</span>
+          <span key={s.index} className="status-badge badge-neutral" style={{ fontSize: 11.5 }}>{s.name} <strong>{to12h(s.time)}{s.leaveTime ? ` → ${to12h(s.leaveTime)}` : ''}</strong>{dayTag(s.dayOffset)}</span>
         ))}
       </div>
 

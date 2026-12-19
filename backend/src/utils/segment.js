@@ -19,6 +19,9 @@ function stopsOf(route) {
   ];
 }
 
+/** Minutes after departure when the bus LEAVES a stop (reaches it at offsetMinutes, then waits haltMinutes). */
+const leaveMin = (s) => (s.offsetMinutes || 0) + (s.haltMinutes || 0);
+
 const canBoard = (s) => s.type !== 'dropping';
 const canDrop = (s) => s.type !== 'boarding';
 
@@ -85,7 +88,7 @@ function describe(route, { i, j }) {
   const stops = stopsOf(route);
   const a = stops[i];
   const b = stops[j];
-  const fromMin = a.offsetMinutes || 0;
+  const fromMin = leaveMin(a); // the customer boards when the bus leaves
   // The last stop is where the journey ends: its time is the route's duration.
   const toMin = j === stops.length - 1 ? route.durationMinutes : (b.offsetMinutes || 0);
   return {
@@ -99,4 +102,4 @@ function describe(route, { i, j }) {
   };
 }
 
-module.exports = { stopsOf, findByPlaces, findByStops, fareShare, partFare, describe, canBoard, canDrop, norm };
+module.exports = { leaveMin, stopsOf, findByPlaces, findByStops, fareShare, partFare, describe, canBoard, canDrop, norm };

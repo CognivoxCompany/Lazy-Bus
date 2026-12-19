@@ -1,7 +1,7 @@
 const Booking = require('../models/Booking');
 const Route = require('../models/Route');
 const TripDay = require('../models/TripDay');
-const { findByStops, stopsOf } = require('../utils/segment');
+const { findByStops, stopsOf, leaveMin } = require('../utils/segment');
 const { customerAlerts } = require('../services/notification.service');
 
 /**
@@ -26,7 +26,7 @@ async function sendTripReminders(now = new Date()) {
     if (route) {
       try {
         const { i } = findByStops(route, b.boardingPoint, b.droppingPoint);
-        offset = stopsOf(route)[i].offsetMinutes || 0;
+        offset = leaveMin(stopsOf(route)[i]);
       } catch { /* stop renamed: use the bus departure */ }
     }
     const day = await TripDay.findOne({ schedule: b.schedule, travelDate: b.travelDate }).select('delayMinutes cancelled').lean();

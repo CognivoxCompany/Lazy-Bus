@@ -288,6 +288,12 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                       color: AppColors.orange,
                     ),
                   ),
+                // Bus halts here: show when it comes in and when it leaves.
+                if (p.arriveTime.isNotEmpty)
+                  Text(
+                    context.l10n.arrivesLeaves(p.arriveTime, p.time),
+                    style: TextStyle(fontSize: 11, color: AppColors.textGrey),
+                  ),
               ],
             ),
           ],

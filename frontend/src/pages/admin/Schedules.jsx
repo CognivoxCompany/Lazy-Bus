@@ -147,7 +147,7 @@ function ScheduleForm({ initial, onClose, onSaved }) {
                   const at = depMin + (st.offsetMinutes || 0);
                   return (
                     <span key={st.name} className="status-badge badge-neutral" style={{ fontSize: 11.5 }}>
-                      {st.name} <strong>{to12(minClock(at))}</strong>{at >= 1440 ? ` (Din ${Math.floor(at / 1440) + 1})` : ''}
+                      {st.name} <strong>{to12(minClock(at))}{st.haltMinutes ? ` → ${to12(minClock(at + st.haltMinutes))}` : ''}</strong>{at >= 1440 ? ` (Din ${Math.floor(at / 1440) + 1})` : ''}
                     </span>
                   );
                 })}

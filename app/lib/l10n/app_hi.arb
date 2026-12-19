@@ -768,5 +768,6 @@
   "nextAvailableOn": "अगली बस {date} को",
   "noBusTryDate": "इस तारीख को बस नहीं है। {date} देखें",
   "cancelWhoQ": "किन यात्रियों का टिकट कैंसिल करना है?",
-  "cancelledRefundOnWay": "कैंसिल हो गया। {amount} का रिफंड भेज दिया गया है।"
+  "cancelledRefundOnWay": "कैंसिल हो गया। {amount} का रिफंड भेज दिया गया है।",
+  "arrivesLeaves": "{arrive} पहुँचेगी • {leave} चलेगी"
 }

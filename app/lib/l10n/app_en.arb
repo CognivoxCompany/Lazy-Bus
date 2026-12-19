@@ -1487,5 +1487,16 @@
         "type": "String"
       }
     }
+  },
+  "arrivesLeaves": "Arrives {arrive} • leaves {leave}",
+  "@arrivesLeaves": {
+    "placeholders": {
+      "arrive": {
+        "type": "String"
+      },
+      "leave": {
+        "type": "String"
+      }
+    }
   }
 }

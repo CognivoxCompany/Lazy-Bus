@@ -9,7 +9,7 @@ const { searchTrips, loadTrip } = require('./booking.service');
 const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
 const { onLegs, seatsBesideLadies } = require('./seatInventory.service');
 const { layoutFor, isMixedType, isSleeperType } = require('../utils/seatLayout');
-const { stopsOf, findByStops, canBoard, canDrop } = require('../utils/segment');
+const { stopsOf, findByStops, canBoard, canDrop, leaveMin } = require('../utils/segment');
 
 /* Customer app / website: bus search, trip details and the seat map. No login needed. */
 
@@ -176,14 +176,20 @@ function points(route, departureTime, travelDate, segment) {
   const dep = minutesOf(departureTime);
   const stops = stopsOf(route);
   const last = stops.length - 1;
-  const at = (k) => {
-    const m = dep + (k === last ? route.durationMinutes : (stops[k].offsetMinutes || 0));
+  // Boarding: when the bus leaves the stop. Dropping: when it reaches it.
+  const at = (k, leave) => {
+    const m = dep + (k === last ? route.durationMinutes : leave ? leaveMin(stops[k]) : (stops[k].offsetMinutes || 0));
     return { time: clockAt(m), dayOffset: Math.floor(m / 1440), date: addDays(travelDate, Math.floor(m / 1440)) };
   };
-  const shape = (s, k) => ({ name: s.name, city: s.city || '', index: k, address: s.address || '', phone: s.phone || '', mapUrl: s.mapUrl || '', ...at(k) });
+  const shape = (s, k, leave) => ({
+    name: s.name, city: s.city || '', index: k, address: s.address || '', phone: s.phone || '', mapUrl: s.mapUrl || '',
+    haltMinutes: k > 0 && k < last ? s.haltMinutes || 0 : 0,
+    ...(s.haltMinutes && k > 0 && k < last ? { arriveTime: clockAt(dep + (s.offsetMinutes || 0)), leaveTime: clockAt(dep + leaveMin(s)) } : {}),
+    ...at(k, leave),
+  });
   return {
-    boarding: stops.map((s, k) => (canBoard(s) && k < last ? shape(s, k) : null)).filter(Boolean),
-    dropping: stops.map((s, k) => (canDrop(s) && k > 0 ? shape(s, k) : null)).filter(Boolean),
+    boarding: stops.map((s, k) => (canBoard(s) && k < last ? shape(s, k, true) : null)).filter(Boolean),
+    dropping: stops.map((s, k) => (canDrop(s) && k > 0 ? shape(s, k, false) : null)).filter(Boolean),
     selected: segment ? { boarding: segment.boarding, dropping: segment.dropping } : null,
   };
 }

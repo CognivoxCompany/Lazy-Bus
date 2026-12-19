@@ -184,6 +184,9 @@ class StopPoint {
   final String landmark;
   final String phone;
   final String mapUrl;
+
+  /// The bus waits here: it reaches at [arriveTime] and leaves at [time] (boarding). Empty = no halt.
+  final String arriveTime;
   const StopPoint(
     this.name,
     this.address,
@@ -192,7 +195,8 @@ class StopPoint {
     this.index = -1,
   ]) : landmark = '',
        phone = '',
-       mapUrl = '';
+       mapUrl = '',
+       arriveTime = '';
 
   const StopPoint.full(
     this.name,
@@ -202,8 +206,9 @@ class StopPoint {
     this.index,
     this.landmark,
     this.phone,
-    this.mapUrl,
-  );
+    this.mapUrl, [
+    this.arriveTime = '',
+  ]);
 
   factory StopPoint.fromJson(Map<String, dynamic> j) => StopPoint.full(
     (j['name'] ?? '') as String,
@@ -214,6 +219,7 @@ class StopPoint {
     (j['address'] ?? '') as String,
     (j['phone'] ?? '') as String,
     (j['mapUrl'] ?? '') as String,
+    '${j['arriveTime'] ?? ''}'.isEmpty ? '' : time12('${j['arriveTime']}'),
   );
 
   /// Is [other] later on the route than this stop?
