@@ -26,22 +26,31 @@ const typeOf = (ac, kind) => `${ac} ${kind}`;
 /** Same decks the server builds (utils/seatLayout.js): what the customer will see. */
 function DeckPreview({ type, seats, berths }) {
   const sleeper = /Sleeper$/.test(type) && !isMixedType(type) && !/Semi/.test(type);
+  // [name, count, cols, aisle, isBerth, label of seat i]
   let decks;
-  if (isMixedType(type)) decks = [['Neeche (Lower) — seats', seats, 4, 2, false], ['Upar (Upper) — sleeper', berths, 3, 1, true]];
-  else if (sleeper) decks = [['Neeche (Lower) — sleeper', Math.ceil(seats / 2), 3, 1, true], ['Upar (Upper) — sleeper', Math.floor(seats / 2), 3, 1, true]];
-  else decks = [['Seats', seats, /Premium/.test(type) ? 3 : 4, 2, false]];
+  if (isMixedType(type)) decks = [['Neeche (Lower) — seats', seats, 4, 2, false, (i) => String(i + 1)], ['Upar (Upper) — sleeper', berths, 3, 1, true, (i) => `U${i + 1}`]];
+  else if (sleeper) {
+    const lower = Math.ceil(seats / 2);
+    decks = [['Neeche (Lower) — sleeper', lower, 3, 1, true, (i) => String(i + 1)], ['Upar (Upper) — sleeper', Math.floor(seats / 2), 3, 1, true, (i) => String(lower + i + 1)]];
+  } else decks = [['Seats', seats, /Premium/.test(type) ? 3 : 4, 2, false, (i) => String(i + 1)]];
   return (
-    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-      {decks.filter((d) => d[1] > 0).map(([name, count, cols, aisle, bed]) => (
-        <div key={name} style={{ border: '1px solid #e2e8f0', borderRadius: 10, padding: 10, background: '#f8fafc' }}>
-          <div style={{ fontSize: 11.5, fontWeight: 700, color: '#475569', marginBottom: 6 }}>{name} ({Math.min(count, 60)})</div>
-          <div style={{ display: 'grid', gridTemplateColumns: Array.from({ length: cols }, (_, c) => (c === aisle ? '10px 1fr' : '1fr')).join(' '), gap: 4 }}>
+    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'flex-start' }}>
+      {decks.filter((d) => d[1] > 0).map(([name, count, cols, aisle, bed, label]) => (
+        <div key={name} style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 12, background: '#f8fafc' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#475569', marginBottom: 8 }}>{name} ({Math.min(count, 60)})</div>
+          <div style={{ fontSize: 10.5, color: '#94a3b8', textAlign: 'right', marginBottom: 6, borderBottom: '1px dashed #cbd5e1', paddingBottom: 4 }}>Aage (driver) ▲</div>
+          <div style={{ display: 'grid', gridTemplateColumns: Array.from({ length: cols }, (_, c) => (c === aisle ? '18px auto' : 'auto')).join(' '), gap: 6, justifyContent: 'start' }}>
             {Array.from({ length: Math.min(count, 60) }, (_, i) => {
               const c = i % cols;
               return (
                 <React.Fragment key={i}>
                   {c === aisle && <span />}
-                  <span style={{ width: bed ? 18 : 16, height: bed ? 30 : 16, borderRadius: 4, border: `1.5px solid ${bed ? '#7c3aed' : '#2563eb'}`, background: '#fff' }} />
+                  <span style={{
+                    width: bed ? 34 : 32, height: bed ? 56 : 32, borderRadius: bed ? 6 : 7,
+                    border: `1.5px solid ${bed ? '#7c3aed' : '#2563eb'}`, background: bed ? '#f5f3ff' : '#eff6ff',
+                    color: bed ? '#6d28d9' : '#1d4ed8', fontSize: 11, fontWeight: 700,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>{label(i)}</span>
                 </React.Fragment>
               );
             })}
