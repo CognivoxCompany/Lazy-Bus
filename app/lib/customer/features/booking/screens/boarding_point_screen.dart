@@ -32,7 +32,11 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
   /// Opened straight from 'Select Seats': the trip's stops aren't loaded yet.
   Future<void> _ensurePoints() async {
     final bus = _draft.bus;
-    if (bus == null || bus.scheduleId.isEmpty || bus.hasPoints) return;
+    if (bus == null ||
+        bus.scheduleId.isEmpty ||
+        (bus.hasPoints && bus.fares.isNotEmpty)) {
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
@@ -215,9 +219,12 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                 ...dropChoices.map((i) {
                   final p = _dropping[i];
                   final sel = _draft.droppingIndex == i;
+                  final f = _draft.pairFare(_draft.boardingPoint, p);
                   return _stopTile(
                     p: p,
                     selected: sel,
+                    dropping: true,
+                    fare: f == null ? null : _seatFareText(f),
                     onTap: () => setState(() {
                       _draft.droppingIndex = i;
                       _draft.quote = null; // fare depends on the stops
@@ -231,10 +238,18 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
     );
   }
 
+  /// "₹40" or "₹40 / ₹60" (seat / sleeper) for one seat of this stop pair.
+  String _seatFareText(({int seat, int? sleeper}) f) =>
+      f.sleeper == null || f.sleeper == f.seat
+      ? rupee(f.seat)
+      : '${rupee(f.seat)} / ${rupee(f.sleeper!)}';
+
   Widget _stopTile({
     required StopPoint p,
     required bool selected,
     required VoidCallback onTap,
+    bool dropping = false,
+    String? fare,
   }) {
     return InkWell(
       onTap: onTap,
@@ -289,10 +304,21 @@ class _BoardingPointScreenState extends State<BoardingPointScreen> {
                     ),
                   ),
                 // Bus halts here: show when it comes in and when it leaves.
-                if (p.arriveTime.isNotEmpty)
+                if (p.arriveTime.isNotEmpty &&
+                    !dropping &&
+                    p.arriveTime != p.time)
                   Text(
                     context.l10n.arrivesLeaves(p.arriveTime, p.time),
                     style: TextStyle(fontSize: 11, color: AppColors.textGrey),
+                  ),
+                if (fare != null)
+                  Text(
+                    fare,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.green,
+                    ),
                   ),
               ],
             ),

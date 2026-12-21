@@ -117,7 +117,12 @@ class Session extends ChangeNotifier {
   /// Firebase sign-in, then the backend login with Firebase's ID token.
   Future<void> _firebaseLogin(AuthCredential credential) async {
     final cred = await FirebaseAuth.instance.signInWithCredential(credential);
-    final idToken = await cred.user?.getIdToken();
+    await _backendLogin(cred.user);
+  }
+
+  /// LazyBus login with the Firebase user's ID token.
+  Future<void> _backendLogin(User? user) async {
+    final idToken = await user?.getIdToken();
     if (idToken == null) throw ApiException(l10nNow.errLoginFailed);
     final data = await _api.post('/auth/firebase', {'idToken': idToken}, false);
     await _save(data);
@@ -154,37 +159,51 @@ class Session extends ChangeNotifier {
     return done.future;
   }
 
-  /// Checks the 6-digit SMS code and logs in.
-  Future<void> verifyPhoneOtp(String verificationId, String code) =>
-      loginWithPhoneCredential(
-        PhoneAuthProvider.credential(
-          verificationId: verificationId,
-          smsCode: code,
-        ),
-      );
+  /// Checks the 6-digit SMS code and logs in. [phone]: the 10 digits the code was sent to.
+  Future<void> verifyPhoneOtp(
+    String verificationId,
+    String code, {
+    String phone = '',
+  }) => loginWithPhoneCredential(
+    PhoneAuthProvider.credential(verificationId: verificationId, smsCode: code),
+    phone: phone,
+  );
 
-  Future<void> loginWithPhoneCredential(PhoneAuthCredential credential) async {
+  Future<void> loginWithPhoneCredential(
+    PhoneAuthCredential credential, {
+    String phone = '',
+  }) async {
     try {
       await _firebaseLogin(credential);
     } on FirebaseAuthException catch (e) {
       debugPrint('[phone] ${e.code}: ${e.message}');
+      // The code was already used: Android read the SMS and signed in to Firebase by itself, or a
+      // first try got past Firebase but not the LazyBus login. Firebase already knows this number,
+      // so finish the LazyBus login with it instead of saying "OTP expired".
+      final user = FirebaseAuth.instance.currentUser;
+      final used =
+          e.code == 'session-expired' ||
+          e.code == 'code-expired' ||
+          e.code == 'invalid-verification-id';
+      if (used &&
+          user?.phoneNumber != null &&
+          (phone.isEmpty || user!.phoneNumber == '+91$phone')) {
+        await _backendLogin(user);
+        return;
+      }
       throw _phoneError(e);
     }
   }
 
-  static ApiException _phoneError(FirebaseAuthException e) => ApiException(
-    switch (e.code) {
-      'invalid-phone-number' => l10nNow.errInvalidMobile,
-      'invalid-verification-code' => l10nNow.errWrongOtp,
-      'session-expired' ||
-      'code-expired' => l10nNow.errOtpExpired,
-      'too-many-requests' || 'quota-exceeded' =>
-        l10nNow.errTooManyAttempts,
-      'network-request-failed' =>
-        l10nNow.errCheckInternet,
-      _ => l10nNow.errPhoneOtpUnavailable,
-    },
-  );
+  static ApiException _phoneError(FirebaseAuthException e) =>
+      ApiException(switch (e.code) {
+        'invalid-phone-number' => l10nNow.errInvalidMobile,
+        'invalid-verification-code' => l10nNow.errWrongOtp,
+        'session-expired' || 'code-expired' => l10nNow.errOtpExpired,
+        'too-many-requests' || 'quota-exceeded' => l10nNow.errTooManyAttempts,
+        'network-request-failed' => l10nNow.errCheckInternet,
+        _ => l10nNow.errPhoneOtpUnavailable,
+      });
 
   static bool _isCustomer(Map<String, dynamic> u) =>
       (u['role'] ?? 'customer') == 'customer';

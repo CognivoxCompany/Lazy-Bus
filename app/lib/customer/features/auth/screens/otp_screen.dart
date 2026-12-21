@@ -1,5 +1,7 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+
 import '../../../../core/auth/login_gate.dart';
 import '../../../../core/auth/session.dart';
 import '../../../../core/network/api_client.dart';
@@ -44,16 +46,17 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _busy = false;
   PhoneOtp? _sms;
 
-  String get _target => widget.args.isPhone
-      ? '+91 ${widget.args.phone}'
-      : widget.args.email;
+  String get _target =>
+      widget.args.isPhone ? '+91 ${widget.args.phone}' : widget.args.email;
 
   @override
   void initState() {
     super.initState();
     _sms = widget.args.sms;
     _startTimer(widget.args.resendAfter);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _nodes[0].requestFocus());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _nodes[0].requestFocus(),
+    );
     Session.instance.autoPhoneCredential.addListener(_onAutoSms);
   }
 
@@ -67,7 +70,10 @@ class _OtpScreenState extends State<OtpScreen> {
     }
     setState(() => _busy = true);
     try {
-      await Session.instance.loginWithPhoneCredential(credential);
+      await Session.instance.loginWithPhoneCredential(
+        credential,
+        phone: widget.args.phone,
+      );
       if (!mounted) return;
       LoginGate.done(context);
     } catch (e) {
@@ -109,7 +115,8 @@ class _OtpScreenState extends State<OtpScreen> {
       ..showSnackBar(SnackBar(content: Text(msg)));
   }
 
-  String _message(Object e) => e is ApiException ? e.message : context.l10n.errReachLazyBus;
+  String _message(Object e) =>
+      e is ApiException ? e.message : context.l10n.errReachLazyBus;
 
   Future<void> _resend() async {
     if (_busy || _seconds > 0) return;
@@ -141,16 +148,28 @@ class _OtpScreenState extends State<OtpScreen> {
     if (_busy) return;
     final code = _ctrls.map((c) => c.text.trim()).join();
     if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      _toast(widget.args.isPhone ? context.l10n.enterOtpMobile : context.l10n.enterOtpEmail);
+      _toast(
+        widget.args.isPhone
+            ? context.l10n.enterOtpMobile
+            : context.l10n.enterOtpEmail,
+      );
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() => _busy = true);
     try {
       if (widget.args.isPhone) {
-        await Session.instance.verifyPhoneOtp(_sms!.verificationId, code);
+        await Session.instance.verifyPhoneOtp(
+          _sms!.verificationId,
+          code,
+          phone: widget.args.phone,
+        );
       } else {
-        await Session.instance.verifyEmailOtp(widget.args.email, code, register: widget.args.register);
+        await Session.instance.verifyEmailOtp(
+          widget.args.email,
+          code,
+          register: widget.args.register,
+        );
       }
       if (!mounted) return;
       LoginGate.done(context);
@@ -186,8 +205,9 @@ class _OtpScreenState extends State<OtpScreen> {
             Container(
               height: 190 + top,
               width: double.infinity,
-              decoration:
-                  const BoxDecoration(gradient: AppColors.headerGradient),
+              decoration: const BoxDecoration(
+                gradient: AppColors.headerGradient,
+              ),
               child: Stack(
                 children: [
                   const Positioned.fill(child: HeaderArt()),
@@ -199,11 +219,15 @@ class _OtpScreenState extends State<OtpScreen> {
                           alignment: Alignment.topLeft,
                           child: Container(
                             decoration: BoxDecoration(
-                                color: AppColors.surface, shape: BoxShape.circle),
+                              color: AppColors.surface,
+                              shape: BoxShape.circle,
+                            ),
                             child: IconButton(
                               onPressed: () => Navigator.pop(context),
-                              icon: Icon(Icons.arrow_back,
-                                  color: AppColors.primaryDark),
+                              icon: Icon(
+                                Icons.arrow_back,
+                                color: AppColors.primaryDark,
+                              ),
                             ),
                           ),
                         ),
@@ -231,35 +255,49 @@ class _OtpScreenState extends State<OtpScreen> {
                     margin: const EdgeInsets.only(top: 32),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(28)),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
+                      ),
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 52, 20, 20),
                     child: Column(
                       children: [
-                        Text(context.l10n.otpVerification,
-                            style: TextStyle(
-                                fontSize: 25, fontWeight: FontWeight.w900)),
+                        Text(
+                          context.l10n.otpVerification,
+                          style: TextStyle(
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
                         const SizedBox(height: 8),
-                        Text(context.l10n.otpSentTo,
-                            style: TextStyle(
-                                fontSize: 15, color: AppColors.textGrey)),
+                        Text(
+                          context.l10n.otpSentTo,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: AppColors.textGrey,
+                          ),
+                        ),
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                                widget.args.isPhone
-                                    ? Icons.phone_android
-                                    : Icons.email_outlined,
-                                size: 18,
-                                color: AppColors.primaryDark),
+                              widget.args.isPhone
+                                  ? Icons.phone_android
+                                  : Icons.email_outlined,
+                              size: 18,
+                              color: AppColors.primaryDark,
+                            ),
                             const SizedBox(width: 6),
                             Flexible(
-                              child: Text(_target,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                      fontSize: 17, fontWeight: FontWeight.w800)),
+                              child: Text(
+                                _target,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 8),
                             InkWell(
@@ -270,8 +308,11 @@ class _OtpScreenState extends State<OtpScreen> {
                                   color: AppColors.tint,
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(Icons.edit,
-                                    size: 14, color: AppColors.primary),
+                                child: const Icon(
+                                  Icons.edit,
+                                  size: 14,
+                                  color: AppColors.primary,
+                                ),
                               ),
                             ),
                           ],
@@ -291,14 +332,17 @@ class _OtpScreenState extends State<OtpScreen> {
                                 maxLength: i == 0 ? 6 : 1,
                                 enabled: !_busy,
                                 style: const TextStyle(
-                                    fontSize: 22, fontWeight: FontWeight.w800),
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                ),
                                 decoration: InputDecoration(
                                   counterText: '',
                                   contentPadding: EdgeInsets.zero,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(10),
                                     borderSide: BorderSide(
-                                        color: AppColors.border),
+                                      color: AppColors.border,
+                                    ),
                                   ),
                                 ),
                                 onChanged: (v) => _onDigit(i, v),
@@ -311,8 +355,10 @@ class _OtpScreenState extends State<OtpScreen> {
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(context.l10n.didntReceiveOtp,
-                                style: TextStyle(fontSize: 14)),
+                            Text(
+                              context.l10n.didntReceiveOtp,
+                              style: TextStyle(fontSize: 14),
+                            ),
                             GestureDetector(
                               onTap: _seconds == 0 && !_busy ? _resend : null,
                               child: Text(
@@ -330,7 +376,9 @@ class _OtpScreenState extends State<OtpScreen> {
                         ),
                         const SizedBox(height: 24),
                         GradientButton.blue(
-                          label: _busy ? context.l10n.pleaseWait : context.l10n.verifyContinue,
+                          label: _busy
+                              ? context.l10n.pleaseWait
+                              : context.l10n.verifyContinue,
                           trailingIcon: Icons.arrow_forward,
                           onTap: _verify,
                         ),
@@ -357,8 +405,11 @@ class _OtpScreenState extends State<OtpScreen> {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.phonelink_lock_rounded,
-                        size: 40, color: AppColors.primary),
+                    child: const Icon(
+                      Icons.phonelink_lock_rounded,
+                      size: 40,
+                      color: AppColors.primary,
+                    ),
                   ),
                 ],
               ),

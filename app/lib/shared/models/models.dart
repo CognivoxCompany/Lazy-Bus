@@ -37,6 +37,9 @@ class Bus {
   final bool hasRating; // false = no reviews yet
   final List<StopPoint> boardingPoints;
   final List<StopPoint> droppingPoints;
+
+  /// Seat / berth fare per stop pair, key "from-to" (route stop indexes); from trip details.
+  final Map<String, ({int seat, int? sleeper})> fares;
   final int cancellationCutoffHours;
   final int maxSeatsPerBooking;
 
@@ -70,6 +73,7 @@ class Bus {
     this.hasRating = true,
     this.boardingPoints = const [],
     this.droppingPoints = const [],
+    this.fares = const {},
     this.cancellationCutoffHours = 4,
     this.maxSeatsPerBooking = 6,
   });
@@ -121,6 +125,14 @@ class Bus {
       description: (bus['description'] ?? '') as String,
       boardingPoints: stops('boarding'),
       droppingPoints: stops('dropping'),
+      fares: {
+        for (final f in (j['fares'] as List?) ?? const [])
+          if (f is Map)
+            '${f['from']}-${f['to']}': (
+              seat: ((f['seat'] ?? 0) as num).round(),
+              sleeper: (f['sleeper'] as num?)?.round(),
+            ),
+      },
       cancellationCutoffHours:
           ((policies['cancellationCutoffHours'] ?? 4) as num).toInt(),
       maxSeatsPerBooking: ((policies['maxSeatsPerBooking'] ?? 6) as num)
@@ -649,7 +661,18 @@ class BookingDraft {
     final b = bus;
     if (b == null) return 0;
     final berth = RegExp(r'^U\d+$').hasMatch(seatNo);
+    // Fare of the stops picked now (the bus card's price is for the searched stops).
+    final f = pairFare(boardingPoint, droppingPoint);
+    if (f != null) return berth && f.sleeper != null ? f.sleeper! : f.seat;
     return berth && b.sleeperPrice != null ? b.sleeperPrice! : b.price;
+  }
+
+  /// Fare from [from] to [to] (null when unknown).
+  ({int seat, int? sleeper})? pairFare(StopPoint? from, StopPoint? to) {
+    if (from == null || to == null || from.index < 0 || to.index < 0) {
+      return null;
+    }
+    return bus?.fares['${from.index}-${to.index}'];
   }
 
   int get seatFare => seats.fold(0, (sum, s) => sum + fareOf(s));

@@ -9,7 +9,8 @@ const { searchTrips, loadTrip } = require('./booking.service');
 const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
 const { onLegs, seatsBesideLadies } = require('./seatInventory.service');
 const { layoutFor, isMixedType, isSleeperType } = require('../utils/seatLayout');
-const { stopsOf, findByStops, canBoard, canDrop, leaveMin } = require('../utils/segment');
+const { stopsOf, findByStops, canBoard, canDrop, leaveMin, describe } = require('../utils/segment');
+const { priceSegment, rulesForDate } = require('./pricing.service');
 
 /* Customer app / website: bus search, trip details and the seat map. No login needed. */
 
@@ -194,6 +195,25 @@ function points(route, departureTime, travelDate, segment) {
   };
 }
 
+/**
+ * Seat / berth fare of every boarding → dropping pair, so the app shows the right fare the moment the customer
+ * picks other stops (same pricing as search; the checkout quote is still the final word).
+ */
+function fareTable({ schedule, route, bus, operator }, date, booked, rules, dynamic) {
+  const stops = stopsOf(route);
+  const last = stops.length - 1;
+  const out = [];
+  for (let i = 0; i < last; i++) {
+    if (!canBoard(stops[i])) continue;
+    for (let j = i + 1; j <= last; j++) {
+      if (!canDrop(stops[j])) continue;
+      const p = priceSegment({ schedule, routeId: route._id, operatorId: operator._id, bus, travelDate: date, booked, seg: describe(route, { i, j }) }, rules, dynamic);
+      out.push({ from: i, to: j, seat: p.seatFare, sleeper: p.sleeperFare });
+    }
+  }
+  return out;
+}
+
 /** Finds one trip in today's search results (same pricing and seat counts as the list), for the chosen stops. */
 async function findTrip(scheduleId, date, stops = {}) {
   const trip = await loadTrip(scheduleId, date); // checks the trip is bookable
@@ -209,7 +229,7 @@ async function details(scheduleId, date, stops = {}) {
   if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw ApiError.badRequest('date must be YYYY-MM-DD.');
   const { trip, t, pricing } = await findTrip(scheduleId, date, stops);
   const { bus } = trip;
-  const [settings, ratings] = await Promise.all([getSettingsDoc(), busSummary(bus._id)]);
+  const [settings, ratings, rules] = await Promise.all([getSettingsDoc(), busSummary(bus._id), rulesForDate(date)]);
   return {
     ...card(t),
     rating: ratings.average,
@@ -219,6 +239,7 @@ async function details(scheduleId, date, stops = {}) {
       description: bus.description, gpsTracking: bus.gpsTracking, images: bus.imageUrl ? [bus.imageUrl] : [],
     },
     points: points(trip.route, trip.schedule.departureTime, date, t.segment),
+    fares: fareTable(trip, date, t.seats?.booked || 0, rules, settings.dynamicPricing),
     policies: {
       cancellationCutoffHours: settings.cancellationCutoffHours,
       maxSeatsPerBooking: settings.maxSeatsPerBooking,
