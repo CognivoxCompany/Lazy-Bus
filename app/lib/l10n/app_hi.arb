@@ -769,5 +769,14 @@
   "noBusTryDate": "इस तारीख को बस नहीं है। {date} देखें",
   "cancelWhoQ": "किन यात्रियों का टिकट कैंसिल करना है?",
   "cancelledRefundOnWay": "कैंसिल हो गया। {amount} का रिफंड भेज दिया गया है।",
-  "arrivesLeaves": "{arrive} पहुँचेगी • {leave} चलेगी"
+  "arrivesLeaves": "{arrive} पहुँचेगी • {leave} चलेगी",
+  "loginOrSignUp": "लॉगिन या साइन अप",
+  "loginOrSignUpSub": "LazyBus पर नए हैं? पहली बार लॉगिन करते ही आपका अकाउंट बन जाएगा।",
+  "continueWithEmail": "ईमेल से जारी रखें",
+  "completeProfileTitle": "बस एक कदम और!",
+  "completeProfileSub": "अपना नाम और मोबाइल नंबर डालें। ये आपके टिकट पर छपेंगे।",
+  "mobileNumber": "मोबाइल नंबर",
+  "verifiedTag": "सत्यापित",
+  "saveContinue": "सेव करें और आगे बढ़ें",
+  "useAnotherAccount": "दूसरे अकाउंट से लॉगिन करें"
 }

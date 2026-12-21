@@ -78,7 +78,7 @@ function StaffForm({ cfg, initial, onClose, onSaved }) {
       ) : (
         <div className="form-grid">
           <div className="form-field"><label>Full Name *</label><input className="form-control" maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} /></div>
-          <div className="form-field"><label>Mobile *</label><input className="form-control" maxLength={20} placeholder="+91 98765 43210" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
+          <div className="form-field"><label>Mobile *</label><input className="form-control" maxLength={20} placeholder="" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></div>
           <div className="form-field">
             <label>Operator *</label>
             <select className="form-control" value={form.operator} onChange={(e) => setForm((f) => ({ ...f, operator: e.target.value, bus: '' }))}>

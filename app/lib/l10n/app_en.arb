@@ -1498,5 +1498,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "loginOrSignUp": "Login or Sign up",
+  "loginOrSignUpSub": "New to LazyBus? Your account is made for you on the first login.",
+  "continueWithEmail": "Continue with Email",
+  "completeProfileTitle": "Almost done!",
+  "completeProfileSub": "Add your name and mobile number. They go on your tickets.",
+  "mobileNumber": "Mobile Number",
+  "verifiedTag": "Verified",
+  "saveContinue": "Save & Continue",
+  "useAnotherAccount": "Use another account"
 }

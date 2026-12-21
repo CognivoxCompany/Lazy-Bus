@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/auth/session.dart';
@@ -22,12 +23,8 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool _isRegister = false;
   final _phoneCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
-  final _firstCtrl = TextEditingController();
-  final _lastCtrl = TextEditingController();
-  final _regPhoneCtrl = TextEditingController();
   bool _busy = false;
 
   static final _emailRe = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
@@ -80,11 +77,8 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  /// Sends the email OTP and opens the OTP screen. `register` = Register tab fields.
-  Future<bool> _sendEmailOtp(
-    String email, {
-    Map<String, String>? register,
-  }) async {
+  /// Sends the email OTP and opens the OTP screen.
+  Future<bool> _sendEmailOtp(String email) async {
     if (!_emailRe.hasMatch(email)) {
       _toast(context.l10n.errInvalidEmail);
       return false;
@@ -97,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
       Navigator.pushNamed(
         context,
         '/otp',
-        arguments: OtpArgs(email: email, resendAfter: wait, register: register),
+        arguments: OtpArgs(email: email, resendAfter: wait),
       );
       return true;
     } on ApiException catch (e) {
@@ -135,61 +129,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (LoginGate.route == _myRoute) LoginGate.route = null;
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
-    _firstCtrl.dispose();
-    _lastCtrl.dispose();
-    _regPhoneCtrl.dispose();
     super.dispose();
-  }
-
-  void _openMobileSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          20 + MediaQuery.of(ctx).viewInsets.bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              context.l10n.enterMobileNumber,
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.l10n.otpWillBeSent,
-              style: TextStyle(color: AppColors.textGrey, fontSize: 13.5),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                prefixText: '+91  ',
-                hintText: '98765 43210',
-              ),
-            ),
-            const SizedBox(height: 16),
-            GradientButton.blue(
-              label: context.l10n.sendOtp,
-              trailingIcon: Icons.arrow_forward,
-              onTap: () {
-                Navigator.pop(ctx);
-                _sendPhoneOtp(_phoneCtrl.text);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _openEmailSheet() {
@@ -211,14 +151,23 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              context.l10n.loginWithEmail,
+              context.l10n.continueWithEmail,
               style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              context.l10n.otpOnEmail,
+              style: TextStyle(color: AppColors.textGrey, fontSize: 13.5),
             ),
             const SizedBox(height: 14),
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(hintText: 'you@example.com'),
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'you@example.com',
+                prefixIcon: Icon(Icons.email_outlined),
+              ),
             ),
             const SizedBox(height: 16),
             GradientButton.blue(
@@ -332,32 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
                 child: Column(
                   children: [
-                    // Login / Register toggle pill
-                    Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        color: AppColors.tint,
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      child: Row(
-                        children: [
-                          _modeTab(
-                            context.l10n.login,
-                            Icons.person,
-                            !_isRegister,
-                            () => setState(() => _isRegister = false),
-                          ),
-                          _modeTab(
-                            context.l10n.register,
-                            Icons.person_add,
-                            _isRegister,
-                            () => setState(() => _isRegister = true),
-                          ),
-                        ],
-                      ),
-                    ),
                     if (widget.prompt != null) ...[
-                      const SizedBox(height: 14),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.symmetric(
@@ -392,130 +316,66 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ],
+                    if (widget.prompt != null) const SizedBox(height: 16),
+                    Text(
+                      context.l10n.loginOrSignUp,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.l10n.loginOrSignUpSub,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textGrey, fontSize: 14),
+                    ),
                     const SizedBox(height: 20),
-                    if (!_isRegister) ...[
-                      Text(
-                        context.l10n.welcomeBack,
-                        style: TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.loginSubtitle,
-                        style: TextStyle(
-                          color: AppColors.textGrey,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      _methodCard(
-                        icon: Icons.phone_android_rounded,
-                        iconColor: AppColors.primary,
-                        title: context.l10n.loginWithMobile,
-                        sub: context.l10n.otpOnPhone,
-                        onTap: _openMobileSheet,
-                      ),
-                      _methodCard(
-                        icon: Icons.email_rounded,
-                        iconColor: AppColors.primary,
-                        title: context.l10n.loginWithEmail,
-                        sub: context.l10n.otpOnEmail,
-                        onTap: _openEmailSheet,
-                      ),
-                      _methodCard(
-                        icon: null,
-                        iconColor: AppColors.red,
-                        title: context.l10n.continueWithGoogle,
-                        sub: context.l10n.quickSecureLogin,
-                        onTap: _google,
-                      ),
-                    ] else ...[
-                      Text(
-                        context.l10n.createAccount,
-                        style: TextStyle(
-                          fontSize: 23,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        context.l10n.registerSubtitle,
-                        style: TextStyle(
-                          color: AppColors.textGrey,
-                          fontSize: 14,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _firstCtrl,
-                              decoration: InputDecoration(
-                                hintText: context.l10n.firstName,
-                              ),
+                    _phoneBox(),
+                    const SizedBox(height: 12),
+                    GradientButton.blue(
+                      label: _busy
+                          ? context.l10n.sendingOtp
+                          : context.l10n.sendOtp,
+                      trailingIcon: Icons.arrow_forward,
+                      onTap: _busy
+                          ? null
+                          : () => _sendPhoneOtp(_phoneCtrl.text),
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(child: Divider(color: AppColors.border)),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            context.l10n.or,
+                            style: TextStyle(
+                              color: AppColors.textGrey,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
                             ),
                           ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: TextField(
-                              controller: _lastCtrl,
-                              decoration: InputDecoration(
-                                hintText: context.l10n.lastName,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: InputDecoration(
-                          hintText: context.l10n.emailAddress,
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _regPhoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          prefixText: '+91  ',
-                          hintText: context.l10n.phoneNumber,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      GradientButton.blue(
-                        label: _busy
-                            ? context.l10n.sendingOtp
-                            : context.l10n.registerVerifyOtp,
-                        trailingIcon: Icons.arrow_forward,
-                        onTap: () {
-                          if (_firstCtrl.text.trim().isEmpty) {
-                            _toast(context.l10n.enterFirstName);
-                            return;
-                          }
-                          final phone = _regPhoneCtrl.text.replaceAll(
-                            RegExp(r'\D'),
-                            '',
-                          );
-                          if (phone.isNotEmpty && phone.length != 10) {
-                            _toast(context.l10n.enterTenDigitMobile);
-                            return;
-                          }
-                          _sendEmailOtp(
-                            _emailCtrl.text.trim().toLowerCase(),
-                            register: {
-                              'firstName': _firstCtrl.text,
-                              'lastName': _lastCtrl.text,
-                              if (phone.isNotEmpty) 'phone': '+91$phone',
-                            },
-                          );
-                        },
-                      ),
-                    ],
+                        Expanded(child: Divider(color: AppColors.border)),
+                      ],
+                    ),
+                    const SizedBox(height: 18),
+                    _methodCard(
+                      icon: Icons.email_rounded,
+                      iconColor: AppColors.primary,
+                      title: context.l10n.continueWithEmail,
+                      sub: context.l10n.otpOnEmail,
+                      onTap: _openEmailSheet,
+                    ),
+                    _methodCard(
+                      icon: null,
+                      iconColor: AppColors.red,
+                      title: context.l10n.continueWithGoogle,
+                      sub: context.l10n.quickSecureLogin,
+                      onTap: _google,
+                    ),
                     const SizedBox(height: 6),
                     if (widget.prompt == null)
                       Padding(
@@ -619,41 +479,60 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _modeTab(
-    String label,
-    IconData icon,
-    bool active,
-    VoidCallback onTap,
-  ) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11),
-          decoration: BoxDecoration(
-            color: active ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                icon,
-                size: 19,
-                color: active ? Colors.white : AppColors.primaryDark,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 15,
-                  color: active ? Colors.white : AppColors.primaryDark,
+  /// +91 and the 10-digit mobile number; "Send OTP" sits under it.
+  Widget _phoneBox() {
+    return Container(
+      height: 58,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            margin: const EdgeInsets.all(6),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.tint,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Row(
+              children: [
+                Text('🇮🇳', style: TextStyle(fontSize: 17)),
+                SizedBox(width: 6),
+                Text(
+                  '+91',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          Expanded(
+            child: TextField(
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              maxLength: 10,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              onSubmitted: (v) => _sendPhoneOtp(v),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+              decoration: InputDecoration(
+                counterText: '',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

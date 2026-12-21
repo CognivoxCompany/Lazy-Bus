@@ -34,8 +34,18 @@ class LoginGate {
     return ok == true && Session.instance.isLoggedIn;
   }
 
-  /// Called by the login / OTP screens after a successful login.
+  /// Called by the login / OTP screens after a successful login. A new account
+  /// first fills in its name and mobile number ("Almost done" screen).
   static void done(BuildContext context) {
+    if (Session.instance.needsProfile) {
+      Navigator.of(context).pushNamed('/complete-profile');
+      return;
+    }
+    finish(context);
+  }
+
+  /// Back to where login was asked for (or Home).
+  static void finish(BuildContext context) {
     final r = route;
     route = null;
     final nav = Navigator.of(context);

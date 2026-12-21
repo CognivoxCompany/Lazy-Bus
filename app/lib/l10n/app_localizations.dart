@@ -4722,6 +4722,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Arrives {arrive} • leaves {leave}'**
   String arrivesLeaves(String arrive, String leave);
+
+  /// No description provided for @loginOrSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Login or Sign up'**
+  String get loginOrSignUp;
+
+  /// No description provided for @loginOrSignUpSub.
+  ///
+  /// In en, this message translates to:
+  /// **'New to LazyBus? Your account is made for you on the first login.'**
+  String get loginOrSignUpSub;
+
+  /// No description provided for @continueWithEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Email'**
+  String get continueWithEmail;
+
+  /// No description provided for @completeProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost done!'**
+  String get completeProfileTitle;
+
+  /// No description provided for @completeProfileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your name and mobile number. They go on your tickets.'**
+  String get completeProfileSub;
+
+  /// No description provided for @mobileNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile Number'**
+  String get mobileNumber;
+
+  /// No description provided for @verifiedTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified'**
+  String get verifiedTag;
+
+  /// No description provided for @saveContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & Continue'**
+  String get saveContinue;
+
+  /// No description provided for @useAnotherAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another account'**
+  String get useAnotherAccount;
 }
 
 class _AppLocalizationsDelegate

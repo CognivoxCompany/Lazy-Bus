@@ -31,6 +31,11 @@ class _SplashScreenState extends State<SplashScreen> {
     // Logged in, or skipped login before → Home; otherwise → Login.
     final guest = !results[0] && await LoginGate.skipped();
     if (!mounted || _left) return;
+    // A login without name / mobile fills them in first.
+    if (results[0] && Session.instance.needsProfile) {
+      _go('/complete-profile');
+      return;
+    }
     _go(results[0] || guest ? '/home' : '/login');
   }
 

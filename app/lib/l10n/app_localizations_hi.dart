@@ -2633,4 +2633,33 @@ class AppLocalizationsHi extends AppLocalizations {
   String arrivesLeaves(String arrive, String leave) {
     return '$arrive पहुँचेगी • $leave चलेगी';
   }
+
+  @override
+  String get loginOrSignUp => 'लॉगिन या साइन अप';
+
+  @override
+  String get loginOrSignUpSub =>
+      'LazyBus पर नए हैं? पहली बार लॉगिन करते ही आपका अकाउंट बन जाएगा।';
+
+  @override
+  String get continueWithEmail => 'ईमेल से जारी रखें';
+
+  @override
+  String get completeProfileTitle => 'बस एक कदम और!';
+
+  @override
+  String get completeProfileSub =>
+      'अपना नाम और मोबाइल नंबर डालें। ये आपके टिकट पर छपेंगे।';
+
+  @override
+  String get mobileNumber => 'मोबाइल नंबर';
+
+  @override
+  String get verifiedTag => 'सत्यापित';
+
+  @override
+  String get saveContinue => 'सेव करें और आगे बढ़ें';
+
+  @override
+  String get useAnotherAccount => 'दूसरे अकाउंट से लॉगिन करें';
 }

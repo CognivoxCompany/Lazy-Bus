@@ -37,6 +37,18 @@ class Session extends ChangeNotifier {
   String get phone =>
       (user?['phone'] as String?) ?? (user?['contactPhone'] as String?) ?? '';
 
+  /// A verified phone (phone login) or a typed one (contactPhone).
+  bool get hasVerifiedPhone =>
+      ((user?['phone'] as String?) ?? '').trim().isNotEmpty;
+
+  /// New account (or an old one) without a name or a mobile number: the
+  /// "Almost done" screen asks for them right after login.
+  bool get needsProfile {
+    if (!isLoggedIn) return false;
+    final first = (user?['firstName'] as String?)?.trim() ?? '';
+    return first.isEmpty || phone.trim().isEmpty;
+  }
+
   /// Called on the splash screen. Returns true when a saved login is still valid.
   Future<bool> restore() async {
     final prefs = await SharedPreferences.getInstance();

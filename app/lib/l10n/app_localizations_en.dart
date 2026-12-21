@@ -2635,4 +2635,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String arrivesLeaves(String arrive, String leave) {
     return 'Arrives $arrive • leaves $leave';
   }
+
+  @override
+  String get loginOrSignUp => 'Login or Sign up';
+
+  @override
+  String get loginOrSignUpSub =>
+      'New to LazyBus? Your account is made for you on the first login.';
+
+  @override
+  String get continueWithEmail => 'Continue with Email';
+
+  @override
+  String get completeProfileTitle => 'Almost done!';
+
+  @override
+  String get completeProfileSub =>
+      'Add your name and mobile number. They go on your tickets.';
+
+  @override
+  String get mobileNumber => 'Mobile Number';
+
+  @override
+  String get verifiedTag => 'Verified';
+
+  @override
+  String get saveContinue => 'Save & Continue';
+
+  @override
+  String get useAnotherAccount => 'Use another account';
 }

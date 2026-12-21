@@ -270,12 +270,18 @@ export default function AdminLogin() {
                 <label>Mobile Number</label>
                 <div className="filter-input-wrap" style={{ height: 44 }}>
                   <Smartphone size={16} color="#64748b" />
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>+91</span>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
                     value={phone}
-                    onChange={(e) => { setPhone(e.target.value); setOtpSent(false); }}
-                    placeholder="+91 98765 43210"
-                    autoComplete="tel"
+                    onChange={(e) => {
+                      const d = e.target.value.replace(/\D/g, '');
+                      setPhone(d.length > 10 && d.startsWith('91') ? d.slice(-10) : d.slice(0, 10));
+                      setOtpSent(false);
+                    }}
+                    autoComplete="tel-national"
                     required
                   />
                 </div>
