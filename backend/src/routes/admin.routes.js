@@ -79,6 +79,8 @@ router.delete('/buses/:id/image', fleetCtrl.removeBusImage);
 mount('operators', fleet.operators, 'Operator', fv.operator);
 mount('buses', fleet.buses, 'Bus', fv.bus);
 mount('routes', fleet.routes, 'Route', fv.route);
+// Same bus on two trips at once: warning only (before /schedules/:id)
+router.get('/schedules/bus-check', fleetCtrl.busCheck);
 mount('schedules', fleet.schedules, 'Schedule', fv.schedule);
 mount('drivers', staff.drivers, 'Driver', fv.driver);
 mount('conductors', staff.conductors, 'Conductor', fv.conductor);

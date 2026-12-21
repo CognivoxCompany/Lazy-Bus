@@ -14,6 +14,7 @@ const { todayIST, istToDate, addDays } = require('../utils/time');
 const { uploadImage, destroyImage } = require('./media.service');
 const { logBaseFare } = require('./pricing.service');
 const { isMixedType } = require('../utils/seatLayout');
+const { clashDays, selfClash } = require('../utils/busClash');
 
 const countBy = (rows) => Object.fromEntries(rows.map((r) => [String(r._id), r.n]));
 async function statusSummary(Model, statuses) {
@@ -303,6 +304,42 @@ const routes = makeCrud({
 });
 
 /* ---------------- Schedules ---------------- */
+
+/**
+ * Same-bus warnings for one schedule `s` (saved or still in the form): other active
+ * schedules of its bus that are on the road at the same time, and whether its own
+ * trips overlap (route longer than the gap between its days). Never blocks a save.
+ */
+async function busWarnings(s, duration, others) {
+  const clashes = others
+    .filter((o) => String(o._id) !== String(s._id || '') && String(o.bus?._id || o.bus) === String(s.bus))
+    .map((o) => ({ o, days: clashDays(s, duration, o, o.route?.durationMinutes) }))
+    .filter((x) => x.days.length)
+    .map(({ o, days }) => ({
+      _id: o._id,
+      route: o.route ? { code: o.route.code, fromCity: o.route.fromCity, toCity: o.route.toCity } : null,
+      departureTime: o.departureTime,
+      days,
+    }));
+  return { self: selfClash(s, duration), clashes };
+}
+
+const activeOfBuses = (busIds) =>
+  Schedule.find({ bus: { $in: busIds }, status: 'active' })
+    .select('bus route departureTime days validFrom validTo status')
+    .populate({ path: 'route', select: 'code fromCity toCity durationMinutes' }).lean();
+
+/** GET /admin/schedules/bus-check?bus=&route=&departureTime=&days=0,1&validFrom=&validTo=&exclude= */
+async function busCheck(q) {
+  if (!mongoose.isValidObjectId(q.bus) || !mongoose.isValidObjectId(q.route)) return { self: false, clashes: [] };
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(q.departureTime || '')) return { self: false, clashes: [] };
+  const days = String(q.days || '').split(',').map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  const route = await Route.findById(q.route).select('durationMinutes').lean();
+  if (!route) return { self: false, clashes: [] };
+  const s = { _id: mongoose.isValidObjectId(q.exclude) ? q.exclude : null, bus: q.bus, departureTime: q.departureTime, days, validFrom: q.validFrom || undefined, validTo: q.validTo || undefined };
+  return busWarnings(s, route.durationMinutes, await activeOfBuses([q.bus]));
+}
+
 const schedules = makeCrud({
   Model: Schedule,
   label: 'Schedule',
@@ -329,12 +366,18 @@ const schedules = makeCrud({
     }
     return f;
   },
-  decorate: async (items) => items.map((sc) => {
-    const [h, m] = sc.departureTime.split(':').map(Number);
-    const total = h * 60 + m + (sc.route?.durationMinutes || 0);
-    const arrival = `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
-    return { ...sc, arrivalTime: arrival, arrivalDayOffset: Math.floor(total / 1440) };
-  }),
+  decorate: async (items) => {
+    const others = await activeOfBuses([...new Set(items.map((sc) => String(sc.bus?._id || sc.bus)))]);
+    return Promise.all(items.map(async (sc) => {
+      const [h, m] = sc.departureTime.split(':').map(Number);
+      const total = h * 60 + m + (sc.route?.durationMinutes || 0);
+      const arrival = `${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+      const busWarning = sc.status === 'active'
+        ? await busWarnings({ ...sc, bus: sc.bus?._id || sc.bus }, sc.route?.durationMinutes, others)
+        : { self: false, clashes: [] };
+      return { ...sc, arrivalTime: arrival, arrivalDayOffset: Math.floor(total / 1440), busWarning };
+    }));
+  },
   summary: async () => {
     const base = await statusSummary(Schedule, SCHEDULE_STATUS);
     const rows = await Schedule.aggregate([
@@ -380,4 +423,4 @@ const schedules = makeCrud({
   },
 });
 
-module.exports = { operators, buses, routes, schedules, setBusImage, removeBusImage, busMeta, listStops, TIMEZONE };
+module.exports = { operators, buses, routes, schedules, busCheck, setBusImage, removeBusImage, busMeta, listStops, TIMEZONE };

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, Plus, Search, CheckCircle2, PauseCircle, Trash2, Pencil, Loader2, PlayCircle } from 'lucide-react';
+import { CalendarClock, Plus, Search, CheckCircle2, PauseCircle, Trash2, Pencil, Loader2, PlayCircle, AlertTriangle } from 'lucide-react';
 import { StatCard } from '../../components/admin/StatCard';
 import { StatusBadge } from '../../components/admin/StatusBadge';
 import { Modal } from '../../components/common/Modal';
@@ -18,6 +18,33 @@ const to12h = (hhmm) => {
 };
 const EMPTY = { route: '', bus: '', departureTime: '21:00', days: [0, 1, 2, 3, 4, 5, 6], baseFare: '', sleeperFare: '', validFrom: '', validTo: '', offDates: [], status: 'active' };
 const isMixedType = (t) => /Seater \+ Sleeper/.test(t || '');
+
+/** Same bus on the road twice at once: other schedules (with the clashing days) and/or its own next trip. */
+function BusClashNote({ warning, compact = false }) {
+  if (!warning || (!warning.self && !warning.clashes?.length)) return null;
+  const lines = [];
+  if (warning.self) lines.push('Pichhli trip khatam hone se pehle hi agli trip ka samay aa jata hai (safar lamba hai). Is route ko roz chalane ke liye ek se zyada bus chahiye.');
+  (warning.clashes || []).forEach((c) => {
+    const where = c.route ? `${c.route.fromCity} → ${c.route.toCity} (${c.route.code})` : 'Doosra schedule';
+    lines.push(`${where} ${to12h(c.departureTime)} wale schedule par bhi yahi bus hai — ${c.days.length === 7 ? 'roz' : c.days.map((d) => DAYS[d]).join(', ')} dono trips ek saath chalengi.`);
+  });
+  if (compact) {
+    return (
+      <div style={{ fontSize: 11, color: '#b45309', display: 'flex', gap: 4, alignItems: 'center', marginTop: 2 }} title={lines.join('\n')}>
+        <AlertTriangle size={12} /> Bus double lagi hai{warning.clashes?.length ? ` (${warning.clashes.map((c) => c.route?.code).join(', ')})` : ' (lamba safar)'}
+      </div>
+    );
+  }
+  return (
+    <div style={{ padding: '10px 12px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fcd34d', color: '#92400e', fontSize: 12.5 }}>
+      <div style={{ fontWeight: 700, display: 'flex', gap: 6, alignItems: 'center', marginBottom: 4 }}>
+        <AlertTriangle size={15} /> Dhyan dein: ek bus, ek hi samay par do jagah
+      </div>
+      <ul style={{ margin: 0, paddingLeft: 18 }}>{lines.map((l) => <li key={l}>{l}</li>)}</ul>
+      <div style={{ marginTop: 4 }}>Seats har schedule par alag bikti hain, isliye ek hi seat do logon ko bik sakti hai. Har schedule ke liye alag bus chunein. (Save phir bhi ho jayega.)</div>
+    </div>
+  );
+}
 
 function ScheduleForm({ initial, onClose, onSaved }) {
   const [form, setForm] = useState(initial);
@@ -41,6 +68,20 @@ function ScheduleForm({ initial, onClose, onSaved }) {
       })
       .catch((e) => setError(e.message));
   }, []);
+
+  // Same bus already on the road at this time on another schedule? (warning only)
+  const [clash, setClash] = useState(null);
+  useEffect(() => {
+    if (!form.bus || !form.route || !form.departureTime || !form.days.length || form.status !== 'active') { setClash(null); return undefined; }
+    let live = true;
+    const t = setTimeout(() => {
+      schedulesApi.busCheck({
+        bus: form.bus, route: form.route, departureTime: form.departureTime, days: form.days.join(','),
+        validFrom: form.validFrom, validTo: form.validTo, exclude: form._id,
+      }).then((r) => live && setClash(r.data)).catch(() => live && setClash(null));
+    }, 300);
+    return () => { live = false; clearTimeout(t); };
+  }, [form.bus, form.route, form.departureTime, form.days, form.validFrom, form.validTo, form.status, form._id]);
 
   const toggleDay = (d) => set('days', form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d].sort());
 
@@ -125,6 +166,9 @@ function ScheduleForm({ initial, onClose, onSaved }) {
               ))}
             </select>
           </div>
+          {clash && (clash.self || clash.clashes?.length > 0) && (
+            <div className="form-field" style={{ gridColumn: '1 / -1' }}><BusClashNote warning={clash} /></div>
+          )}
           <div className="form-field">
             <label>Departure Time (IST) *</label>
             <input type="time" className="form-control" value={form.departureTime} onChange={(e) => set('departureTime', e.target.value)} />
@@ -308,6 +352,7 @@ export default function Schedules() {
                           {sc.bus?.status !== 'active' ? `bus ${sc.bus?.status} ` : ''}{sc.route?.status !== 'active' ? 'route inactive' : ''} — booking nahi hogi
                         </div>
                       )}
+                      <BusClashNote warning={sc.busWarning} compact />
                     </td>
                     <td>
                       <strong>{to12h(sc.departureTime)}</strong> → {to12h(sc.arrivalTime)}

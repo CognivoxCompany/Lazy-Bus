@@ -28,6 +28,7 @@ export const routesApi = { ...crud('routes'), stops: (params) => apiRequest(`/ad
 export const schedulesApi = {
   ...crud('schedules'),
   seats: (id, date, stops = {}) => apiRequest(`/admin/schedules/${id}/seats${qs({ date, ...stops })}`),
+  busCheck: (params) => apiRequest(`/admin/schedules/bus-check${qs(params)}`),
 };
 export const bookingsApi = {
   list: (params) => apiRequest(`/admin/bookings${qs(params)}`),

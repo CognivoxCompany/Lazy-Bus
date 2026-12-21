@@ -28,4 +28,9 @@ const listStops = asyncHandler(async (req, res) => {
   sendSuccess(res, { message: 'Stops fetched', data: await fleet.listStops(req.query) });
 });
 
-module.exports = { crudController, busMeta, uploadBusImage, removeBusImage, listStops };
+/** Schedule form: is this bus already on the road at that time on another schedule? */
+const busCheck = asyncHandler(async (req, res) => {
+  sendSuccess(res, { message: 'Bus check done', data: await fleet.busCheck(req.query) });
+});
+
+module.exports = { crudController, busMeta, uploadBusImage, removeBusImage, listStops, busCheck };
