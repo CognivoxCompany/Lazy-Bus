@@ -36,11 +36,14 @@ function placeIs(route, stops, i, place) {
   return false;
 }
 
-/** First boarding stop for `from` with a dropping stop for `to` after it: { i, j } or null. */
-function findByPlaces(route, from, to) {
+/**
+ * First boarding stop for `from` with a dropping stop for `to` after it: { i, j } or null.
+ * `gone` = minutes since the bus started: stops it has already left are skipped.
+ */
+function findByPlaces(route, from, to, gone = -1) {
   const stops = stopsOf(route);
   for (let i = 0; i < stops.length; i++) {
-    if (!canBoard(stops[i]) || !placeIs(route, stops, i, from)) continue;
+    if (!canBoard(stops[i]) || leaveMin(stops[i]) <= gone || !placeIs(route, stops, i, from)) continue;
     for (let j = i + 1; j < stops.length; j++) {
       if (canDrop(stops[j]) && placeIs(route, stops, j, to)) return { i, j };
     }
@@ -60,7 +63,9 @@ function findByStops(route, boarding, dropping) {
       const list = stops.map((s, k) => (ok(s) ? k : -1)).filter((k) => k >= 0);
       return kind === 'boarding' ? list[0] : list[list.length - 1];
     }
-    const k = stops.findIndex((s, n) => ok(s) && (norm(s.name) === norm(name) || placeIs(route, stops, n, name)));
+    // The stop with exactly this name first; a city name only when no stop is called that.
+    let k = stops.findIndex((s) => ok(s) && norm(s.name) === norm(name));
+    if (k < 0) k = stops.findIndex((s, n) => ok(s) && placeIs(route, stops, n, name));
     if (k < 0) throw ApiError.badRequest(`"${name}" is not a ${kind} point on this route.`);
     return k;
   };

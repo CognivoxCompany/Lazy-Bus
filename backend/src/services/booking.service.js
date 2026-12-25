@@ -17,13 +17,22 @@ const { bookingAlerts, customerAlerts, couponLimitCheck } = require('./notificat
 const { activeHolds, assertNotHeld } = require('./seatLock.service');
 const inv = require('./seatInventory.service');
 const policy = require('../utils/refundPolicy');
+const { hasLeft, leftFilter, aheadFilter, LEAVES_AT } = require('../utils/departure');
 const payments = require('./payment.service');
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
 const code = (len) => Array.from(crypto.randomBytes(len), (b) => ALPHABET[b % ALPHABET.length]).join('');
 const money = (n) => Math.round(n * 100) / 100;
 
-async function loadTrip(scheduleId, travelDate) {
+/** When the bus leaves the chosen boarding stop (no / unknown stop = the first one). */
+function boardTime(route, departureAt, stops = {}) {
+  let min = 0;
+  try { min = describe(route, findByStops(route, stops.boarding, stops.dropping)).fromMinutes; } catch { /* the caller reports a bad stop name */ }
+  return new Date(departureAt.getTime() + min * 60000);
+}
+
+/** A trip that can still be booked from the customer's stop, even if the bus has already left its first stop. */
+async function loadTrip(scheduleId, travelDate, stops = {}) {
   if (!mongoose.isValidObjectId(scheduleId)) throw ApiError.badRequest('Schedule is invalid.');
   const schedule = await Schedule.findById(scheduleId).populate('route').populate('bus').populate('operator');
   if (!schedule) throw ApiError.badRequest('Selected schedule does not exist.');
@@ -39,8 +48,9 @@ async function loadTrip(scheduleId, travelDate) {
   if ((schedule.offDates || []).includes(travelDate)) throw ApiError.badRequest('This bus does not run on the selected date (cancelled / holiday).');
 
   const departureAt = istToDate(travelDate, schedule.departureTime);
-  if (departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed.');
-  return { schedule, route, bus, operator, departureAt };
+  const boardAt = boardTime(route, departureAt, stops);
+  if (boardAt <= new Date()) throw ApiError.badRequest(departureAt < boardAt ? 'The bus has already left this boarding point.' : 'This trip has already departed.');
+  return { schedule, route, bus, operator, departureAt, boardAt };
 }
 
 /** Seat map for one trip: every seat label and which are already taken. */
@@ -106,7 +116,7 @@ function computeFare(price, seats, settings, convenienceFee = settings.convenien
 /** Fare for a trip + seat count, with an optional coupon checked the same way createBooking does. */
 async function quoteBooking(input) {
   const settings = await getSettingsDoc();
-  const { schedule, route, bus, operator } = await loadTrip(input.scheduleId, input.travelDate);
+  const { schedule, route, bus, operator } = await loadTrip(input.scheduleId, input.travelDate, { boarding: input.boardingPoint, dropping: input.droppingPoint });
   const seatCount = input.seatCount;
   if (seatCount > settings.maxSeatsPerBooking) throw ApiError.badRequest(`Maximum ${settings.maxSeatsPerBooking} seats per booking.`);
   const price = await priceSchedule(schedule, route, bus, operator, input.travelDate, settings, { boarding: input.boardingPoint, dropping: input.droppingPoint });
@@ -136,7 +146,7 @@ const clock = (mins) => `${String(Math.floor(mins / 60) % 24).padStart(2, '0')}:
  * A place matches a route's end city or any stop on it (name or city), so a customer can board or get off midway:
  * times and fares are then for that part of the route.
  * q.route + q.boarding / q.dropping: one route, for the chosen stops (empty = whole route).
- * Only active schedule/route/bus/operator, running that weekday, within validity, not yet departed.
+ * Only active schedule/route/bus/operator, running that weekday, within validity, not yet gone from the customer's stop.
  */
 async function searchTrips(q) {
   const date = q.date;
@@ -167,23 +177,35 @@ async function searchTrips(q) {
   const schedules = await Schedule.find({ route: { $in: routeIds }, status: 'active', days: weekdayOf(date) })
     .populate('route').populate('bus').populate('operator').lean();
   const now = new Date();
+  // The bus may have started already: it can be booked until it leaves the customer's own boarding stop.
+  const segFor = new Map();
+  const onTime = (s) => {
+    const gone = (now - istToDate(date, s.departureTime)) / 60000;
+    let seg = segOf.get(String(s.route._id));
+    if (seg.fromMinutes <= gone && q.from && q.to) {
+      const at = findByPlaces(s.route, q.from, q.to, gone); // a later stop in the same city
+      if (at) seg = describe(s.route, at);
+    }
+    segFor.set(String(s._id), seg);
+    return seg.fromMinutes > gone;
+  };
   const trips = schedules.filter((s) =>
     s.bus?.status === 'active' && s.operator?.status === 'active' &&
     (!s.validFrom || date >= s.validFrom) && (!s.validTo || date <= s.validTo) &&
     !(s.offDates || []).includes(date) &&
-    istToDate(date, s.departureTime) > now);
+    onTime(s));
 
   // Seats busy on each trip's searched part of the route (a seat free from Purnia onwards still counts as free).
-  const takenBy = await inv.busyCounts(date, new Map(trips.map((t) => [t._id, segOf.get(String(t.route._id))])));
+  const takenBy = await inv.busyCounts(date, new Map(trips.map((t) => [t._id, segFor.get(String(t._id))])));
   const heldBy = new Map();
   for (const t of trips) {
-    const n = (await activeHolds(t._id, date, segOf.get(String(t.route._id)))).length;
+    const n = (await activeHolds(t._id, date, segFor.get(String(t._id)))).length;
     if (n) heldBy.set(String(t._id), n);
   }
   const rules = await rulesForDate(date);
   const items = trips
     .map((s) => {
-      const seg = segOf.get(String(s.route._id));
+      const seg = segFor.get(String(s._id));
       const start = Number(s.departureTime.slice(0, 2)) * 60 + Number(s.departureTime.slice(3));
       const dep = start + seg.fromMinutes;
       const arr = start + seg.toMinutes;
@@ -221,7 +243,7 @@ async function searchTrips(q) {
 /** Counter / admin booking: payment is collected at the counter, so the booking is confirmed + paid. */
 async function createBooking(input, admin) {
   const settings = await getSettingsDoc();
-  const { schedule, route, bus, operator, departureAt } = await loadTrip(input.scheduleId, input.travelDate);
+  const { schedule, route, bus, operator, departureAt, boardAt } = await loadTrip(input.scheduleId, input.travelDate, { boarding: input.boardingPoint, dropping: input.droppingPoint });
 
   const seats = input.passengers.map((p) => p.seatNo.trim());
   if (seats.length > settings.maxSeatsPerBooking) throw ApiError.badRequest(`Maximum ${settings.maxSeatsPerBooking} seats per booking.`);
@@ -253,7 +275,7 @@ async function createBooking(input, admin) {
           contact: { name: input.contact.name.trim(), phone: input.contact.phone.trim(), email: (input.contact.email || '').trim() },
           schedule: schedule._id, route: route._id, bus: bus._id, operator: operator._id,
           trip: tripSnapshot(schedule, route, bus, operator),
-          travelDate: input.travelDate, departureAt, boardingPoint, droppingPoint,
+          travelDate: input.travelDate, departureAt, boardAt, boardingPoint, droppingPoint,
           passengers: input.passengers.map((p) => ({ name: p.name.trim(), age: p.age, gender: p.gender, seatNo: p.seatNo.trim() })),
           seats, fare, status: 'confirmed', paymentStatus: 'paid',
           paymentMethod: input.paymentMethod, channel: 'counter', createdBy: admin._id,
@@ -285,8 +307,8 @@ async function createBooking(input, admin) {
 const VIEWS = ['upcoming', 'completed', 'cancelled', 'rescheduled'];
 
 function viewFilter(view, now = new Date()) {
-  if (view === 'upcoming') return { status: 'confirmed', departureAt: { $gt: now } };
-  if (view === 'completed') return { status: 'confirmed', departureAt: { $lte: now } };
+  if (view === 'upcoming') return { status: 'confirmed', ...aheadFilter(now) };
+  if (view === 'completed') return { status: 'confirmed', ...leftFilter(now) };
   if (view === 'cancelled') return { status: 'cancelled' };
   if (view === 'rescheduled') return { 'reschedules.0': { $exists: true } };
   return {};
@@ -299,8 +321,8 @@ async function bookingSummary() {
       $group: {
         _id: null,
         total: { $sum: 1 },
-        upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: ['$departureAt', now] }] }, 1, 0] } },
-        completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: ['$departureAt', now] }] }, 1, 0] } },
+        upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: [LEAVES_AT, now] }] }, 1, 0] } },
+        completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: [LEAVES_AT, now] }] }, 1, 0] } },
         cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
         rescheduled: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ['$reschedules', []] } }, 0] }, 1, 0] } },
         seatsSold: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, { $size: '$seats' }, 0] } },
@@ -364,7 +386,7 @@ async function getBooking(id) {
   const paid = money(payments.filter((p) => p.kind === 'payment' && p.status === 'success').reduce((a, p) => a + p.amount, 0));
   const refunded = money(payments.filter((p) => p.kind === 'refund' && p.status === 'success').reduce((a, p) => a + p.amount, 0));
   booking.amounts = { paid, refunded, net: money(paid - refunded) };
-  const departed = new Date(booking.departureAt) <= new Date();
+  const departed = hasLeft(booking);
   const cutoffAt = policy.cutoffAt(settings, booking.departureAt);
   const percent = booking.status === 'confirmed' && !departed ? policy.refundPercent(settings, booking.departureAt) : 0;
   booking.actions = {
@@ -414,7 +436,7 @@ async function cancelSeats(id, { seats, reason, refundAmount }, by) {
   const bad = pick.filter((x) => !booking.seats.includes(x));
   if (bad.length) throw ApiError.badRequest(`Seat(s) ${bad.join(', ')} are not on this booking.`);
   if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be cancelled.');
-  if (booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
+  if (hasLeft(booking)) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
 
   const settings = await getSettingsDoc();
   const ledger = await Payment.find({ booking: booking._id, status: 'success' }).lean();
@@ -460,7 +482,7 @@ async function cancelBooking(id, { reason, refundAmount, fullRefund = false, tri
   const booking = await Booking.findById(id);
   if (!booking) throw ApiError.notFound('Booking not found.');
   if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be cancelled.');
-  if (booking.travelDate < todayIST() || booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
+  if (hasLeft(booking)) throw ApiError.badRequest('This trip has already departed and cannot be cancelled.');
 
   const ledger = await Payment.find({ booking: booking._id, status: 'success' }).lean();
   const netPaid = money(ledger.reduce((a, p) => a + (p.kind === 'payment' ? p.amount : -p.amount), 0));
@@ -516,9 +538,9 @@ async function rescheduleBooking(id, input, admin) {
   const booking = await Booking.findById(id);
   if (!booking) throw ApiError.notFound('Booking not found.');
   if (booking.status !== 'confirmed') throw ApiError.badRequest('Only confirmed bookings can be rescheduled.');
-  if (booking.departureAt <= new Date()) throw ApiError.badRequest('This trip has already departed and cannot be rescheduled.');
+  if (hasLeft(booking)) throw ApiError.badRequest('This trip has already departed and cannot be rescheduled.');
 
-  const { schedule, route, bus, operator, departureAt } = await loadTrip(input.scheduleId, input.travelDate);
+  const { schedule, route, bus, operator, departureAt, boardAt } = await loadTrip(input.scheduleId, input.travelDate, { boarding: booking.boardingPoint, dropping: booking.droppingPoint });
   if (String(route._id) !== String(booking.route)) throw ApiError.badRequest('A booking can only be moved to a trip on the same route. Cancel and re-book for a different route.');
 
   const seats = input.seats.map((x) => x.trim());
@@ -555,7 +577,7 @@ async function rescheduleBooking(id, input, admin) {
         {
           $set: {
             schedule: schedule._id, bus: bus._id, operator: operator._id, trip: tripSnapshot(schedule, route, bus, operator),
-            travelDate: input.travelDate, departureAt, seats,
+            travelDate: input.travelDate, departureAt, boardAt, seats,
             passengers: booking.passengers.map((p, i) => ({ ...p.toObject(), seatNo: seats[i] })),
             fare,
           },
@@ -627,4 +649,4 @@ async function listPayments(q) {
   return { ...pageResult(items, total, page), summary };
 }
 
-module.exports = { cancelSeats, loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };
+module.exports = { cancelSeats, loadTrip, boardTime, pickStop, computeFare, seatTotalOf, tripSnapshot, quoteBooking, createBooking, listBookings, getBooking, cancelBooking, rescheduleBooking, seatMap, searchTrips, listPayments };

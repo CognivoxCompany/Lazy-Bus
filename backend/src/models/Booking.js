@@ -38,7 +38,8 @@ const bookingSchema = new mongoose.Schema(
       durationMinutes: Number,
     },
     travelDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
-    departureAt: { type: Date, required: true },
+    departureAt: { type: Date, required: true }, // the bus leaves its first stop
+    boardAt: { type: Date, default: null }, // it leaves the customer's boarding stop
     boardingPoint: { type: String, trim: true, maxlength: 120, default: '' },
     droppingPoint: { type: String, trim: true, maxlength: 120, default: '' },
     passengers: { type: [passengerSchema], required: true },

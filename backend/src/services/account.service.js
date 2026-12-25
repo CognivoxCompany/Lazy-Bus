@@ -178,7 +178,7 @@ const addresses = ownedList({
  * linked to a name, email or phone on the account. Blocked while a confirmed trip is still ahead.
  */
 async function deleteAccount(user) {
-  const upcoming = await Booking.countDocuments({ user: user._id, status: 'confirmed', departureAt: { $gt: new Date() } });
+  const upcoming = await Booking.countDocuments({ user: user._id, status: 'confirmed', ...require('../utils/departure').aheadFilter() });
   if (upcoming) {
     throw ApiError.conflict(`You have ${upcoming} upcoming trip${upcoming > 1 ? 's' : ''}. Cancel ${upcoming > 1 ? 'them' : 'it'} from My Bookings first, then delete your account.`);
   }

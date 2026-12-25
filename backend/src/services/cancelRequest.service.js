@@ -93,7 +93,7 @@ const row = (b) => ({
   },
   refundAmount: b.cancellation?.refundAmount ?? null,
   refundReference: b.cancellation?.refundReference || '',
-  departed: new Date(b.departureAt) <= new Date(),
+  departed: require('../utils/departure').hasLeft(b),
 });
 
 /** Admin: GET /admin/cancel-requests?status=pending|approved|rejected|withdrawn|all&search=&page=&limit= */

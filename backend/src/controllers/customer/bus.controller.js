@@ -16,7 +16,7 @@ function tripQuery(q) {
 /** POST /customer/seat-holds – hold the picked seats while the customer fills details and pays. */
 exports.holdSeats = asyncHandler(async (req, res) => {
   const { scheduleId, travelDate } = req.body;
-  const trip = await loadTrip(scheduleId, travelDate);
+  const trip = await loadTrip(scheduleId, travelDate, { boarding: req.body.boardingPoint, dropping: req.body.droppingPoint });
   const settings = await getSettingsDoc();
   const seats = req.body.seats.map((s) => s.trim());
   // The part of the route the customer rides (older apps send no stops → the whole route).

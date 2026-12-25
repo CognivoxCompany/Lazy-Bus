@@ -10,12 +10,14 @@ const { rateWindow, ratingsFor } = require('./rating.service');
 
 /* Customer app: My Bookings tabs, Booking History and cancelling a ticket. Only the customer's own bookings. */
 
+const { hasLeft, leftFilter, aheadFilter, LEAVES_AT } = require('../utils/departure');
+
 const VIEWS = ['all', 'upcoming', 'completed', 'cancelled'];
 const SORTS = { newest: { createdAt: -1 }, oldest: { createdAt: 1 }, travel: { departureAt: 1 }, travel_desc: { departureAt: -1 } };
 
 function viewFilter(view, now) {
-  if (view === 'upcoming') return { status: 'confirmed', departureAt: { $gt: now } };
-  if (view === 'completed') return { status: 'confirmed', departureAt: { $lte: now } };
+  if (view === 'upcoming') return { status: 'confirmed', ...aheadFilter(now) };
+  if (view === 'completed') return { status: 'confirmed', ...leftFilter(now) };
   if (view === 'cancelled') return { status: 'cancelled' };
   return {};
 }
@@ -33,7 +35,7 @@ const requestCard = (b) => {
 function card(b, now, settings, ratings = new Map()) {
   const dep = Number(b.trip.departureTime.slice(0, 2)) * 60 + Number(b.trip.departureTime.slice(3));
   const arr = dep + (b.trip.durationMinutes || 0);
-  const departed = new Date(b.departureAt) <= now;
+  const departed = hasLeft(b, now);
   const cutoffAt = policy.cutoffAt(settings, b.departureAt);
   return {
     _id: b._id, bookingNo: b.bookingNo, pnr: b.pnr,
@@ -85,8 +87,8 @@ async function stats(userId, now = new Date()) {
     { $group: {
       _id: null,
       all: { $sum: 1 },
-      upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: ['$departureAt', now] }] }, 1, 0] } },
-      completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: ['$departureAt', now] }] }, 1, 0] } },
+      upcoming: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $gt: [LEAVES_AT, now] }] }, 1, 0] } },
+      completed: { $sum: { $cond: [{ $and: [{ $eq: ['$status', 'confirmed'] }, { $lte: [LEAVES_AT, now] }] }, 1, 0] } },
       cancelled: { $sum: { $cond: [{ $eq: ['$status', 'cancelled'] }, 1, 0] } },
       spent: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, '$fare.total', 0] } },
     } },

@@ -3,7 +3,7 @@ const { busStats, busSummary } = require('./rating.service');
 const Seat = require('../models/Seat');
 const ApiError = require('../utils/ApiError');
 const { AMENITIES } = require('../utils/constants');
-const { addDays } = require('../utils/time');
+const { addDays, istToDate } = require('../utils/time');
 const { getSettingsDoc } = require('./settings.service');
 const { searchTrips, loadTrip } = require('./booking.service');
 const { activeHolds, HOLD_MINUTES } = require('./seatLock.service');
@@ -174,6 +174,7 @@ async function search(q) {
  * `selected` = the stops of the searched part of the route.
  */
 function points(route, departureTime, travelDate, segment) {
+  const gone = (Date.now() - istToDate(travelDate, departureTime)) / 60000; // minutes since the bus started
   const dep = minutesOf(departureTime);
   const stops = stopsOf(route);
   const last = stops.length - 1;
@@ -189,7 +190,7 @@ function points(route, departureTime, travelDate, segment) {
     ...at(k, leave),
   });
   return {
-    boarding: stops.map((s, k) => (canBoard(s) && k < last ? shape(s, k, true) : null)).filter(Boolean),
+    boarding: stops.map((s, k) => (canBoard(s) && k < last && leaveMin(s) > gone ? shape(s, k, true) : null)).filter(Boolean),
     dropping: stops.map((s, k) => (canDrop(s) && k > 0 ? shape(s, k, false) : null)).filter(Boolean),
     selected: segment ? { boarding: segment.boarding, dropping: segment.dropping } : null,
   };
@@ -216,7 +217,7 @@ function fareTable({ schedule, route, bus, operator }, date, booked, rules, dyna
 
 /** Finds one trip in today's search results (same pricing and seat counts as the list), for the chosen stops. */
 async function findTrip(scheduleId, date, stops = {}) {
-  const trip = await loadTrip(scheduleId, date); // checks the trip is bookable
+  const trip = await loadTrip(scheduleId, date, stops); // checks the trip is bookable
   findByStops(trip.route, stops.boarding, stops.dropping); // clear error for a bad stop name
   const { items, pricing } = await searchTrips({ route: String(trip.route._id), date, boarding: stops.boarding, dropping: stops.dropping });
   const t = items.find((x) => String(x.scheduleId) === String(scheduleId));

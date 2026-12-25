@@ -13,7 +13,7 @@ const ApiError = require('../utils/ApiError');
 const { getSettingsDoc } = require('./settings.service');
 const { priceSchedule } = require('./pricing.service');
 const { checkCoupon, reserveUse, releaseUse } = require('./coupon.service');
-const { loadTrip, pickStop, computeFare, seatTotalOf, tripSnapshot, getBooking } = require('./booking.service');
+const { loadTrip, boardTime, pickStop, computeFare, seatTotalOf, tripSnapshot, getBooking } = require('./booking.service');
 const { myHold } = require('./seatLock.service');
 const inv = require('./seatInventory.service');
 const { findByStops, leaveMin } = require('../utils/segment');
@@ -38,7 +38,7 @@ function assertOnlineOpen(settings, method) {
 /** Price for the chosen seats, with an optional coupon (Booking Summary screen). */
 async function quote(user, input) {
   const settings = await getSettingsDoc();
-  const trip = await loadTrip(input.scheduleId, input.travelDate);
+  const trip = await loadTrip(input.scheduleId, input.travelDate, { boarding: input.boardingPoint, dropping: input.droppingPoint });
   const seatCount = input.seats.length;
   if (seatCount > settings.maxSeatsPerBooking) throw ApiError.badRequest(`Maximum ${settings.maxSeatsPerBooking} seats per booking.`);
   const stops = {
@@ -79,7 +79,7 @@ const shapeCheckout = (c) => ({
 async function createCheckout(user, input) {
   const settings = await getSettingsDoc();
   assertOnlineOpen(settings, input.paymentMethod);
-  const trip = await loadTrip(input.scheduleId, input.travelDate);
+  const trip = await loadTrip(input.scheduleId, input.travelDate, { boarding: input.boardingPoint, dropping: input.droppingPoint });
   const { schedule, route, bus, operator } = trip;
 
   const seats = input.passengers.map((p) => p.seatNo.trim());
@@ -206,12 +206,14 @@ async function abandon(user, id) {
  * Returns 'created' when this call made the booking, 'existing' when another call (app or webhook) already did.
  */
 async function confirm(c, paymentId, method, user) {
-  const { schedule, route, bus, operator, departureAt } = await loadTrip(c.schedule, c.travelDate).catch(async () => {
+  const stops = { boarding: c.boardingPoint, dropping: c.droppingPoint };
+  const { schedule, route, bus, operator, departureAt, boardAt } = await loadTrip(c.schedule, c.travelDate, stops).catch(async () => {
     // Trip details may have changed (e.g. bus switched off) but the money is taken: book it on the stored schedule.
     const Schedule = require('../models/Schedule');
     const s = await Schedule.findById(c.schedule).populate('route').populate('bus').populate('operator');
     const { istToDate } = require('../utils/time');
-    return { schedule: s, route: s.route, bus: s.bus, operator: s.operator, departureAt: istToDate(c.travelDate, s.departureTime) };
+    const leaves = istToDate(c.travelDate, s.departureTime);
+    return { schedule: s, route: s.route, bus: s.bus, operator: s.operator, departureAt: leaves, boardAt: boardTime(s.route, leaves, stops) };
   });
   const payMethod = ONLINE_METHODS.includes(method) ? method : c.paymentMethod;
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -231,7 +233,7 @@ async function confirm(c, paymentId, method, user) {
         await Booking.create([{
           _id: c._id, bookingNo: `LB${code(8)}`, pnr: code(6), user: user._id,
           contact: c.contact, schedule: c.schedule, route: route._id, bus: bus._id, operator: operator._id,
-          trip: tripSnapshot(schedule, route, bus, operator), travelDate: c.travelDate, departureAt,
+          trip: tripSnapshot(schedule, route, bus, operator), travelDate: c.travelDate, departureAt, boardAt,
           boardingPoint: c.boardingPoint, droppingPoint: c.droppingPoint,
           passengers: c.passengers, seats: c.seats, fare: c.fare,
           whatsappUpdates: c.whatsappUpdates, gstDetails: c.gstDetails,
@@ -373,7 +375,8 @@ async function customerBooking(user, id) {
   const tripDay = upcoming ? await require('./tripOps.service').ticketInfo(b).catch(() => null) : null;
   return {
     _id: b._id, bookingNo: b.bookingNo, pnr: b.pnr, status: b.status, paymentStatus: b.paymentStatus, paymentMethod: b.paymentMethod,
-    trip: b.trip, travelDate: b.travelDate, departureAt: b.departureAt,
+    trip: b.trip, travelDate: b.travelDate,
+    departureAt: b.boardAt || b.departureAt, // the app shows "Completed" and the calendar entry from this: the customer's own stop
     arrivalTime: at(b.trip.durationMinutes || 0), arrivalDate: addDays(b.travelDate, Math.floor(arrMins / 1440)),
     boarding: { name: b.boardingPoint, time: at(stop(b.boardingPoint) ? leaveMin(stop(b.boardingPoint)) : 0), ...place(b.boardingPoint) },
     dropping: { name: b.droppingPoint, time: at(stop(b.droppingPoint)?.offsetMinutes ?? (b.trip.durationMinutes || 0)), ...place(b.droppingPoint) },

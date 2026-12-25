@@ -80,7 +80,7 @@ async function ensureCode(user) {
 
 /** The friend's first completed trip (travelled, not cancelled) costing at least [min]. */
 const firstTrip = (userId, now, min = 0) => Booking.findOne({
-  user: userId, status: 'confirmed', departureAt: { $lte: now }, ...(min > 0 ? { 'fare.total': { $gte: min } } : {}),
+  user: userId, status: 'confirmed', ...require('../utils/departure').leftFilter(now), ...(min > 0 ? { 'fare.total': { $gte: min } } : {}),
 }).sort({ departureAt: 1 }).select('_id bookingNo fare.total').lean();
 
 /** Rules for a referral made before rules were stored: the old fixed ₹100 each. */

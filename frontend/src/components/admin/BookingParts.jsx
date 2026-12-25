@@ -30,7 +30,7 @@ export const personName = (u) => (u ? [u.firstName, u.lastName].filter(Boolean).
 
 /** Booking status shown to admins: a confirmed booking whose bus has left is "Completed". */
 export const bookingLabel = (b) =>
-  b.status === 'cancelled' ? 'Cancelled' : new Date(b.departureAt) <= new Date() ? 'Completed' : 'Confirmed';
+  b.status === 'cancelled' ? 'Cancelled' : new Date(b.boardAt || b.departureAt) <= new Date() ? 'Completed' : 'Confirmed';
 export const paymentLabel = (s) => ({ paid: 'Paid', refunded: 'Refunded', partially_refunded: 'Part Refunded' }[s] || s);
 
 /** Coupon discount on a seat total, same as the backend (whole rupees, capped). */

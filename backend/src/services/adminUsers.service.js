@@ -96,7 +96,7 @@ async function getUser(id) {
   const [stats, recentBookings, sessions] = await Promise.all([
     statsFor([user]),
     Booking.find(bookingMatch(user)).sort({ createdAt: -1 }).limit(10)
-      .select('bookingNo pnr trip.fromCity trip.toCity travelDate seats fare.total status paymentStatus departureAt createdAt').lean(),
+      .select('bookingNo pnr trip.fromCity trip.toCity travelDate seats fare.total status paymentStatus departureAt boardAt createdAt').lean(),
     Session.countDocuments({ user: user._id, revokedAt: null, expiresAt: { $gt: new Date() } }),
   ]);
   user.stats = stats.get(String(user._id));
