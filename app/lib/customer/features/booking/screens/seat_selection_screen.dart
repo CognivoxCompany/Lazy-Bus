@@ -9,6 +9,7 @@ import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
+import '../../../../shared/widgets/sleeper_berth.dart';
 import '../../../../l10n/l10n.dart';
 
 class SeatSelectionScreen extends StatefulWidget {
@@ -273,8 +274,8 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                   for (var i = 0; i < decks.length; i++)
                     _deckTab(
                       _map?.sleeperPrice == null
-                          ? decks[i].label
-                          : '${decks[i].label} • ${rupee(decks[i].seats.isNotEmpty ? decks[i].seats.first.price : _map!.price)}',
+                          ? _deckName(decks[i])
+                          : '${_deckName(decks[i])} • ${rupee(decks[i].seats.isNotEmpty ? decks[i].seats.first.price : _map!.price)}',
                       i,
                     ),
                 ],
@@ -286,6 +287,13 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
     );
   }
 
+  /// On a Seater + Sleeper bus the upper deck is all berths, so it is called
+  /// "Sleeper". A full sleeper bus has berths on both decks and keeps the names.
+  String _deckName(SeatDeck deck) =>
+      _map?.sleeperPrice != null && deck.name == 'upper'
+      ? context.l10n.busSleeper
+      : deck.label;
+
   /// Bus coach layout: seats by row and column with the aisle gap.
   Widget _coach(SeatDeck deck) {
     return AppCard(
@@ -296,7 +304,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                deck.label,
+                _deckName(deck),
                 style: TextStyle(
                   fontSize: 12,
                   color: AppColors.textGrey,
@@ -361,17 +369,19 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       child: GestureDetector(
         onTap: () => setState(() => _deck = i),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
           decoration: BoxDecoration(
             color: active ? AppColors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: active ? Colors.white : AppColors.primaryDark,
-              fontWeight: FontWeight.w700,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? Colors.white : AppColors.primaryDark,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),
@@ -406,12 +416,50 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       textColor = AppColors.seatLadiesText;
     }
 
+    final mark = isBooked && !isLadies
+        ? Icon(Icons.close_rounded, size: 16, color: AppColors.textGrey)
+        : Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                seat.seatNo,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                  color: textColor,
+                ),
+              ),
+              if (isLadies)
+                Icon(Icons.woman_rounded, size: 13, color: textColor),
+            ],
+          );
+
+    if (seat.sleeper) {
+      return InkWell(
+        onTap: () => _toggleSeat(seat),
+        borderRadius: BorderRadius.circular(12),
+        child: SleeperBerth(
+          color: bg,
+          border: isSelected ? const Color(0xFFE56F00) : border,
+          accent: isSelected
+              ? Colors.white.withValues(alpha: 0.35)
+              : isBooked
+              ? border.withValues(alpha: 0.45)
+              : isLadies
+              ? AppColors.seatLadies
+              : AppColors.tint,
+          selected: isSelected,
+          child: mark,
+        ),
+      );
+    }
+
     return InkWell(
       onTap: () => _toggleSeat(seat),
       borderRadius: BorderRadius.circular(10),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        height: seat.sleeper ? 62 : 46,
+        height: 46,
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
@@ -440,35 +488,7 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
-            Expanded(
-              child: Center(
-                child: isBooked && !isLadies
-                    ? Icon(
-                        Icons.close_rounded,
-                        size: 16,
-                        color: AppColors.textGrey,
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            seat.seatNo,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13,
-                              color: textColor,
-                            ),
-                          ),
-                          if (isLadies)
-                            Icon(
-                              Icons.woman_rounded,
-                              size: 13,
-                              color: textColor,
-                            ),
-                        ],
-                      ),
-              ),
-            ),
+            Expanded(child: Center(child: mark)),
           ],
         ),
       ),
