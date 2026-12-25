@@ -833,6 +833,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get seatLadies => 'Ladies';
 
   @override
+  String get seatSold => 'Sold';
+
+  @override
+  String get knowSeatTypes => 'Know your seat types';
+
+  @override
+  String get seatTypeHead => 'Type';
+
+  @override
+  String get seatTypeFemaleOnly => 'Available only for female passenger';
+
+  @override
+  String get seatTypeSoldFemale => 'Booked by female passenger';
+
+  @override
+  String get seatTypeFree => 'Available for all passengers';
+
+  @override
+  String get seatTypeSold => 'Booked by male passenger';
+
+  @override
+  String get seatTypeSelected => 'Selected by you';
+
+  @override
   String get seatLayoutUnavailable =>
       'Seat layout is not available for this bus.';
 

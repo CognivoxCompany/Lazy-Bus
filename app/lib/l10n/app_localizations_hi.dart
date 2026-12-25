@@ -834,6 +834,30 @@ class AppLocalizationsHi extends AppLocalizations {
   String get seatLadies => 'महिला';
 
   @override
+  String get seatSold => 'बिक गई';
+
+  @override
+  String get knowSeatTypes => 'सीट के प्रकार जानें';
+
+  @override
+  String get seatTypeHead => 'प्रकार';
+
+  @override
+  String get seatTypeFemaleOnly => 'सिर्फ़ महिला यात्री के लिए उपलब्ध';
+
+  @override
+  String get seatTypeSoldFemale => 'महिला यात्री ने बुक की है';
+
+  @override
+  String get seatTypeFree => 'सभी यात्रियों के लिए उपलब्ध';
+
+  @override
+  String get seatTypeSold => 'पुरुष यात्री ने बुक की है';
+
+  @override
+  String get seatTypeSelected => 'आपकी चुनी हुई सीट';
+
+  @override
   String get seatLayoutUnavailable => 'इस बस का सीट लेआउट उपलब्ध नहीं है।';
 
   @override

@@ -9,7 +9,7 @@ import '../../../../shared/models/models.dart';
 import '../../../../shared/widgets/bus_widgets.dart';
 import '../../../../shared/widgets/cards.dart';
 import '../../../../shared/widgets/header_scaffold.dart';
-import '../../../../shared/widgets/sleeper_berth.dart';
+import '../../../../shared/widgets/seat_icons.dart';
 import '../../../../l10n/l10n.dart';
 
 class SeatSelectionScreen extends StatefulWidget {
@@ -22,7 +22,6 @@ class SeatSelectionScreen extends StatefulWidget {
 class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
   final _draft = BookingDraft.instance;
   final _api = BookingApi.instance;
-  int _deck = 0; // index into _map.decks
   final Set<String> _selected = {};
   SeatMap? _map;
   bool _loading = true;
@@ -78,7 +77,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       setState(() {
         _map = map;
         _loading = false;
-        _deck = _deck.clamp(0, map.decks.isEmpty ? 0 : map.decks.length - 1);
         if (_selected.isEmpty) _selected.addAll(map.myHold);
         // Drop seats someone else took meanwhile.
         _selected.removeWhere((no) {
@@ -194,41 +192,6 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
         onTap: _continue,
       ),
       children: [
-        // Legend card
-        AppCard(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _legend(
-                  context.l10n.seatAvailable,
-                  AppColors.surface,
-                  AppColors.border,
-                ),
-                const SizedBox(width: 10),
-                _legend(
-                  context.l10n.seatSelected,
-                  AppColors.orange,
-                  AppColors.orange,
-                ),
-                const SizedBox(width: 10),
-                _legend(
-                  context.l10n.seatBooked,
-                  AppColors.seatLegendBooked,
-                  AppColors.seatLegendBooked,
-                ),
-                const SizedBox(width: 10),
-                _legend(
-                  context.l10n.seatLadies,
-                  AppColors.seatLadies,
-                  const Color(0xFFE91E63),
-                ),
-              ],
-            ),
-          ),
-        ),
         if (_loading)
           const Padding(
             padding: EdgeInsets.all(40),
@@ -260,28 +223,8 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
             ),
           )
         else ...[
-          // Deck tabs (sleeper buses have two decks)
-          if (decks.length > 1)
-            Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: AppColors.tint,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  for (var i = 0; i < decks.length; i++)
-                    _deckTab(
-                      _map?.sleeperPrice == null
-                          ? _deckName(decks[i])
-                          : '${_deckName(decks[i])} • ${rupee(decks[i].seats.isNotEmpty ? decks[i].seats.first.price : _map!.price)}',
-                      i,
-                    ),
-                ],
-              ),
-            ),
-          _coach(decks[_deck]),
+          _deckRow(decks),
+          _seatTypes(decks),
         ],
       ],
     );
@@ -294,222 +237,202 @@ class _SeatSelectionScreenState extends State<SeatSelectionScreen> {
       ? context.l10n.busSleeper
       : deck.label;
 
-  /// Bus coach layout: seats by row and column with the aisle gap.
-  Widget _coach(SeatDeck deck) {
-    return AppCard(
-      padding: const EdgeInsets.all(16),
+  static const double _cell = 48; // one seat or berth with its price below
+  static const double _seat = 40;
+  static const double _label = 16;
+  static const double _gap = 10;
+  // A berth is as long as two seats, so the rows of both decks line up.
+  static const double _berth = 2 * _seat + _label + _gap;
+
+  /// All decks side by side; swipe sideways when they are wider than the phone.
+  Widget _deckRow(List<SeatDeck> decks) {
+    return LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < decks.length; i++) ...[
+                if (i > 0) const SizedBox(width: 10),
+                _coach(decks[i], front: i == 0),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One deck: seats by row and column with the aisle gap.
+  Widget _coach(SeatDeck deck, {required bool front}) {
+    const aisle = 24.0;
+    return Container(
+      width: deck.cols * _cell + aisle + 24,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.fromLTRB(11, 12, 11, 4),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
       child: Column(
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                _deckName(deck),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.textGrey,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Row(
-                children: [
-                  Text(
-                    context.l10n.front,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppColors.textGrey,
+          SizedBox(
+            height: 32,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _deckName(deck),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  // Driver's seat marker (front of the bus).
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppColors.tint,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.airline_seat_recline_normal_rounded,
-                      size: 20,
-                      color: AppColors.primaryDark,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+                ),
+                if (front) const SteeringWheel(),
+              ],
+            ),
           ),
           const Divider(height: 20),
-          ...List.generate(deck.rows, (r) {
-            final cells = <Widget>[];
-            for (var c = 1; c <= deck.cols; c++) {
-              final seat = deck.at(r + 1, c);
-              cells.add(
-                Expanded(
-                  child: seat == null ? const SizedBox() : _seatBox(seat),
-                ),
-              );
-              if (c < deck.cols) {
-                cells.add(SizedBox(width: c == deck.aisleAfter ? 34 : 10));
-              }
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(children: cells),
-            );
-          }),
+          for (var r = 1; r <= deck.rows; r++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: _gap),
+              child: Row(
+                children: [
+                  for (var c = 1; c <= deck.cols; c++) ...[
+                    SizedBox(
+                      width: _cell,
+                      child: switch (deck.at(r, c)) {
+                        final seat? => _seatBox(seat),
+                        null => null,
+                      },
+                    ),
+                    if (c == deck.aisleAfter && c < deck.cols)
+                      const SizedBox(width: aisle),
+                  ],
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _deckTab(String label, int i) {
-    final active = _deck == i;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _deck = i),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-          decoration: BoxDecoration(
-            color: active ? AppColors.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: active ? Colors.white : AppColors.primaryDark,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _seatBox(SeatInfo seat) {
-    final isSelected = _selected.contains(seat.seatNo);
-    final isBooked = seat.taken;
-    final isLadies = seat.ladies;
+    final l = context.l10n;
+    final selected = _selected.contains(seat.seatNo);
+    final look = seat.taken
+        ? (seat.ladies ? SeatLook.soldFemale : SeatLook.sold)
+        : selected
+        ? SeatLook.selected
+        // Free seat beside a woman: only a woman can book it (server checks).
+        : seat.ladies
+        ? SeatLook.femaleOnly
+        : SeatLook.free;
+    final label = seat.taken
+        ? l.seatSold
+        : rupee(seat.price > 0 ? seat.price : _map!.price);
 
-    Color bg = AppColors.surface;
-    Color border = AppColors.border;
-    Color textColor = AppColors.textDark;
-
-    if (isBooked && isLadies) {
-      bg = AppColors.seatLadies;
-      border = AppColors.seatLadiesBorder;
-      textColor = AppColors.seatLadiesText;
-    } else if (isBooked) {
-      bg = AppColors.seatBooked;
-      border = AppColors.seatBookedBorder;
-      textColor = AppColors.textGrey;
-    } else if (isSelected) {
-      bg = AppColors.orange;
-      border = AppColors.orange;
-      textColor = Colors.white;
-    } else if (isLadies) {
-      // Free seat beside a woman: only a woman can book it (server checks).
-      border = AppColors.seatLadiesBorder;
-      textColor = AppColors.seatLadiesText;
-    }
-
-    final mark = isBooked && !isLadies
-        ? Icon(Icons.close_rounded, size: 16, color: AppColors.textGrey)
-        : Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                seat.seatNo,
-                style: TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                  color: textColor,
-                ),
-              ),
-              if (isLadies)
-                Icon(Icons.woman_rounded, size: 13, color: textColor),
-            ],
-          );
-
-    if (seat.sleeper) {
-      return InkWell(
-        onTap: () => _toggleSeat(seat),
-        borderRadius: BorderRadius.circular(12),
-        child: SleeperBerth(
-          color: bg,
-          border: isSelected ? const Color(0xFFE56F00) : border,
-          accent: isSelected
-              ? Colors.white.withValues(alpha: 0.35)
-              : isBooked
-              ? border.withValues(alpha: 0.45)
-              : isLadies
-              ? AppColors.seatLadies
-              : AppColors.tint,
-          selected: isSelected,
-          child: mark,
-        ),
-      );
-    }
-
-    return InkWell(
-      onTap: () => _toggleSeat(seat),
-      borderRadius: BorderRadius.circular(10),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        height: 46,
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: border, width: 1.5),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: AppColors.orange.withValues(alpha: 0.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3),
-                  ),
-                ]
-              : null,
-        ),
+    return Semantics(
+      button: !seat.taken,
+      selected: selected,
+      label: '${seat.seatNo}, $label',
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('seat-${seat.seatNo}'),
+        onTap: seat.taken ? null : () => _toggleSeat(seat),
+        borderRadius: BorderRadius.circular(8),
         child: Column(
           children: [
-            // Headrest bar so the box reads as a seat.
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              width: 18,
-              height: 3,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? Colors.white.withValues(alpha: 0.8)
-                    : border,
-                borderRadius: BorderRadius.circular(2),
+            SeatIcon(
+              look: look,
+              sleeper: seat.sleeper,
+              width: _seat,
+              height: seat.sleeper ? _berth : _seat,
+            ),
+            SizedBox(
+              height: _label,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+                    color: seat.taken
+                        ? AppColors.textGrey.withValues(alpha: 0.65)
+                        : AppColors.textDark,
+                  ),
+                ),
               ),
             ),
-            Expanded(child: Center(child: mark)),
           ],
         ),
       ),
     );
   }
 
-  Widget _legend(String label, Color bg, Color border) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+  /// "Know your seat types": what each colour means, for the kinds of seat this bus has.
+  Widget _seatTypes(List<SeatDeck> decks) {
+    final l = context.l10n;
+    final all = decks.expand((d) => d.seats);
+    final seater = all.any((s) => !s.sleeper);
+    final sleeper = all.any((s) => s.sleeper);
+    const head = TextStyle(fontSize: 13, fontWeight: FontWeight.w700);
+
+    Widget row(Widget first, Widget seat, Widget berth) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
+        children: [
+          Expanded(child: first),
+          if (seater) SizedBox(width: 72, child: Center(child: seat)),
+          if (sleeper) SizedBox(width: 72, child: Center(child: berth)),
+        ],
+      ),
+    );
+    final looks = {
+      l.seatTypeFemaleOnly: SeatLook.femaleOnly,
+      l.seatTypeSoldFemale: SeatLook.soldFemale,
+      l.seatTypeFree: SeatLook.free,
+      l.seatTypeSold: SeatLook.sold,
+      l.seatTypeSelected: SeatLook.selected,
+    };
+    return Column(
       children: [
-        Container(
-          width: 14,
-          height: 14,
-          decoration: BoxDecoration(
-            color: bg,
-            borderRadius: BorderRadius.circular(4),
-            border: Border.all(color: border, width: 1.4),
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 12),
+          child: Text(
+            l.knowSeatTypes,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
           ),
         ),
-        const SizedBox(width: 4),
-        Text(label, style: const TextStyle(fontSize: 11.5)),
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          child: Column(
+            children: [
+              row(
+                Text(l.seatTypeHead, style: head),
+                Text(l.busSeater, style: head),
+                Text(l.busSleeper, style: head),
+              ),
+              for (final e in looks.entries) ...[
+                const Divider(height: 1),
+                row(
+                  Text(e.key, style: const TextStyle(fontSize: 13)),
+                  SeatIcon(look: e.value, width: 30),
+                  SeatIcon(look: e.value, sleeper: true, width: 30),
+                ),
+              ],
+            ],
+          ),
+        ),
       ],
     );
   }

@@ -1550,6 +1550,54 @@ abstract class AppLocalizations {
   /// **'Ladies'**
   String get seatLadies;
 
+  /// No description provided for @seatSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold'**
+  String get seatSold;
+
+  /// No description provided for @knowSeatTypes.
+  ///
+  /// In en, this message translates to:
+  /// **'Know your seat types'**
+  String get knowSeatTypes;
+
+  /// No description provided for @seatTypeHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get seatTypeHead;
+
+  /// No description provided for @seatTypeFemaleOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Available only for female passenger'**
+  String get seatTypeFemaleOnly;
+
+  /// No description provided for @seatTypeSoldFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by female passenger'**
+  String get seatTypeSoldFemale;
+
+  /// No description provided for @seatTypeFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Available for all passengers'**
+  String get seatTypeFree;
+
+  /// No description provided for @seatTypeSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by male passenger'**
+  String get seatTypeSold;
+
+  /// No description provided for @seatTypeSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected by you'**
+  String get seatTypeSelected;
+
   /// No description provided for @seatLayoutUnavailable.
   ///
   /// In en, this message translates to:
